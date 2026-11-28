@@ -15,11 +15,12 @@ type ClashCore struct {
 	Gates   []CoreGate `json:"gates"`
 }
 
-// CoreGate is one lane a mihomo core reads only from some version on.
+// CoreGate is one lane a mihomo core reads only from some version on: a floor, which
+// every later core version clears — a core does not lose a lane.
 type CoreGate struct {
 	Proto   string `json:"proto"`             // a model.SubProtoKeys key
 	Variant string `json:"variant,omitempty"` // "v5"/"v6" for Snell
-	Since   string `json:"since"`             // the first core version with it; "" never
+	Since   string `json:"since"`             // the first core version with it
 	OK      bool   `json:"ok"`                // this core gets it (the same check the profile makes)
 }
 
@@ -53,8 +54,7 @@ func ClashCoreFor(userAgent string) *ClashCore {
 		return nil
 	}
 	core := &ClashCore{Name: "mihomo", Version: m[1] + "." + m[2] + "." + m[3]}
-	prizrak := prizrakUA.MatchString(userAgent)
-	if prizrak {
+	if prizrakUA.MatchString(userAgent) {
 		core.Name = "Prizrak-Core"
 	}
 	c := clashCapsFor(userAgent)
@@ -65,9 +65,6 @@ func ClashCoreFor(userAgent string) *ClashCore {
 	}
 	for _, g := range clashCoreGates {
 		since := fmt.Sprintf("%d.%d.%d", g.since[0], g.since[1], g.since[2])
-		if prizrak && g.proto == model.LaneSnell && g.variant == "v6" {
-			since = "" // Prizrak-Core documents Snell v1–v5 only
-		}
 		core.Gates = append(core.Gates, CoreGate{Proto: g.proto, Variant: g.variant, Since: since, OK: ok[g.proto+g.variant]})
 	}
 	return core

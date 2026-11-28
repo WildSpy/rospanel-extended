@@ -55,12 +55,10 @@ func (c clashCaps) snell(version int) bool {
 // where the client names it, or, for v5, by a client past the AmneziaWG 3.1 gate (1.19.30).
 // A core that does not know the version rejects the proxy, and mihomo then rejects the
 // whole profile or provider (config.parseProxies, provider.NewProxiesParser), so a client
-// that proves nothing is not risked. Prizrak-Core documents Snell v1–v5 only
-// (core.prizrak.app/config/proxies/snell), so it gets no v6 whatever its version.
+// that proves nothing is not risked. A gate is a floor only: every later core keeps the
+// lane. Prizrak-Core is held to mihomo's floors, as it is versioned after its mihomo —
+// v6 included, which its docs (core.prizrak.app/config/proxies/snell) do not list yet.
 func clashSnell(userAgent string, version int) bool {
-	if version == model.SnellV6 && prizrakUA.MatchString(userAgent) {
-		return false
-	}
 	want := []int{1, 19, 26}
 	if version == model.SnellV6 {
 		want = []int{1, 19, 34}

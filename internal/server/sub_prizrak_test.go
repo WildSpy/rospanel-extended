@@ -44,7 +44,7 @@ func TestSubRulePreviewCore(t *testing.T) {
 		t.Errorf("Prizrak-Box on a v5 server: snell_version %d, snell %v", p.SnellVersion, p.Protocols["snell"])
 	}
 	for _, g := range p.Core.Gates {
-		if g.Since == "" && !(g.Proto == "snell" && g.Variant == "v6") {
+		if g.Since == "" {
 			t.Errorf("gate without a version: %+v", g)
 		}
 	}

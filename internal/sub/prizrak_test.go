@@ -9,15 +9,18 @@ import (
 )
 
 // Prizrak-Box names its core, a mihomo fork versioned after its mihomo: a Clash profile
-// for it carries every lane that core version reads — Snell v5, never v6.
+// for it carries every lane that core version reads, by mihomo's floors.
 func TestPrizrakBoxClashCaps(t *testing.T) {
 	t.Parallel()
 	all := clashCaps{awg: true, mieru: true, anytls: true, vlessEnc: true, pin: true,
 		trusttunnel: true, xhttp: true, reality: true, snell5: true}
+	withV6 := all
+	withV6.snell6 = true
 	for ua, want := range map[string]clashCaps{
 		"prizrak-box/1.0.21-beta06 (Desktop Build; Windows OS; Prizrak-Core v1.19.33-r1)": all,
 		"prizrak-box/1.0.21 (Android Build; Prizrak-Core v1.19.33-r1)":                    all,
-		"prizrak-box/1.0.21 (Apple Build; Prizrak-Core v1.19.34)":                         all,
+		"prizrak-box/1.0.21 (Apple Build; Prizrak-Core v1.19.34)":                         withV6,
+		"prizrak-box/2.0.0 (Apple Build; Prizrak-Core v1.20.0)":                           withV6,
 		"Clash-Meta/Prizrak-Box (Android Build; Prizrak-Core v1.19.30)":                   all,
 		// A core before AmneziaWG 3.1 and Snell 4/5 still has the rest.
 		"prizrak-box/1.0.0 (Android Build; Prizrak-Core v1.19.22)": {mieru: true, anytls: true,
@@ -74,8 +77,9 @@ func TestClashSnellByCore(t *testing.T) {
 		reasonNote string
 	}{
 		{prizrak, model.SnellV5, true, "v5 from 1.19.26"},
-		{prizrak, model.SnellV6, false, "Prizrak-Core documents no v6"},
-		{"prizrak-box/1.0.30 (Apple Build; Prizrak-Core v1.19.40)", model.SnellV6, false, "not even a newer core"},
+		{prizrak, model.SnellV6, false, "v6 before 1.19.34"},
+		{"prizrak-box/1.0.30 (Apple Build; Prizrak-Core v1.19.34)", model.SnellV6, true, "v6 from 1.19.34, as mihomo"},
+		{"prizrak-box/1.0.30 (Apple Build; Prizrak-Core v1.19.40)", model.SnellV6, true, "a later core keeps v6"},
 		{"prizrak-box/1.0.0 (Android Build; Prizrak-Core v1.19.25)", model.SnellV5, false, "before 1.19.26"},
 		{mihomo, model.SnellV5, true, "v5"},
 		{mihomo, model.SnellV6, true, "v6 from 1.19.34"},
@@ -122,7 +126,10 @@ func TestClashSnellLine(t *testing.T) {
 
 	set.SnellVersion, set.SnellMode = model.SnellV6, model.SnellModeUnshaped
 	if y := ClashYAMLFor(u, servers, prizrak); strings.Contains(y, "type: snell") {
-		t.Errorf("Prizrak-Box got a v6 Snell entry:\n%s", y)
+		t.Errorf("Prizrak-Core 1.19.33 got a v6 Snell entry:\n%s", y)
+	}
+	if y := ClashYAMLFor(u, servers, "prizrak-box/1.0.30 (Apple Build; Prizrak-Core v1.19.34)"); !strings.Contains(y, "version: 6, udp: true, mode: unshaped}") {
+		t.Errorf("no v6 Snell entry for Prizrak-Core 1.19.34:\n%s", y)
 	}
 	if y := ClashYAMLFor(u, servers, "clash.meta/v1.19.34"); !strings.Contains(y, "version: 6, udp: true, mode: unshaped}") {
 		t.Errorf("no v6 unshaped Snell entry for mihomo 1.19.34:\n%s", y)
@@ -167,9 +174,17 @@ func TestClashCoreGatesMatchChecks(t *testing.T) {
 	if p == nil || p.Name != "Prizrak-Core" || p.Version != "1.19.40" {
 		t.Fatalf("Prizrak-Core not named: %+v", p)
 	}
+	// Gates are floors: a later core, mihomo or Prizrak-Core, keeps every lane.
+	for _, ua := range []string{"mihomo/1.20.0", "mihomo/2.0.0", "prizrak-box/1.0.30 (Apple Build; Prizrak-Core v1.19.40)"} {
+		for _, g := range ClashCoreFor(ua).Gates {
+			if !g.OK || g.Since == "" {
+				t.Errorf("%s: %+v", ua, g)
+			}
+		}
+	}
 	for _, g := range p.Gates {
-		if g.Proto == model.LaneSnell && g.Variant == "v6" && (g.OK || g.Since != "") {
-			t.Errorf("Prizrak-Core shown with Snell v6: %+v", g)
+		if g.Proto == model.LaneSnell && g.Variant == "v6" && g.Since != "1.19.34" {
+			t.Errorf("Prizrak-Core Snell v6 gate: %+v", g)
 		}
 	}
 	if ClashCoreFor("FlClash/v0.8.99 clash-verge Platform/android") != nil {

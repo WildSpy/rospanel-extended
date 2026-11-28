@@ -1626,6 +1626,7 @@ export interface SubRulePreview {
 export interface SubClientCore {
   name: string
   version: string
+  // since is a floor: that core version and every later one get the protocol.
   gates: { proto: SubProto; variant?: string; since: string; ok: boolean }[]
 }
 

@@ -272,8 +272,9 @@ MTProto 连接：服务器域名上的隐藏页面通过 HTTPS（WebSocket，443
 该端口范围会自动在防火墙中放行。v5 支持 http/tls 混淆并兼容 v4 客户端，v6 提供 `default` 和
 `unshaped` 两种模式。默认使用带 TLS 混淆的 v5：v6 不对流量做任何伪装，在俄罗斯的网络中，其大多数连接
 在第一个数据包就被切断。流量经由 Xray 转发，计量、限额和路由照常生效。`snell://` 链接采用
-Shadowrocket 格式。Clash 配置中仅向内核版本可证明支持的客户端下发 Snell：v5 需 mihomo 1.19.26+
-（包括 Prizrak-Box），v6 需 mihomo 1.19.34+（Prizrak-Core 不支持 v6）；不认识该条目的内核会拒绝整个配置。
+Shadowrocket 格式。Clash 配置中仅向内核版本可证明支持的客户端下发 Snell：v5 需 mihomo 1.19.26+，
+v6 需 1.19.34+（Prizrak-Box 按 Prizrak-Core 使用相同门槛）；低于门槛不下发，更新的内核版本都会获得。
+不认识该条目的内核会拒绝整个配置。
 在主控和每个节点的“连接 → SNELL”中开启。
 
 

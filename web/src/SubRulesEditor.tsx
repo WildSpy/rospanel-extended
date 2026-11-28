@@ -59,12 +59,13 @@ const SAMPLES: { name: string; ua: string }[] = [
   { name: "ClashMetaForAndroid", ua: "ClashMetaForAndroid/2.11.33" },
   { name: "Clash Party", ua: "mihomo.party/v1.7.6 (clash.meta)" },
   { name: "Koala Clash", ua: "koala-clash/v1.5.0" },
-  // Prizrak-Box by its core (a mihomo fork, versioned after it; never Snell v6).
+  // Prizrak-Box by its core (a mihomo fork, versioned after it, held to mihomo's floors).
   { name: "prizrak/1.19.25", ua: "prizrak-box/1.0.0 (Android Build; Prizrak-Core v1.19.25)" },
   {
     name: "prizrak/1.19.33",
     ua: "prizrak-box/1.0.21 (Android Build; Prizrak-Core v1.19.33-r1)",
   },
+  { name: "prizrak/1.19.34", ua: "prizrak-box/1.0.30 (Android Build; Prizrak-Core v1.19.34)" },
   { name: "ClashMi", ua: "ClashMi/1.0.18 platform/android ClashMeta/1.19.32; mihomo/1.19.32" },
   { name: "Stash", ua: "Stash/3.6.1 Clash/1.11.0" },
   { name: "Loon", ua: "Loon/898 CFNetwork/1568.100.1 Darwin/24.0.0" },
@@ -490,17 +491,19 @@ function RulePreview({ rules }: { rules: SubRule[] }) {
                 {t("subs.ruleTest.core", { name: res.core.name, version: res.core.version })}
               </span>
               <div className="flex flex-wrap gap-1.5">
+                {/* A gate is a floor: that core version and every later one get the lane. */}
                 {res.core.gates.map((g) => (
                   <Badge
                     key={g.proto + (g.variant ?? "")}
                     color={g.ok ? "green" : "gray"}
                     size="xs"
+                    title={t("subs.ruleTest.sinceHint", { v: g.since })}
                   >
                     {g.ok ? "✓ " : "✕ "}
                     {t(`subs.ruleProto.${g.proto}`)}
                     {g.variant ? ` ${g.variant}` : ""}
                     {" · "}
-                    {g.since ? t("subs.ruleTest.since", { v: g.since }) : t("subs.ruleTest.never")}
+                    {t("subs.ruleTest.since", { v: g.since })}
                   </Badge>
                 ))}
               </div>
