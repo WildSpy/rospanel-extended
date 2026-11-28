@@ -69,6 +69,8 @@ func (o Overrides) clash(c clashCaps) clashCaps {
 	c.trusttunnel = c.trusttunnel || o.on(model.LaneTrustTunnel)
 	c.xhttp = c.xhttp || o.on(model.LaneXHTTP)
 	c.reality = c.reality || o.on(model.LaneReality)
+	c.snell5 = c.snell5 || o.on(model.LaneSnell)
+	c.snell6 = c.snell6 || o.on(model.LaneSnell)
 	c.vlessEnc = o.enc(c.vlessEnc)
 	return c
 }
@@ -107,6 +109,8 @@ func Protocols(format, userAgent string, o Overrides) map[string]bool {
 		p[model.LaneAnyTLS], p[model.LaneMieru], p[model.LaneAWG], p[model.SubProtoVLESSEnc] = c.anytls, c.mieru, c.awg, c.vlessEnc
 		p[model.LaneTrustTunnel] = c.trusttunnel
 		p[model.LaneXHTTP], p[model.LaneReality] = c.xhttp, c.reality
+		// For a v5 server, the default; a v6 one needs a newer core (clashSnell).
+		p[model.LaneSnell] = c.snell5
 	case model.SubActionSingbox:
 		c := o.SingBox(SingBoxCapsFor(userAgent))
 		p[model.LaneNaive], p[model.LaneAnyTLS] = c.Naive, c.AnyTLS

@@ -91,6 +91,11 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 		n := link.LabelFor(model.ProtoMieru, u, set)
 		out = append(out, clashProxy{n, clashMieruLine(n, u, set)})
 	}
+	// Snell only for a client whose core reads the server's generation (clashSnell).
+	if caps.snell(set.SnellVersion) && link.SnellOn(set, &u) && srv.allowsBuiltin(model.LaneSnell) {
+		n := link.LabelFor(model.ProtoSnell, u, set)
+		out = append(out, clashProxy{n, clashSnellLine(n, u, set)})
+	}
 	// AmneziaWG only for a client whose core reads 3.1 (ClashAWG).
 	if caps.awg && set.AWGEnabled && set.AWGPort != 0 && set.AWGPublicKey != "" && srv.allowsBuiltin(model.LaneAWG) {
 		n := link.LabelFor(model.ProtoAWG, u, set)

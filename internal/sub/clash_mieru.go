@@ -29,12 +29,68 @@ type clashCaps struct {
 	// reality: the same check for the VLESS-XHTTP-REALITY lane, which a rule overrides
 	// on its own key
 	reality bool
+	// snell5, snell6: the core reads Snell of that generation as the panel serves it
+	// (clashSnell)
+	snell5, snell6 bool
 }
 
 func clashCapsFor(userAgent string) clashCaps {
 	return clashCaps{awg: ClashAWG(userAgent), mieru: clashMieru(userAgent), anytls: clashAnyTLS(userAgent),
 		vlessEnc: clashVLESSEnc(userAgent), pin: clashPinCert(userAgent), trusttunnel: clashTrustTunnel(userAgent),
-		xhttp: clashXHTTP(userAgent), reality: clashXHTTP(userAgent)}
+		xhttp: clashXHTTP(userAgent), reality: clashXHTTP(userAgent),
+		snell5: clashSnell(userAgent, model.SnellV5), snell6: clashSnell(userAgent, model.SnellV6)}
+}
+
+// snell reports whether the client reads the Snell generation a server runs.
+func (c clashCaps) snell(version int) bool {
+	if model.SnellVersionOr(version) == model.SnellV6 {
+		return c.snell6
+	}
+	return c.snell5
+}
+
+// clashSnell reports whether a Clash client's core has Snell of the given generation as
+// the panel serves it: v5 with http/tls obfuscation from mihomo v1.19.26 (which reads it as
+// v4, the form a v5 server still answers), v6 from v1.19.34 — by the core's own version
+// where the client names it, or, for v5, by a client past the AmneziaWG 3.1 gate (1.19.30).
+// A core that does not know the version rejects the proxy, and mihomo then rejects the
+// whole profile or provider (config.parseProxies, provider.NewProxiesParser), so a client
+// that proves nothing is not risked. Prizrak-Core documents Snell v1–v5 only
+// (core.prizrak.app/config/proxies/snell), so it gets no v6 whatever its version.
+func clashSnell(userAgent string, version int) bool {
+	if version == model.SnellV6 && prizrakUA.MatchString(userAgent) {
+		return false
+	}
+	want := []int{1, 19, 26}
+	if version == model.SnellV6 {
+		want = []int{1, 19, 34}
+	}
+	for _, re := range []*regexp.Regexp{clashCoreUA, clashMiUA, flClashXCoreUA} {
+		if m := re.FindStringSubmatch(userAgent); m != nil {
+			return versionAtLeast(m[1:], want...)
+		}
+	}
+	return version == model.SnellV5 && ClashAWG(userAgent)
+}
+
+// prizrakUA matches Prizrak-Box, new form or old ("Clash-Meta/Prizrak-Box (…)").
+var prizrakUA = regexp.MustCompile(`(?i)prizrak-box`)
+
+// clashSnellLine is a user's Snell lane on one server as a mihomo proxy: the user's own
+// port, the UUID as the key, as the snell:// link (link.Snell) — v5 with its obfuscation,
+// v6 with its mode when not the default. udp: Snell carries UDP from v3 on.
+func clashSnellLine(name string, u model.User, s *model.Settings) string {
+	version := model.SnellVersionOr(s.SnellVersion)
+	extra := ""
+	if version == model.SnellV5 {
+		if obfs := model.SnellObfsOr(s.SnellObfs); obfs != model.SnellObfsNone {
+			extra = fmt.Sprintf(", obfs-opts: {mode: %s, host: %q}", obfs, model.SnellObfsHostOr(s.SnellObfsHost))
+		}
+	} else if mode := model.SnellModeOr(s.SnellMode); mode != model.SnellModeDefault {
+		extra = ", mode: " + mode
+	}
+	return fmt.Sprintf("  - {name: %q, type: snell, server: %q, port: %d, psk: %q, version: %d, udp: true%s}",
+		name, s.Host, s.SnellPort(&u), u.UUID, version, extra)
 }
 
 // clashPinCert reports whether a Clash-format client honours a proxy's fingerprint:
