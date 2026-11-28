@@ -890,7 +890,7 @@ func isBrowser(r *http.Request) bool {
 var proxyClientUAs = []string{
 	"clash", "mihomo", "stash/",
 	"v2raytun", "hiddify", "karing", "nekobox", "nekoray", "throne/", "shadowrocket",
-	"quantumult", "loon/", "surge/", "foxray", "v2box", "incy", "lxbox-android/",
+	"quantumult", "loon/", "surge/", "foxray", "v2box", "incy", "lxbox-android/", "prizrak-box",
 }
 
 // isProxyClientUA reports whether a User-Agent belongs to a known subscription client.
@@ -1330,7 +1330,7 @@ func (rt *Router) setRoutingHeaders(w http.ResponseWriter, r *http.Request, set 
 	case strings.Contains(ua, "incy"):
 		url = set.SubRoutingIncy
 	case strings.Contains(ua, "clash"), strings.Contains(ua, "mihomo"),
-		strings.Contains(ua, "meta"), strings.Contains(ua, "stash"):
+		strings.Contains(ua, "meta"), strings.Contains(ua, "stash"), strings.Contains(ua, "prizrak-box"):
 		// Clash/Mihomo gets its rules injected into the YAML, not via a header.
 		return
 	}
@@ -1386,7 +1386,8 @@ func subFormatFor(userAgent string) string {
 	if sub.HiddifyLinkList(userAgent) || sub.NyameBoxLinkList(userAgent) {
 		return "v2ray"
 	}
-	for _, k := range []string{"clash", "mihomo", "stash", "meta"} {
+	// Prizrak-Box ("prizrak-box/1.0.21 (…; Prizrak-Core v1.19.33-r1)") runs a mihomo fork.
+	for _, k := range []string{"clash", "mihomo", "stash", "meta", "prizrak-box"} {
 		if strings.Contains(ua, k) {
 			return "clash"
 		}

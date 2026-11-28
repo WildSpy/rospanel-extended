@@ -55,6 +55,10 @@ const SAMPLES: { name: string; ua: string }[] = [
   { name: "ClashMetaForAndroid", ua: "ClashMetaForAndroid/2.11.33" },
   { name: "Clash Party", ua: "mihomo.party/v1.7.6 (clash.meta)" },
   { name: "Koala Clash", ua: "koala-clash/v1.5.0" },
+  {
+    name: "Prizrak-Box",
+    ua: "prizrak-box/1.0.21 (Android Build; Prizrak-Core v1.19.33-r1)",
+  },
   { name: "ClashMi", ua: "ClashMi/1.0.18 platform/android ClashMeta/1.19.32; mihomo/1.19.32" },
   { name: "Stash", ua: "Stash/3.6.1 Clash/1.11.0" },
   { name: "Loon", ua: "Loon/898 CFNetwork/1568.100.1 Darwin/24.0.0" },

@@ -18,8 +18,12 @@ import (
 // file from the subscription page.
 
 // clashCoreUA matches mihomo itself fetching a subscription — "clash.meta/v1.19.32" by
-// default, "mihomo/1.19.32" where a client says so.
-var clashCoreUA = regexp.MustCompile(`(?i)^(?:clash\.meta|mihomo)/v?(\d+)\.(\d+)\.(\d+)`)
+// default, "mihomo/1.19.32" where a client says so — and Prizrak-Box, which names its
+// core, a mihomo fork versioned after the mihomo it is built on
+// ("prizrak-box/1.0.21 (Desktop Build; Windows OS; Prizrak-Core v1.19.33-r1)"; before
+// that "Clash-Meta/Prizrak-Box (…)", docs.prizrak.app/for-devs/remnawave-integration).
+var clashCoreUA = regexp.MustCompile(
+	`(?i)^(?:(?:clash\.meta|mihomo)/|(?:clash-meta/)?prizrak-box\b.*\bprizrak-core[ /])v?(\d+)\.(\d+)\.(\d+)`)
 
 // flClashUA matches FlClash ("FlClash/v0.8.99 clash-verge Platform/android"), whose
 // v0.8.99 bundles a mihomo with the 3.1 options.
