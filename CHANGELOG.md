@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.16.0](https://github.com/WildSpy/rospanel-extended/compare/v5.15.0...v5.16.0) (2026-11-28)
+
+
+### Features
+
+* **sub:** serve Prizrak-Box the Clash profile with every lane its core reads ([63474ba](https://github.com/WildSpy/rospanel-extended/commit/63474ba1f709fc004cefb944474377b6d1f2d90c))
+
 ## [5.15.0](https://github.com/WildSpy/rospanel-extended/compare/v5.14.0...v5.15.0) (2026-11-28)
 
 
