@@ -400,9 +400,17 @@ func (rt *Router) previewSubRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	format, overrides := subResponse("", req.UserAgent, rule, set)
-	writeJSON(w, http.StatusOK, map[string]any{
-		"rule": idx, "format": format, "protocols": sub.Protocols(format, req.UserAgent, overrides),
-	})
+	out := map[string]any{
+		"rule": idx, "format": format, "protocols": sub.Protocols(format, req.UserAgent, overrides, set.SnellVersion),
+		"snell_version": model.SnellVersionOr(set.SnellVersion),
+	}
+	// The core a Clash client names, with the version each lane needs.
+	if format == model.SubActionClash {
+		if core := sub.ClashCoreFor(req.UserAgent); core != nil {
+			out["core"] = core
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // getSubTemplates returns the three profile templates for the editor.

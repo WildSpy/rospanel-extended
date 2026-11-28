@@ -65,13 +65,17 @@ func clashSnell(userAgent string, version int) bool {
 	if version == model.SnellV6 {
 		want = []int{1, 19, 34}
 	}
-	for _, re := range []*regexp.Regexp{clashCoreUA, clashMiUA, flClashXCoreUA} {
+	for _, re := range clashCoreREs {
 		if m := re.FindStringSubmatch(userAgent); m != nil {
 			return versionAtLeast(m[1:], want...)
 		}
 	}
 	return version == model.SnellV5 && ClashAWG(userAgent)
 }
+
+// clashCoreREs read the mihomo version a client names: mihomo itself and Prizrak-Box
+// (clashCoreUA), ClashMi, FlClashX.
+var clashCoreREs = []*regexp.Regexp{clashCoreUA, clashMiUA, flClashXCoreUA}
 
 // prizrakUA matches Prizrak-Box, new form or old ("Clash-Meta/Prizrak-Box (…)").
 var prizrakUA = regexp.MustCompile(`(?i)prizrak-box`)

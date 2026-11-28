@@ -38,7 +38,11 @@ const SAMPLES: { name: string; ua: string }[] = [
   { name: "Karing", ua: "Karing/1.2.25.2701 android/14" },
   { name: "sing-box (Android)", ua: "SFA (sing-box 1.13.0; language en_US)" },
   { name: "sing-box (iOS)", ua: "SFI (sing-box 1.13.0; language en_US)" },
-  { name: "Clash Meta / mihomo", ua: "clash.meta/v1.19.32" },
+  // mihomo by core version, at the steps where its lanes change (sub.clashCoreGates):
+  // 1.19.25 — no Snell or AmneziaWG 3.1; 1.19.30 — Snell v5 and AmneziaWG; 1.19.34 — Snell v6.
+  { name: "mihomo/1.19.25", ua: "mihomo/1.19.25" },
+  { name: "mihomo/1.19.30", ua: "mihomo/1.19.30" },
+  { name: "mihomo/1.19.34", ua: "mihomo/1.19.34" },
   { name: "V2Box", ua: "V2Box/10.1.9" },
   { name: "v2rayNG", ua: "v2rayNG/1.10.21" },
   { name: "NekoBox", ua: "NekoBox/Android/1.4.0 (Prefer ClashMeta Format)" },
@@ -55,8 +59,10 @@ const SAMPLES: { name: string; ua: string }[] = [
   { name: "ClashMetaForAndroid", ua: "ClashMetaForAndroid/2.11.33" },
   { name: "Clash Party", ua: "mihomo.party/v1.7.6 (clash.meta)" },
   { name: "Koala Clash", ua: "koala-clash/v1.5.0" },
+  // Prizrak-Box by its core (a mihomo fork, versioned after it; never Snell v6).
+  { name: "prizrak/1.19.25", ua: "prizrak-box/1.0.0 (Android Build; Prizrak-Core v1.19.25)" },
   {
-    name: "Prizrak-Box",
+    name: "prizrak/1.19.33",
     ua: "prizrak-box/1.0.21 (Android Build; Prizrak-Core v1.19.33-r1)",
   },
   { name: "ClashMi", ua: "ClashMi/1.0.18 platform/android ClashMeta/1.19.32; mihomo/1.19.32" },
@@ -459,11 +465,45 @@ function RulePreview({ rules }: { rules: SubRule[] }) {
           {!res.blocked && res.protocols && (
             <div className="flex flex-wrap gap-1.5">
               {SUB_PROTOS.map((k) => (
-                <Badge key={k} color={res.protocols?.[k] ? "green" : "gray"} size="xs">
+                <Badge
+                  key={k}
+                  color={res.protocols?.[k] ? "green" : "gray"}
+                  size="xs"
+                  title={
+                    k === "snell" && res.snell_version
+                      ? t("subs.ruleTest.snellServer", { v: `v${res.snell_version}` })
+                      : undefined
+                  }
+                >
                   {res.protocols?.[k] ? "✓ " : "✕ "}
                   {t(`subs.ruleProto.${k}`)}
+                  {k === "snell" && res.snell_version ? ` v${res.snell_version}` : ""}
                 </Badge>
               ))}
+            </div>
+          )}
+          {/* The core the client names, and the version each lane needs from it — so the
+              ✓/✕ above can be read against mihomo and Prizrak-Core releases. */}
+          {!res.blocked && res.core && (
+            <div className="flex flex-col gap-1.5 border-t border-gray-200/70 pt-2">
+              <span className="text-xs text-ink-muted">
+                {t("subs.ruleTest.core", { name: res.core.name, version: res.core.version })}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {res.core.gates.map((g) => (
+                  <Badge
+                    key={g.proto + (g.variant ?? "")}
+                    color={g.ok ? "green" : "gray"}
+                    size="xs"
+                  >
+                    {g.ok ? "✓ " : "✕ "}
+                    {t(`subs.ruleProto.${g.proto}`)}
+                    {g.variant ? ` ${g.variant}` : ""}
+                    {" · "}
+                    {g.since ? t("subs.ruleTest.since", { v: g.since }) : t("subs.ruleTest.never")}
+                  </Badge>
+                ))}
+              </div>
             </div>
           )}
           <p className="text-[11px] leading-relaxed text-ink-muted">{t("subs.ruleTest.hint")}</p>

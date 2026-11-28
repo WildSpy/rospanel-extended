@@ -42,7 +42,7 @@ func TestProtocolsPreview(t *testing.T) {
 		{"xray json enc for streisand", model.SubActionXrayJSON, "Streisand/1.6.76", nil, model.SubProtoVLESSEnc, true},
 	}
 	for _, c := range cases {
-		if got := Protocols(c.format, c.ua, c.o)[c.key]; got != c.want {
+		if got := Protocols(c.format, c.ua, c.o, 0)[c.key]; got != c.want {
 			t.Errorf("%s: %s = %v, want %v", c.name, c.key, got, c.want)
 		}
 	}

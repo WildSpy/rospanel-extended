@@ -99,7 +99,9 @@ func (o Overrides) enc(auto bool) bool {
 // the rule editor's preview. A format that has no form for a protocol never carries it,
 // whatever a rule says. Built-in lanes and custom inbounds are subject to the user's
 // access and to the server having them switched on, which this does not know.
-func Protocols(format, userAgent string, o Overrides) map[string]bool {
+// snellVersion is the generation the server runs (Settings.SnellVersion), which a Clash
+// client's core must read.
+func Protocols(format, userAgent string, o Overrides, snellVersion int) map[string]bool {
 	p := map[string]bool{
 		model.LaneVLESS: true, model.LaneXHTTP: true, model.LaneReality: true, model.LaneHysteria: true, model.SubProtoCustom: true,
 	}
@@ -109,8 +111,7 @@ func Protocols(format, userAgent string, o Overrides) map[string]bool {
 		p[model.LaneAnyTLS], p[model.LaneMieru], p[model.LaneAWG], p[model.SubProtoVLESSEnc] = c.anytls, c.mieru, c.awg, c.vlessEnc
 		p[model.LaneTrustTunnel] = c.trusttunnel
 		p[model.LaneXHTTP], p[model.LaneReality] = c.xhttp, c.reality
-		// For a v5 server, the default; a v6 one needs a newer core (clashSnell).
-		p[model.LaneSnell] = c.snell5
+		p[model.LaneSnell] = c.snell(snellVersion)
 	case model.SubActionSingbox:
 		c := o.SingBox(SingBoxCapsFor(userAgent))
 		p[model.LaneNaive], p[model.LaneAnyTLS] = c.Naive, c.AnyTLS

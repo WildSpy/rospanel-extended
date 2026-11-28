@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -136,7 +137,56 @@ func TestClashSnellLine(t *testing.T) {
 	if y := ClashYAMLFor(u, off.Apply(servers), prizrak); strings.Contains(y, "type: snell") {
 		t.Errorf("a rule turning Snell off did not hide it:\n%s", y)
 	}
-	if !Protocols(model.SubActionClash, prizrak, nil)[model.LaneSnell] {
-		t.Error("the rule preview does not show Snell for Prizrak-Box")
+	if !Protocols(model.SubActionClash, prizrak, nil, model.SnellV5)[model.LaneSnell] {
+		t.Error("the rule preview does not show Snell v5 for Prizrak-Box")
 	}
+	if Protocols(model.SubActionClash, prizrak, nil, model.SnellV6)[model.LaneSnell] {
+		t.Error("the rule preview shows Snell v6 for Prizrak-Box")
+	}
+}
+
+// The gate table the preview shows is the checks' own: every lane is in at its version
+// and out one patch release before, for mihomo itself.
+func TestClashCoreGatesMatchChecks(t *testing.T) {
+	t.Parallel()
+	for _, g := range clashCoreGates {
+		v := g.since
+		at := ClashCoreFor(fmt.Sprintf("mihomo/%d.%d.%d", v[0], v[1], v[2]))
+		if v[2] == 0 {
+			if !gateOK(t, at, g.proto, g.variant) {
+				t.Errorf("%s%s: not in at %v", g.proto, g.variant, v)
+			}
+			continue
+		}
+		before := ClashCoreFor(fmt.Sprintf("mihomo/%d.%d.%d", v[0], v[1], v[2]-1))
+		if !gateOK(t, at, g.proto, g.variant) || gateOK(t, before, g.proto, g.variant) {
+			t.Errorf("%s%s: the table says from %v, the check disagrees", g.proto, g.variant, v)
+		}
+	}
+	p := ClashCoreFor("prizrak-box/1.0.30 (Apple Build; Prizrak-Core v1.19.40)")
+	if p == nil || p.Name != "Prizrak-Core" || p.Version != "1.19.40" {
+		t.Fatalf("Prizrak-Core not named: %+v", p)
+	}
+	for _, g := range p.Gates {
+		if g.Proto == model.LaneSnell && g.Variant == "v6" && (g.OK || g.Since != "") {
+			t.Errorf("Prizrak-Core shown with Snell v6: %+v", g)
+		}
+	}
+	if ClashCoreFor("FlClash/v0.8.99 clash-verge Platform/android") != nil {
+		t.Error("a client that names no core was given one")
+	}
+}
+
+func gateOK(t *testing.T, c *ClashCore, proto, variant string) bool {
+	t.Helper()
+	if c == nil {
+		t.Fatal("no core read")
+	}
+	for _, g := range c.Gates {
+		if g.Proto == proto && g.Variant == variant {
+			return g.OK
+		}
+	}
+	t.Fatalf("no gate %s%s", proto, variant)
+	return false
 }

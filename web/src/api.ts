@@ -1616,6 +1616,17 @@ export interface SubRulePreview {
   blocked?: boolean
   format?: string
   protocols?: Record<SubProto, boolean>
+  // The Snell generation the server runs (5 or 6): a Clash client's core must read it.
+  snell_version?: number
+  // The mihomo core a Clash client names (mihomo, Prizrak-Core), with the version each
+  // protocol needs (sub.ClashCore); absent for a client that names none.
+  core?: SubClientCore
+}
+
+export interface SubClientCore {
+  name: string
+  version: string
+  gates: { proto: SubProto; variant?: string; since: string; ok: boolean }[]
 }
 
 // SubRuleHeaders are the request attributes besides the User-Agent a rule can test.

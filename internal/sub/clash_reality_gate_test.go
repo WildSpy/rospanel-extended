@@ -31,9 +31,9 @@ func TestClashRealityNeedsXHTTP(t *testing.T) {
 	if !has(ClashYAMLRule(u, servers, "mihomo/1.19.21", on)) {
 		t.Error("a rule could not give the REALITY lane")
 	}
-	if Protocols(model.SubActionClash, "mihomo/1.19.21", nil)[model.LaneReality] ||
-		!Protocols(model.SubActionClash, "mihomo/1.19.21", on)[model.LaneReality] ||
-		!Protocols(model.SubActionClash, "mihomo/1.19.30", nil)[model.LaneReality] {
+	if Protocols(model.SubActionClash, "mihomo/1.19.21", nil, 0)[model.LaneReality] ||
+		!Protocols(model.SubActionClash, "mihomo/1.19.21", on, 0)[model.LaneReality] ||
+		!Protocols(model.SubActionClash, "mihomo/1.19.30", nil, 0)[model.LaneReality] {
 		t.Error("the rule preview is wrong about the REALITY lane")
 	}
 	// The links and Xray JSON are not Clash: every Xray-core client has XHTTP.

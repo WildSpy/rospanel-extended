@@ -99,8 +99,8 @@ func TestXHTTPLaneGates(t *testing.T) {
 	if strings.Contains(SingBoxJSONMulti(u, []Server{{Set: xhttpSet(), Access: model.UnrestrictedAccess()}}), "abcdefghij") {
 		t.Error("sing-box got the lane")
 	}
-	if Protocols(model.SubActionSingbox, "", nil)[model.LaneXHTTP] || !Protocols(model.SubActionClash, "mihomo/1.19.22", nil)[model.LaneXHTTP] ||
-		Protocols(model.SubActionClash, "mihomo/1.19.21", nil)[model.LaneXHTTP] {
+	if Protocols(model.SubActionSingbox, "", nil, 0)[model.LaneXHTTP] || !Protocols(model.SubActionClash, "mihomo/1.19.22", nil, 0)[model.LaneXHTTP] ||
+		Protocols(model.SubActionClash, "mihomo/1.19.21", nil, 0)[model.LaneXHTTP] {
 		t.Error("the rule preview is wrong about the lane")
 	}
 	hidden := Server{Set: xhttpSet(), Access: model.UnrestrictedAccess(), Hidden: map[string]bool{model.LaneXHTTP: true}}
