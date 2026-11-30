@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.17.0](https://github.com/WildSpy/rospanel-extended/compare/v5.16.0...v5.17.0) (2026-11-30)
+
+
+### Features
+
+* **sub:** device-cap, logo, renewal, reminder and move headers for Prizrak-Box ([d29cc44](https://github.com/WildSpy/rospanel-extended/commit/d29cc44d62878b57a6262ba80bd96afd19b99e4d))
+* **sub:** rule preview shows the client's mihomo core and each lane's version ([3d53a41](https://github.com/WildSpy/rospanel-extended/commit/3d53a41c12c476249d471a37ef2ce2c9af28a964))
+* **sub:** Snell in the Clash profile for cores that read it ([421ab5e](https://github.com/WildSpy/rospanel-extended/commit/421ab5ea83205041b8cbb3356e7c145ee3132f44))
+* **sub:** version gates are floors, Prizrak-Core gets Snell v6 from 1.19.34 ([ea22557](https://github.com/WildSpy/rospanel-extended/commit/ea225573be717be476efb763f889e4254d62ac7d))
+
+
+### Bug Fixes
+
+* **server:** DTOs carry the fields upstream added to their models ([39ef8b3](https://github.com/WildSpy/rospanel-extended/commit/39ef8b3ea0198a0bfc2f933f90d6971f9db7d63f))
+
 ## [5.16.0](https://github.com/WildSpy/rospanel-extended/compare/v5.15.0...v5.16.0) (2026-11-28)
 
 
