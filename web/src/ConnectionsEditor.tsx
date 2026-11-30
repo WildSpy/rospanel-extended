@@ -4,6 +4,7 @@ import {
   FINGERPRINTS,
   type ConnectionsStatus,
   type ConnectionsUpdate,
+  type MieruPattern,
 } from "./api";
 import { ApplyingModal, useXrayApply } from "./apply";
 import { useAction } from "./hooks";
@@ -76,7 +77,12 @@ type Hy = {
 type Reality = { port: number; dests: string[]; antiReplay: boolean };
 type Anti = { fragment: boolean; min13: boolean; blockQuic: boolean };
 type Awg = { port: number; dns: string };
-type Mieru = { port: number; transport: string };
+// mieru: the port and transport, and the traffic pattern (see MieruPattern in api.ts).
+type Mieru = { port: number; transport: string; pattern: MieruPattern };
+const MIERU_PATTERN_DEFAULT: MieruPattern = { low_entropy: 0, tcp_fragment: false, nonce: "" };
+const MIERU_DEFAULT: Mieru = { port: 0, transport: "TCP", pattern: MIERU_PATTERN_DEFAULT };
+const mieruPatternEqual = (a: MieruPattern, b: MieruPattern) =>
+  a.low_entropy === b.low_entropy && a.tcp_fragment === b.tcp_fragment && a.nonce === b.nonce;
 type MTProto = { port: number; domain: string; web: boolean; webOnly: boolean };
 // Snell: the generation, its v5 obfuscation (and the host clients name in it), its v6
 // mode, and the first of the users' ports.
@@ -154,7 +160,7 @@ export function ConnectionsEditor({
   const [regenReality, setRegenReality] = useState(false);
   const [awgCfg, setAwgCfg] = useState<Awg>({ port: 0, dns: "" });
   const [regenAwg, setRegenAwg] = useState(false);
-  const [mieruCfg, setMieruCfg] = useState<Mieru>({ port: 0, transport: "TCP" });
+  const [mieruCfg, setMieruCfg] = useState<Mieru>(MIERU_DEFAULT);
   const [mtprotoCfg, setMtprotoCfg] = useState<MTProto>({ port: 0, domain: "", web: false, webOnly: false });
   const [snellCfg, setSnellCfg] = useState<Snell>(SNELL_DEFAULT);
   const [saved, setSaved] = useState<{
@@ -176,7 +182,7 @@ export function ConnectionsEditor({
     reality: { port: 0, dests: [], antiReplay: false },
     anti: { fragment: false, min13: false, blockQuic: false },
     awg: { port: 0, dns: "" },
-    mieru: { port: 0, transport: "TCP" },
+    mieru: MIERU_DEFAULT,
     mtproto: { port: 0, domain: "", web: false, webOnly: false },
     snell: SNELL_DEFAULT,
   });
@@ -203,7 +209,12 @@ export function ConnectionsEditor({
     };
     const a: Anti = { fragment: s.tls_fragment, min13: s.tls_min13, blockQuic: s.block_quic };
     const g: Awg = { port: s.awg_port, dns: s.awg_dns || "" };
-    const mi: Mieru = { port: s.mieru_port || 0, transport: s.mieru_transport || "TCP" };
+    const mi: Mieru = {
+      port: s.mieru_port || 0,
+      transport: s.mieru_transport || "TCP",
+      // A server that predates the pattern sends none: mieru's defaults.
+      pattern: { ...MIERU_PATTERN_DEFAULT, ...s.mieru_pattern },
+    };
     const mt: MTProto = {
       port: s.mtproto_port || 0,
       domain: s.mtproto_domain || "",
@@ -256,7 +267,9 @@ export function ConnectionsEditor({
   const antiServerChanged = anti.min13 !== saved.anti.min13;
   const antiClientChanged = anti.fragment !== saved.anti.fragment || anti.blockQuic !== saved.anti.blockQuic;
   const awgChanged = awgCfg.port !== saved.awg.port || awgCfg.dns !== saved.awg.dns || regenAwg;
-  const mieruChanged = mieruCfg.port !== saved.mieru.port || mieruCfg.transport !== saved.mieru.transport;
+  const mieruPatternChanged = !mieruPatternEqual(mieruCfg.pattern, saved.mieru.pattern);
+  const mieruChanged =
+    mieruCfg.port !== saved.mieru.port || mieruCfg.transport !== saved.mieru.transport || mieruPatternChanged;
   const mtprotoChanged =
     mtprotoCfg.port !== saved.mtproto.port ||
     mtprotoCfg.domain !== saved.mtproto.domain ||
@@ -323,6 +336,8 @@ export function ConnectionsEditor({
         regen_awg_keys: regenAwg,
         mieru_port: mieruCfg.port,
         mieru_transport: mieruCfg.transport,
+        // Only when changed; left out, the server keeps the pattern it has.
+        mieru_pattern: mieruPatternChanged ? mieruCfg.pattern : undefined,
         mtproto_port: mtprotoCfg.port,
         mtproto_domain: mtprotoCfg.domain === saved.mtproto.domain ? "" : mtprotoCfg.domain,
         // A field emptied on purpose goes back to the default domain.
@@ -674,6 +689,61 @@ export function ConnectionsEditor({
                           />
                         }
                       />
+                      <SettingRow
+                        label={t("conn.mieruLowEntropy")}
+                        hint={t("conn.mieruLowEntropyHint")}
+                        field={
+                          <Select
+                            data={[
+                              { value: "0", label: t("conn.mieruLowEntropyOff") },
+                              { value: "56", label: t("conn.mieruLowEntropyBits", { bits: 56, pct: 15 }) },
+                              { value: "48", label: t("conn.mieruLowEntropyBits", { bits: 48, pct: 34 }) },
+                              { value: "40", label: t("conn.mieruLowEntropyBits", { bits: 40, pct: 60 }) },
+                              { value: "32", label: t("conn.mieruLowEntropyBits", { bits: 32, pct: 100 }) },
+                            ]}
+                            value={String(mieruCfg.pattern.low_entropy)}
+                            onChange={(v) =>
+                              setMieruCfg((m) => ({ ...m, pattern: { ...m.pattern, low_entropy: Number(v) || 0 } }))
+                            }
+                          />
+                        }
+                      />
+                      <SettingRow
+                        label={t("conn.mieruNonce")}
+                        hint={t("conn.mieruNonceHint")}
+                        field={
+                          <Select
+                            data={[
+                              { value: "", label: t("conn.mieruNonceAuto") },
+                              { value: "printable", label: t("conn.mieruNoncePrintable") },
+                              { value: "printable_subset", label: t("conn.mieruNonceSubset") },
+                              { value: "random", label: t("conn.mieruNonceRandom") },
+                            ]}
+                            value={mieruCfg.pattern.nonce}
+                            onChange={(v) =>
+                              setMieruCfg((m) => ({
+                                ...m,
+                                pattern: { ...m.pattern, nonce: v as MieruPattern["nonce"] },
+                              }))
+                            }
+                          />
+                        }
+                      />
+                      <SettingRow
+                        label={t("conn.mieruFragment")}
+                        hint={t("conn.mieruFragmentHint")}
+                        control={
+                          <Switch
+                            checked={mieruCfg.pattern.tcp_fragment}
+                            onChange={(v) =>
+                              setMieruCfg((m) => ({ ...m, pattern: { ...m.pattern, tcp_fragment: v } }))
+                            }
+                          />
+                        }
+                      />
+                      {mieruPatternChanged && (
+                        <SettingRow hint={<span className="text-warning">{t("conn.mieruPatternApply")}</span>} />
+                      )}
                       {status.mieru_error && (
                         <SettingRow
                           hint={<span className="text-warning">{status.mieru_error}</span>}

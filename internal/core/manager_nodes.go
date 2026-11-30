@@ -471,6 +471,10 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 	if err != nil {
 		return err
 	}
+	mieruPattern, err := resolveMieruPattern(u.MieruPattern, nodeSettings(masterSet, n).MieruPattern)
+	if err != nil {
+		return err
+	}
 	curMTProtoPort := 0
 	if n.Connections != nil {
 		curMTProtoPort = n.Connections.MTProtoPort
@@ -629,6 +633,7 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 		MieruPort:          mieruPort,
 		MieruTransport:     mieruTransport,
 		MieruName:          connNames["mieru"],
+		MieruPattern:       mieruPattern,
 		AnyTLSName:         connNames["anytls"],
 		TrustTunnelName:    connNames["trusttunnel"],
 		XHTTPName:          connNames["xhttp"],

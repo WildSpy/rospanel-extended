@@ -17,7 +17,7 @@ const mieruMTU = 1400
 func MieruOn(set *model.Settings) bool { return set.MieruEnabled && set.MieruPort > 0 }
 
 // Mieru is a user's mieru link, mieru's own "simple" form:
-// mierus://u<id>:<uuid>@<host>:<port>?mtu=…&multiplexing=…&port=<port>&profile=<label>&protocol=TCP|UDP#<label>
+// mierus://u<id>:<uuid>@<host>:<port>?mtu=…&multiplexing=…&port=<port>&profile=<label>&protocol=TCP|UDP&udp=1[&traffic-pattern=…]#<label>
 // — port and protocol paired, profile required (enfein/mieru docs/client-install.md).
 // The port is in the authority too: mieru's parser and those modelled on it read only
 // the host there, and husi reads the port nowhere else.
@@ -29,6 +29,15 @@ func Mieru(u model.User, set *model.Settings) string {
 	q.Set("multiplexing", "MULTIPLEXING_LOW")
 	q.Set("port", strconv.Itoa(set.MieruPort))
 	q.Set("protocol", model.MieruTransportOr(set.MieruTransport))
+	// udp=1: Shadowrocket relays a proxy's UDP through it only when the link says it
+	// carries UDP (its own export writes the key), and the lane does (UDP ASSOCIATE,
+	// internal/mieru). mieru's parser reads only the keys it knows.
+	q.Set("udp", "1")
+	if set.MieruPattern != "" {
+		// mieru's encoding as is (internal/mieru.EncodePattern): the client shapes what it
+		// sends with it. A parser that predates it skips the key.
+		q.Set("traffic-pattern", set.MieruPattern)
+	}
 	// Spaces as %20, not "+": Shadowrocket names the entry from profile and takes "+"
 	// literally ("NL · MIERU" came out as "+NL+·+MIERU"); mieru's parser reads either.
 	query := strings.ReplaceAll(q.Encode(), "+", "%20")

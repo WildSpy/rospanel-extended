@@ -363,6 +363,7 @@ export interface ConnectionsStatus {
   // lane listens (the master's own, or as the node last reported).
   mieru_port: number
   mieru_transport: string
+  mieru_pattern: MieruPattern
   mieru_running: boolean
   mieru_error?: string
   // MTProto (Telegram proxy): its port, the domain its secrets carry, and whether it
@@ -391,6 +392,14 @@ export interface ConnectionsStatus {
   snell_users: number
   snell_error?: string
   snell_unsupported?: boolean
+}
+
+// mieru's traffic pattern as the editor offers it: how many of each 64 bits carry data
+// (0 = off, 32/40/48/56), TCP fragmentation, and the nonce ("" lets mieru pick).
+export interface MieruPattern {
+  low_entropy: number
+  tcp_fragment: boolean
+  nonce: '' | 'random' | 'printable' | 'printable_subset'
 }
 
 export interface AWGParams {
@@ -455,6 +464,8 @@ export interface ConnectionsUpdate {
   regen_awg_keys: boolean
   mieru_port: number
   mieru_transport: string
+  // Left out, the server keeps the pattern it has.
+  mieru_pattern?: MieruPattern
   mtproto_port: number
   // "" keeps it; another domain gives every user a new link; reset goes back to the
   // default one.

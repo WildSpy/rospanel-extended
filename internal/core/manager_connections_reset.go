@@ -29,6 +29,7 @@ func DefaultConnections() ConnectionsUpdate {
 		HysteriaPort: 443, HopStart: 443, HopEnd: 443, HopInterval: "5-10",
 		RealityPort: model.DefaultRealityPort, RealityDest: model.DefaultRealityDest,
 		TLSFragment: true, TLSMin13: true, BlockQUIC: true,
+		MieruPattern: &model.MieruPattern{}, // mieru's own defaults
 	}
 }
 

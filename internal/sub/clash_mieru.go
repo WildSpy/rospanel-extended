@@ -332,11 +332,18 @@ func clashMieru(userAgent string) bool {
 
 // clashMieruLine is a user's mieru lane on one server as a mihomo proxy. udp: mihomo
 // sends a proxy's UDP outside the tunnel unless it says it carries UDP (see
-// clashProxies), and mieru does.
+// clashProxies), and mieru does. traffic-pattern (mihomo v1.19.21; low entropy from
+// v1.19.30, whose mieru has it) is the server's pattern for the client's side: an older
+// core ignores the key, an older mieru the parts it does not know, and connects as
+// before.
 func clashMieruLine(name string, u model.User, s *model.Settings) string {
+	pattern := ""
+	if s.MieruPattern != "" {
+		pattern = fmt.Sprintf(", traffic-pattern: %q", s.MieruPattern)
+	}
 	return fmt.Sprintf(
-		"  - {name: %q, type: mieru, server: %q, port: %d, transport: %s, username: %q, password: %q, multiplexing: MULTIPLEXING_LOW, udp: true}",
-		name, s.Host, s.MieruPort, model.MieruTransportOr(s.MieruTransport), model.UserEmail(u.ID), u.UUID)
+		"  - {name: %q, type: mieru, server: %q, port: %d, transport: %s, username: %q, password: %q, multiplexing: MULTIPLEXING_LOW, udp: true%s}",
+		name, s.Host, s.MieruPort, model.MieruTransportOr(s.MieruTransport), model.UserEmail(u.ID), u.UUID, pattern)
 }
 
 // koalaAsVerge reports whether a "clash-verge/v0.x" User-Agent is Koala Clash 0.2.x,

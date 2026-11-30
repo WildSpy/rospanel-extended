@@ -85,6 +85,7 @@ const status: ConnectionsStatus = {
   awg_running: false,
   mieru_port: 19001,
   mieru_transport: "TCP",
+  mieru_pattern: { low_entropy: 32, tcp_fragment: false, nonce: "" },
   mieru_running: true,
   mtproto_port: 20000,
   mtproto_domain: "",
@@ -139,6 +140,8 @@ test("enabling AWG preserves the main connection settings", () => {
   assert.equal(update.block_quic, true);
   assert.equal(update.mieru_port, 19001);
   assert.equal(update.mieru_transport, "TCP");
+  // Left out: the server keeps the traffic pattern it has.
+  assert.equal(update.mieru_pattern, undefined);
   assert.equal(update.snell_version, 6);
   assert.equal(update.snell_obfs_host, "cdn.example.com");
   assert.equal(update.snell_mode, "unshaped");

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/auth"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/mieru"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/mtproto"
 )
@@ -78,10 +79,11 @@ type ConnectionsStatus struct {
 
 	// mieru (see internal/mieru): its port and transport, and — for the master, whose
 	// lane this process runs — whether it listens.
-	MieruPort      int    `json:"mieru_port"`
-	MieruTransport string `json:"mieru_transport"`
-	MieruRunning   bool   `json:"mieru_running"`
-	MieruError     string `json:"mieru_error,omitempty"`
+	MieruPort      int                `json:"mieru_port"`
+	MieruTransport string             `json:"mieru_transport"`
+	MieruPattern   model.MieruPattern `json:"mieru_pattern"`
+	MieruRunning   bool               `json:"mieru_running"`
+	MieruError     string             `json:"mieru_error,omitempty"`
 
 	// MTProto (see internal/mtproto): its port, the domain its secrets carry, and —
 	// for the master — whether it listens.
@@ -163,6 +165,7 @@ func buildConnectionsStatus(set *model.Settings) *ConnectionsStatus {
 		AWGDNS:            set.AWGDNS,
 		MieruPort:         set.MieruPort,
 		MieruTransport:    model.MieruTransportOr(set.MieruTransport),
+		MieruPattern:      mieru.DecodePattern(set.MieruPattern),
 		MTProtoPort:       set.MTProtoPort,
 		MTProtoDomain:     set.MTProtoDomainOr(),
 		MTProtoWeb:        set.MTProtoWeb,
@@ -253,7 +256,7 @@ func buildConnectionsStatus(set *model.Settings) *ConnectionsStatus {
 				Transport:   model.MieruTransportOr(set.MieruTransport) + " (mieru)",
 				Security:    "XChaCha20-Poly1305",
 				Port:        awgPortLabel(set.MieruPort),
-				Note:        "",
+				Note:        mieruPatternNote(mieru.DecodePattern(set.MieruPattern)),
 				Enabled:     set.MieruEnabled,
 			},
 			snellConnInfo(set),
@@ -270,6 +273,22 @@ func buildConnectionsStatus(set *model.Settings) *ConnectionsStatus {
 			mtprotoConnInfo(set),
 		},
 	}
+}
+
+// mieruPatternNote names what the mieru row's traffic pattern changes, "" for mieru's
+// defaults: low entropy with its data bits, TCP fragmentation, an explicit nonce.
+func mieruPatternNote(p model.MieruPattern) string {
+	var parts []string
+	if p.LowEntropy > 0 {
+		parts = append(parts, fmt.Sprintf("low entropy %d", p.LowEntropy))
+	}
+	if p.TCPFragment {
+		parts = append(parts, "fragment")
+	}
+	if p.Nonce != model.MieruNonceAuto {
+		parts = append(parts, "nonce "+p.Nonce)
+	}
+	return strings.Join(parts, ", ")
 }
 
 // snellConnInfo is the Snell row: the generation, its option, and the first port (each
@@ -440,9 +459,11 @@ type ConnectionsUpdate struct {
 	AWGDNS       string `json:"awg_dns"`
 	RegenAWGKeys bool   `json:"regen_awg_keys"`
 
-	// mieru: port (0 = keep / pick one) and transport ("TCP" or "UDP").
-	MieruPort      int    `json:"mieru_port"`
-	MieruTransport string `json:"mieru_transport"`
+	// mieru: port (0 = keep / pick one), transport ("TCP" or "UDP") and traffic
+	// pattern (nil = keep).
+	MieruPort      int                 `json:"mieru_port"`
+	MieruTransport string              `json:"mieru_transport"`
+	MieruPattern   *model.MieruPattern `json:"mieru_pattern,omitempty"`
 
 	// MTProto: port (0 = keep / pick one) and the domain in its secrets ("" = keep;
 	// another one gives every user a new link). MTProtoDomainReset goes back to the
@@ -686,6 +707,10 @@ func (m *Manager) ApplyConnections(u ConnectionsUpdate) error {
 	if err != nil {
 		return err
 	}
+	mieruPattern, err := resolveMieruPattern(u.MieruPattern, set.MieruPattern)
+	if err != nil {
+		return err
+	}
 	mtprotoHeld := mtprotoHeldOn(withConnPorts(*set, u, awgPort), localCustom)
 	if u.Protocols["mieru"] && mieruPort > 0 {
 		mtprotoHeld.HoldTCP(mieruPort, "mieru")
@@ -727,7 +752,7 @@ func (m *Manager) ApplyConnections(u ConnectionsUpdate) error {
 	if err := m.store.SetAWGConfig(awgPort, awgDNS, connNames["awg"]); err != nil {
 		return err
 	}
-	if err := m.store.SetMieruConfig(mieruPort, mieruTransport, connNames["mieru"]); err != nil {
+	if err := m.store.SetMieruConfig(mieruPort, mieruTransport, mieruPattern, connNames["mieru"]); err != nil {
 		return err
 	}
 	if err := m.store.SetMTProtoConfig(mtprotoPort, set.MTProtoName); err != nil {

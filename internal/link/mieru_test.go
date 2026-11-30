@@ -25,12 +25,30 @@ func TestMieruLink(t *testing.T) {
 		q := l.Query()
 		if l.Scheme != "mierus" || l.User.Username() != "u7" || pw != u.UUID || l.Hostname() != wantHost ||
 			q.Get("port") != "34567" || q.Get("protocol") != "TCP" || q.Get("profile") != model.ProtoMieru ||
-			l.Fragment != model.ProtoMieru || len(q["port"]) != 1 || len(q["protocol"]) != 1 || l.Port() != "34567" {
+			l.Fragment != model.ProtoMieru || len(q["port"]) != 1 || len(q["protocol"]) != 1 || l.Port() != "34567" ||
+			q.Get("udp") != "1" {
 			t.Fatalf("%s: %s", host, l)
 		}
 	}
 	if MieruOn(&model.Settings{MieruEnabled: true}) {
 		t.Fatal("a lane with no port is on")
+	}
+}
+
+// A traffic pattern travels as traffic-pattern, verbatim; none, no key.
+func TestMieruLinkPattern(t *testing.T) {
+	u := model.User{ID: 7, UUID: "11111111-2222-3333-4444-555555555555"}
+	set := &model.Settings{Host: "vpn.example.com", MieruEnabled: true, MieruPort: 34567}
+	if l, _ := url.Parse(Mieru(u, set)); l.Query().Has("traffic-pattern") {
+		t.Fatalf("a pattern in %s", l)
+	}
+	set.MieruPattern = "MgIIATIDCgEB+w=="
+	l, err := url.Parse(Mieru(u, set))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := l.Query().Get("traffic-pattern"); got != set.MieruPattern {
+		t.Fatalf("traffic-pattern %q in %s", got, l)
 	}
 }
 

@@ -220,6 +220,7 @@ type NodeConnections struct {
 	MieruPort          int    `json:"mieru_port"`
 	MieruTransport     string `json:"mieru_transport"`
 	MieruName          string `json:"mieru_name"`
+	MieruPattern       string `json:"mieru_pattern,omitempty"`
 	AnyTLSName         string `json:"anytls_name"`
 	TrustTunnelName    string `json:"trusttunnel_name"`
 	XHTTPName          string `json:"xhttp_name"`

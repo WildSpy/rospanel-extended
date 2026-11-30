@@ -202,14 +202,29 @@ func TestAgainstRealXray(t *testing.T) {
 	if mihomo == "" {
 		return
 	}
-	// mihomo with the proxy line the Clash profile hands a mihomo core.
+	// mihomo with the proxy line the Clash profile hands a mihomo core: mieru's defaults,
+	// and a traffic pattern on both sides, as the panel serves it.
+	lowEntropy, err := mieru.EncodePattern(model.MieruPattern{LowEntropy: 32, TCPFragment: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pattern := range []string{"", lowEntropy} {
+		t.Run("mihomo pattern="+pattern, func(t *testing.T) {
+			mihomoThroughLane(t, mihomo, t.TempDir(), target, uuid, email, pattern, n)
+		})
+	}
+}
+
+// mihomoThroughLane downloads n bytes through mihomo on the Clash profile's mieru proxy
+// line, to a lane serving pattern.
+func mihomoThroughLane(t *testing.T, mihomo, work string, target net.Listener, uuid, email, pattern string, n int64) {
 	lane := mieru.New(xray.MieruInnerAddr)
-	l := mieru.Listen{Port: freePort(t), Transport: mieru.TCP}
+	l := mieru.Listen{Port: freePort(t), Transport: mieru.TCP, Pattern: pattern}
 	if err := lane.Apply(l, "", []mieru.User{{Email: email, UUID: uuid}}); err != nil {
 		t.Fatal(err)
 	}
 	defer lane.Close()
-	set := &model.Settings{Host: "127.0.0.1", MieruEnabled: true, MieruPort: l.Port, MieruTransport: model.MieruTCP}
+	set := &model.Settings{Host: "127.0.0.1", MieruEnabled: true, MieruPort: l.Port, MieruTransport: model.MieruTCP, MieruPattern: pattern}
 	ver, _ := exec.Command(mihomo, "-v").Output()
 	ua := "mihomo/" + strings.TrimPrefix(strings.Fields(string(ver) + " x v0")[2], "v")
 	profile := sub.ClashYAMLFor(model.User{ID: 7, UUID: uuid}, []sub.Server{{Set: set, Access: model.UnrestrictedAccess()}}, ua)
@@ -221,6 +236,9 @@ func TestAgainstRealXray(t *testing.T) {
 	}
 	if line == "" {
 		t.Fatalf("no mieru proxy for %q:\n%s", ua, profile)
+	}
+	if pattern != "" && !strings.Contains(line, pattern) {
+		t.Fatalf("the proxy carries no traffic pattern: %s", line)
 	}
 	mixed := freePort(t)
 	conf := fmt.Sprintf("mixed-port: %d\nlog-level: warning\nproxies:\n%s\nrules:\n  - MATCH,%s\n",

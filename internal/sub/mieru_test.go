@@ -70,6 +70,14 @@ func TestMieruInSubscriptions(t *testing.T) {
 	if y := ClashYAMLFor(u, servers, "clash-verge/v2.0.2"); strings.Contains(y, "type: mieru") {
 		t.Error("mieru handed to a core older than 1.19")
 	}
+	if y := ClashYAMLFor(u, servers, "clash.meta/v1.19.32"); strings.Contains(y, "traffic-pattern") {
+		t.Errorf("a traffic pattern nobody set:\n%s", y)
+	}
+	set.MieruPattern = "MgIIATIDCgEB+w=="
+	if y := ClashYAMLFor(u, servers, "clash.meta/v1.19.32"); !strings.Contains(y, `traffic-pattern: "MgIIATIDCgEB+w=="`) {
+		t.Errorf("no traffic pattern:\n%s", y)
+	}
+	set.MieruPattern = ""
 	// UDP stored by hand is still served as TCP (model.MieruTransportOr).
 	set.MieruTransport = model.MieruUDP
 	if y := ClashYAMLFor(u, servers, "clash.meta/v1.19.32"); !strings.Contains(y, "transport: TCP") {

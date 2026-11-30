@@ -125,7 +125,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       traffic_packs, plan_change, miniapp_path, tg_menu_url, sub_tg_bind, sub_tg_rebind,
 		       sub_page_url, sub_show_clash, legal_path, tg_mailing_switch,
 		       naive_enabled, naive_name, billing_return_url, renew_window_days, max_prepaid_days,
-		       mieru_enabled, mieru_port, mieru_transport, mieru_name,
+		       mieru_enabled, mieru_port, mieru_transport, mieru_name, mieru_pattern,
 		       anytls_enabled, anytls_name, trusttunnel_enabled, trusttunnel_name,
 		       xhttp_enabled, xhttp_name, xhttp_path,
 		       reach_countries, reach_probes, reach_every, reach_threshold, reach_token,
@@ -191,7 +191,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&trafficPacksJSON, &planChange, &st.MiniAppPath, &st.TGMenuURL, &subTGBind, &subTGRebind,
 		&st.SubPageURL, &subShowClash, &st.LegalPath, &tgMailingSwitch,
 		&naiveEn, &st.NaiveName, &st.BillingReturnURL, &st.RenewWindowDays, &st.MaxPrepaidDays,
-		&mieruEn, &st.MieruPort, &st.MieruTransport, &st.MieruName,
+		&mieruEn, &st.MieruPort, &st.MieruTransport, &st.MieruName, &st.MieruPattern,
 		&anytlsEn, &st.AnyTLSName, &ttEn, &st.TrustTunnelName,
 		&xhttpEn, &st.XHTTPName, &st.XHTTPPath,
 		&reachCountries, &st.Reach.Probes, &st.Reach.Every, &st.Reach.Threshold, &st.Reach.Token,
@@ -950,11 +950,12 @@ func (s *Store) SetAWGConfig(port int, dns, name string) error {
 	return err
 }
 
-// SetMieruConfig persists the master's mieru port, transport and display name (the
-// toggle goes through SetProtocolEnabled("mieru")).
-func (s *Store) SetMieruConfig(port int, transport, name string) error {
-	_, err := s.db.Exec(`UPDATE settings SET mieru_port = ?, mieru_transport = ?, mieru_name = ?,
-		updated_at = unixepoch() WHERE id = 1`, port, model.MieruTransportOr(transport), name)
+// SetMieruConfig persists the master's mieru port, transport, traffic pattern (mieru's
+// encoding) and display name (the toggle goes through SetProtocolEnabled("mieru")).
+func (s *Store) SetMieruConfig(port int, transport, pattern, name string) error {
+	defer s.invalidateSettingsCache()
+	_, err := s.db.Exec(`UPDATE settings SET mieru_port = ?, mieru_transport = ?, mieru_pattern = ?, mieru_name = ?,
+		updated_at = unixepoch() WHERE id = 1`, port, model.MieruTransportOr(transport), pattern, name)
 	return err
 }
 

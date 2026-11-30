@@ -44,6 +44,7 @@ func nodeSettings(set *model.Settings, n *model.Node) *model.Settings {
 	ns.AWGPort, ns.AWGName, ns.AWGDNS = 0, "", ""
 	ns.NaiveEnabled, ns.NaiveName = derefBool(n.NaiveEnabled), ""
 	ns.MieruEnabled, ns.MieruPort, ns.MieruTransport, ns.MieruName = derefBool(n.MieruEnabled), 0, model.MieruTCP, ""
+	ns.MieruPattern = "" // the node's own (Connections), never the master's
 	ns.AnyTLSEnabled, ns.AnyTLSName = derefBool(n.AnyTLSEnabled), ""
 	ns.TrustTunnelEnabled, ns.TrustTunnelName = derefBool(n.TrustTunnelEnabled), ""
 	ns.XHTTPEnabled, ns.XHTTPName = derefBool(n.XHTTPEnabled), "" // the path stays the panel's
@@ -132,6 +133,7 @@ func nodeSettings(set *model.Settings, n *model.Node) *model.Settings {
 		ns.MieruPort = c.MieruPort
 		ns.MieruTransport = model.MieruTransportOr(c.MieruTransport)
 		ns.MieruName = c.MieruName
+		ns.MieruPattern = c.MieruPattern
 		ns.AnyTLSName = c.AnyTLSName
 		ns.TrustTunnelName = c.TrustTunnelName
 		ns.XHTTPName = c.XHTTPName
@@ -314,7 +316,7 @@ func (m *Manager) generateNodeState(n *model.Node, x *nodeStateInputs, users []m
 		SpeedLimits:       in.speed,
 	}
 	if l := mieruListen(ns); l.Port > 0 {
-		meta.Mieru = &nodeapi.MieruState{Port: l.Port, Transport: l.Transport}
+		meta.Mieru = &nodeapi.MieruState{Port: l.Port, Transport: l.Transport, Pattern: l.Pattern}
 	}
 	if l := MTProtoListen(ns); l.Port > 0 || l.Web != "" {
 		meta.MTProto = &nodeapi.MTProtoState{Port: l.Port, Domain: l.Domain, Front: l.Front, Web: l.Web}

@@ -20,7 +20,6 @@ import (
 	"time"
 
 	apicommon "github.com/enfein/mieru/v3/apis/common"
-	"github.com/enfein/mieru/v3/apis/trafficpattern"
 	"github.com/enfein/mieru/v3/pkg/appctl/appctlcommon"
 	"github.com/enfein/mieru/v3/pkg/appctl/appctlpb"
 	mierulog "github.com/enfein/mieru/v3/pkg/log"
@@ -53,10 +52,12 @@ type User struct {
 	UUID  string
 }
 
-// Listen is where the lane answers: a port and the transport on it. A zero Port is off.
+// Listen is where the lane answers: a port and the transport on it, and the traffic
+// pattern it sends with (EncodePattern; "" ⇒ mieru's defaults). A zero Port is off.
 type Listen struct {
 	Port      int
 	Transport string
+	Pattern   string
 }
 
 // cred is a user as the server checks them.
@@ -95,13 +96,13 @@ func New(inner string) *Server {
 }
 
 // Apply makes the lane answer on l for users, and ends the open sessions of anyone no
-// longer among them. A change of port or transport restarts the listener (and with it
-// every session); a change of users does not. A name with a password it did not have
-// before — a UUID reset, or one coming back after a while gone — has the connections
-// that carried its sessions closed (rawConns): mieru checks a client's password once
-// per connection, so one still connected with the old password would keep opening
-// sessions on it under that name. addr is where mieru-in listens in the same config;
-// "" keeps the address the lane has.
+// longer among them. A change of port, transport or traffic pattern (mieru takes it at
+// start) restarts the listener (and with it every session); a change of users does
+// not. A name with a password it did not have before — a UUID reset, or one coming
+// back after a while gone — has the connections that carried its sessions closed
+// (rawConns): mieru checks a client's password once per connection, so one still
+// connected with the old password would keep opening sessions on it under that name.
+// addr is where mieru-in listens in the same config; "" keeps the address the lane has.
 func (s *Server) Apply(l Listen, addr string, users []User) error {
 	m := make(map[string]cred, len(users))
 	for _, u := range users {
@@ -234,7 +235,7 @@ func start(l Listen, users map[string]cred, raw *rawConns) (*protocol.Mux, error
 	if err != nil {
 		return nil, err
 	}
-	pattern, err := trafficpattern.NewConfig(nil)
+	pattern, err := patternConfig(l.Pattern)
 	if err != nil {
 		return nil, err
 	}

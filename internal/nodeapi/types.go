@@ -648,10 +648,13 @@ type MTProtoState struct {
 	Web string `json:"web,omitempty"`
 }
 
-// MieruState is one server's mieru listener.
+// MieruState is one server's mieru listener, and the traffic pattern it sends with
+// (mieru's encoding; "" ⇒ mieru's defaults). An agent that predates Pattern serves the
+// defaults, which its clients still read: the two sides' patterns need not match.
 type MieruState struct {
 	Port      int    `json:"port"`
 	Transport string `json:"transport"`
+	Pattern   string `json:"pattern,omitempty"`
 }
 
 // AWGState is one server's tunnel: what the node feeds to awg.Device.Apply.

@@ -50,7 +50,20 @@ func mieruListen(set *model.Settings) mieru.Listen {
 	if !set.MieruEnabled || set.MieruPort <= 0 {
 		return mieru.Listen{}
 	}
-	return mieru.Listen{Port: set.MieruPort, Transport: model.MieruTransportOr(set.MieruTransport)}
+	return mieru.Listen{Port: set.MieruPort, Transport: model.MieruTransportOr(set.MieruTransport), Pattern: set.MieruPattern}
+}
+
+// resolveMieruPattern settles the traffic pattern a save lands on, in mieru's encoding:
+// nil keeps the one the server has.
+func resolveMieruPattern(p *model.MieruPattern, cur string) (string, error) {
+	if p == nil {
+		return cur, nil
+	}
+	enc, err := mieru.EncodePattern(*p)
+	if err != nil {
+		return "", invalidCode("err.mieruPattern", "недопустимые настройки маскировки mieru")
+	}
+	return enc, nil
 }
 
 // mieruUsers turns mieru-in's clients into the lane's credentials.

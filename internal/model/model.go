@@ -1078,6 +1078,11 @@ type Settings struct {
 	MieruEnabled   bool   `json:"-"`
 	MieruPort      int    `json:"-"`
 	MieruTransport string `json:"-"`
+	// MieruPattern is the lane's traffic pattern as mieru encodes it (base64 of its
+	// TrafficPattern message; see mieru.EncodePattern), "" for mieru's own defaults.
+	// The server shapes what it sends with it, and the links hand it to the clients,
+	// which shape what they send: the two need not match.
+	MieruPattern string `json:"-"`
 
 	// Snell v5/v6 (internal/snell): a port per user from SnellPortBase on (SnellPort),
 	// each keyed by the user's UUID. Version 5 takes SnellObfs (none/http/tls, with
@@ -2715,9 +2720,49 @@ const (
 // TCP. mieru's UDP transport (v3.38.1) keeps every client of a port in one table of
 // sessions keyed by a random 32-bit id, and a segment of one user's reaching another
 // user's session panics the whole process — any user can bring the server down, and
-// enough sessions can do it by chance. internal/mieru serves UDP; the panel does not
-// offer it until that is fixed upstream. The stored value is kept for then.
+// enough sessions can do it by chance. Still so in v3.40.0: PacketUnderlay hands a data
+// segment to the session its id names (underlay_packet.go, sessionMap.Load), whoever
+// sent it, and Session.input panics on a second user's cipher. TCP+UDP together would
+// open the same hole. internal/mieru serves UDP; the panel does not offer it until
+// that is fixed upstream. The stored value is kept for then.
 func MieruTransportOr(string) string { return MieruTCP }
+
+// MieruPattern is the part of mieru's traffic pattern the panel offers, as the
+// Connections editor shows it; internal/mieru encodes it (Settings.MieruPattern).
+// The zero value is mieru's own defaults.
+type MieruPattern struct {
+	// LowEntropy is how many bits of each 64 carry data (32, 40, 48, 56); the rest is
+	// padding that brings the stream's entropy down from that of random noise, which
+	// is what a "fully encrypted traffic" filter looks for. 0 is off.
+	LowEntropy int `json:"low_entropy"`
+	// TCPFragment splits segments into smaller TCP writes with short pauses.
+	TCPFragment bool `json:"tcp_fragment"`
+	// Nonce is how the start of each connection looks: MieruNonce* ("" lets mieru
+	// pick a printable one).
+	Nonce string `json:"nonce"`
+}
+
+// mieru nonce strategies (MieruPattern.Nonce).
+const (
+	MieruNonceAuto            = ""
+	MieruNonceRandom          = "random"
+	MieruNoncePrintable       = "printable"
+	MieruNoncePrintableSubset = "printable_subset"
+)
+
+// Valid reports whether p is something mieru accepts.
+func (p MieruPattern) Valid() bool {
+	switch p.LowEntropy {
+	case 0, 32, 40, 48, 56:
+	default:
+		return false
+	}
+	switch p.Nonce {
+	case MieruNonceAuto, MieruNonceRandom, MieruNoncePrintable, MieruNoncePrintableSubset:
+		return true
+	}
+	return false
+}
 
 // MinXHTTPPathLen is the shortest VLESS-XHTTP-TLS path the panel makes (auth.RandomXHTTPPath
 // gives 16 characters after the slash).

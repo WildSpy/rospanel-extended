@@ -42,7 +42,7 @@ func TestHostFirewallRules(t *testing.T) {
 		t.Fatalf("set awg config: %v", err)
 	}
 
-	if err := st.SetMieruConfig(19001, model.MieruTCP, ""); err != nil {
+	if err := st.SetMieruConfig(19001, model.MieruTCP, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.SetProtocolEnabled("mieru", true); err != nil {

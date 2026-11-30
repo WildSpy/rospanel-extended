@@ -26,7 +26,7 @@ func (a *Agent) syncMieru(cfg []byte, st *nodeapi.MieruState) {
 	}
 	var l mieru.Listen
 	if st != nil && st.Port > 0 {
-		l = mieru.Listen{Port: st.Port, Transport: model.MieruTransportOr(st.Transport)}
+		l = mieru.Listen{Port: st.Port, Transport: model.MieruTransportOr(st.Transport), Pattern: st.Pattern}
 	}
 	// Off Xray's ports, whatever the panel sent: a listener retried in the gap of an Xray
 	// restart would otherwise take Xray down (see core.mieruClearOfXray). The front's
