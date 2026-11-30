@@ -152,6 +152,12 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 		}
 		supportURL := rt.telegramSupportURL(r.Context(), set, *u)
 		setSubHeaders(w, *u, set, supportURL)
+		// The operator's logo for the profile (Prizrak-Box: a PNG or SVG URL, cached by
+		// the app) — only their own, and only a PNG, which is what they can upload that
+		// it reads. logo.png is the logo.svg leaf by a name that matches the file.
+		if branding.CustomLogoPNG(rt.dataDir) {
+			w.Header().Set("Profile-Logo", sub.URL(set, u.SubToken)+"/logo.png")
+		}
 		rt.setRoutingHeaders(w, r, set)
 		switch format {
 		case "clash":
@@ -209,9 +215,10 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			_, _ = w.Write([]byte(body))
 		}
 
-	case "logo.svg":
+	case "logo.svg", "logo.png":
 		// Honour a custom branding logo on the public subscription page too; falls
-		// back to the built-in mark when none is set.
+		// back to the built-in mark when none is set. logo.png is the name the
+		// Profile-Logo header gives a PNG one; the type is the file's either way.
 		b, err := branding.ReadLogo(rt.dataDir)
 		if err != nil {
 			b = sub.Logo()
@@ -1257,6 +1264,7 @@ func (rt *Router) admitDevice(w http.ResponseWriter, r *http.Request, u model.Us
 		LastSeen:  time.Now().Unix(),
 	}
 	v := rt.mgr.AdmitDevice(subActorCtx(r, u), u, set, d)
+	setHWIDHeaders(w, set, d.HWID, v.Cap, v.Count)
 	if v.Allow {
 		return true
 	}
@@ -1277,8 +1285,28 @@ func (rt *Router) admitDevice(w http.ResponseWriter, r *http.Request, u model.Us
 	return false
 }
 
+// setHWIDHeaders tells the client how the device cap stands, in Remnawave's form that
+// Prizrak-Box and others read: the profile is under the cap, the client named no device,
+// the account has no room for another (cap and count are the roster at the decision, so
+// an admitted device that took the last slot says so too). Set before the reply is
+// written, so a refusal carries them as well. Nothing while the cap is off.
+func setHWIDHeaders(w http.ResponseWriter, set *model.Settings, hwid string, capacity, count int) {
+	if !set.HWIDEnabled {
+		return
+	}
+	h := w.Header()
+	h.Set("X-Hwid-Active", "true")
+	if hwid == "" {
+		h.Set("X-Hwid-Not-Supported", "true")
+	}
+	if capacity > 0 && count >= capacity {
+		h.Set("X-Hwid-Max-Devices-Reached", "true")
+	}
+}
+
 // setSubHeaders adds the standard subscription headers every client reads:
-// title, update interval, usage/quota/expiry, profile web page, and Happ support-url.
+// title, update interval, usage/quota/expiry, profile web page, and Happ support-url —
+// and the move, the renewal page and the reminders where the panel has them.
 func setSubHeaders(w http.ResponseWriter, u model.User, set *model.Settings, supportURL string) {
 	title := sub.SubTitle(u, set)
 	// Go canonicalizes header keys on the wire and clients match case-insensitively
@@ -1302,18 +1330,54 @@ func setSubHeaders(w http.ResponseWriter, u model.User, set *model.Settings, sup
 		// the TG icon. Points the client at the public user bot.
 		w.Header().Set("support-url", supportURL)
 	}
+	// The domain move, in both forms: Happ's moved-permanently-to and Prizrak-Box's
+	// new-url — each replaces the address the app keeps for the profile.
+	if moved := strings.TrimSpace(set.SubMovedTo); moved != "" {
+		to := strings.ReplaceAll(moved, model.SubPageToken, u.SubToken)
+		w.Header().Set("moved-permanently-to", to)
+		w.Header().Set("new-url", to)
+	}
+	// Where to renew, while the panel takes payments on the user's page: Prizrak-Box
+	// shows it as a "renew" button, prominently once a Notify-* threshold is crossed.
+	// #renew opens the renewal dialog straight away (page.html).
+	if set.BillingEnabled && set.SubPageReachable() {
+		w.Header().Set("Subscription-Renew-Url", sub.URL(set, u.SubToken)+"#renew")
+	}
+	setNotifyHeaders(w, u, set)
 	// The operator's announcement, rendered as a line inside the client itself (Happ,
 	// v2RayTun). base64 is not optional: HTTP header values are ASCII, and the text is
 	// Cyrillic — raw UTF-8 bytes survive Go but get mangled by a proxy in front. Every
 	// panel that ships this header base64s it unconditionally, and clients expect the
 	// "base64:" prefix.
-	if moved := strings.TrimSpace(set.SubMovedTo); moved != "" {
-		w.Header().Set("moved-permanently-to", strings.ReplaceAll(moved, model.SubPageToken, u.SubToken))
-	}
 	if a := strings.TrimSpace(set.SubAnnounce); a != "" {
 		w.Header().Set("Announce", "base64:"+base64.StdEncoding.EncodeToString([]byte(a)))
 	}
 	w.Header().Set("Cache-Control", "no-store")
+}
+
+// setNotifyHeaders asks the app to remind the user before the subscription runs out, by
+// the operator's own policy for the user notices (Settings → user notifications): the
+// expiry warning at its horizon, and the quota at TrafficWarnPercent ("running low")
+// and 100 ("used up") — each while that notice is on and the user has a term or a quota
+// to run out of. Prizrak-Box reminds of neither without one of these, whatever
+// Subscription-Userinfo says.
+func setNotifyHeaders(w http.ResponseWriter, u model.User, set *model.Settings) {
+	if u.ExpireAt > 0 && set.UserNotifyEnabled(model.UserNotifyExpiring) {
+		w.Header().Set("Notify-Expire-Days", strconv.Itoa(set.ExpiringDays()))
+	}
+	if u.DataLimit <= 0 {
+		return
+	}
+	var pct []string
+	if set.UserNotifyEnabled(model.UserNotifyTrafficLow) {
+		pct = append(pct, strconv.Itoa(model.TrafficWarnPercent))
+	}
+	if set.UserNotifyEnabled(model.UserNotifyLimited) {
+		pct = append(pct, "100")
+	}
+	if len(pct) > 0 {
+		w.Header().Set("Notify-Traffic-Percent", strings.Join(pct, ","))
+	}
 }
 
 // setRoutingHeaders attaches the RoscomVPN-style auto-routing headers honored by

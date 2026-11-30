@@ -94,6 +94,10 @@ const ADMIN_EVENTS: { key: string; label: string; desc?: string }[] = [
   { key: "monthly", label: "tg.evMonthlyLabel", desc: "tg.evMonthlyDesc" },
 ];
 
+// APP_REMINDERS are the notices that also set the reminders an app shows (the Notify-*
+// subscription headers, Prizrak-Box) — they work with the bot off, so they stay editable.
+const APP_REMINDERS = new Set(["expiring", "traffic_low", "limited"]);
+
 // USER_EVENTS are what the user bot tells the person themselves. Keys must match
 // model.UserNotifyCatalog on the backend.
 const USER_EVENTS: { key: string; label: string; desc?: string }[] = [
@@ -811,7 +815,7 @@ export function TelegramSettings() {
             hint={e.desc ? t(e.desc as "tg.evRegDesc") : undefined}
             checked={!!userEvents[e.key]}
             onChange={(v) => setUserEvents((cur) => ({ ...cur, [e.key]: v }))}
-            disabled={!userEnabled}
+            disabled={!userEnabled && !APP_REMINDERS.has(e.key)}
           />
         ))}
         {/* How early "your subscription is ending" goes out — a setting of the

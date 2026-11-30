@@ -1143,7 +1143,18 @@ fetches carries what an app shows without parsing the profile:
 | `Profile-Web-Page-Url` | the user's page, while one is reachable |
 | `support-url` | the operator's support or Telegram link, when set |
 | `Announce` | the operator's announcement, `base64:`-prefixed; Happ and v2RayTun print it as a line |
-| `Moved-Permanently-To` | where this subscription has moved to, the user's token already in it |
+| `Moved-Permanently-To`, `new-url` | where this subscription has moved to, the user's token already in it (`new-url` is the form Prizrak-Box reads) |
+| `Profile-Logo` | the operator's logo (`…/<token>/logo.png`), when they uploaded a PNG |
+| `Subscription-Renew-Url` | the user's page with the renewal dialog open (`…#renew`), while payments are on and the page is reachable |
+| `Notify-Expire-Days` | days before the end to remind at — the expiry notice's horizon, while that notice is on and the user has an end date |
+| `Notify-Traffic-Percent` | quota shares to remind at: `80` with the "running low" notice on, `100` with "used up"; only for a user with a quota |
+| `X-Hwid-Active` | `true` while the device limit is on — on the subscription and on a refusal alike |
+| `X-Hwid-Not-Supported` | `true` when the limit is on and the client sent no `x-hwid` |
+| `X-Hwid-Max-Devices-Reached` | `true` when the account has no room for another device: a refusal, or the device that took the last slot |
+
+The reminders follow **Settings → Telegram → User notifications**: the same switches and the
+same expiry horizon, and they work with the user bot off. Prizrak-Box reminds of neither the
+end date nor the quota without them.
 
 `Moved-Permanently-To` is the domain move: set the address once in **Settings →
 Subscriptions**, with `{token}` where the token goes

@@ -588,6 +588,12 @@
         });
         var m = /^#(tdev-\d+)$/.exec(location.hash);
         if (m) showModal(m[1]);
+        // #renew is where an app's "renew" button lands (Subscription-Renew-Url): the
+        // renewal dialog, or the plans when there is no plan to renew yet.
+        if (location.hash === "#renew") {
+          if (document.getElementById("renewmodal")) showModal("renewmodal");
+          else if (typeof openPlans === "function") openPlans();
+        }
       });
       // id: the key to delete; none is the one picked. Deleting the picked one goes
       // back to the main key.

@@ -1069,7 +1069,17 @@ scrape_configs:
 | `Profile-Web-Page-Url` | 用户的页面，存在时才下发 |
 | `support-url` | 运营者的支持或 Telegram 链接，设置后下发 |
 | `Announce` | 运营者的公告，带 `base64:` 前缀；Happ 和 v2RayTun 会把它显示为一行 |
-| `Moved-Permanently-To` | 这条订阅迁移到的地址，用户的 token 已填入 |
+| `Moved-Permanently-To`、`new-url` | 这条订阅迁移到的地址，用户的 token 已填入（`new-url` 是 Prizrak-Box 读取的形式） |
+| `Profile-Logo` | 运营者的徽标（`…/<token>/logo.png`），上传了 PNG 时下发 |
+| `Subscription-Renew-Url` | 打开续费对话框的用户页面（`…#renew`），在开启付款且页面可访问时下发 |
+| `Notify-Expire-Days` | 到期前几天提醒——到期通知的提前天数，在该通知开启且用户有到期日时下发 |
+| `Notify-Traffic-Percent` | 流量用到多少时提醒：开启“流量不足”时为 `80`，开启“流量用尽”时为 `100`；仅对有流量上限的用户 |
+| `X-Hwid-Active` | 设备限制开启时为 `true`——订阅和拒绝响应中都有 |
+| `X-Hwid-Not-Supported` | 限制开启而客户端未发送 `x-hwid` 时为 `true` |
+| `X-Hwid-Max-Devices-Reached` | 账户已无空位容纳新设备时为 `true`：拒绝时，或占用最后一个名额的设备 |
+
+提醒跟随 **设置 → Telegram → 用户通知**：相同的开关和相同的到期提前天数，用户机器人关闭时同样
+生效。没有这些响应头，Prizrak-Box 既不会提醒订阅到期，也不会提醒流量。
 
 `Moved-Permanently-To` 就是迁移域名：在 **设置 → 订阅** 中填一次地址，把 `{token}` 放在
 token 该在的位置（`https://new.example.com/sub/{token}`），此后每个读取该响应头的客户端都会

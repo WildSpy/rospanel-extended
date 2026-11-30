@@ -297,6 +297,23 @@ func HasCustomLogo(dataDir string) bool {
 	return err == nil
 }
 
+// CustomLogoPNG reports whether the operator uploaded a logo and it is a PNG: what a
+// client that takes a logo by URL (Prizrak-Box's Profile-Logo: PNG or SVG) can show —
+// a JPEG it may not, and the built-in mark is the panel's, not the operator's. Reads
+// the file's magic only, as it runs on every subscription fetch.
+func CustomLogoPNG(dataDir string) bool {
+	f, err := os.Open(logoPath(dataDir))
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	var magic [8]byte
+	if _, err := io.ReadFull(f, magic[:]); err != nil {
+		return false
+	}
+	return LogoContentType(magic[:]) == "image/png"
+}
+
 // ReadLogo returns the custom logo bytes or the built-in default.
 func ReadLogo(dataDir string) ([]byte, error) {
 	if b, err := os.ReadFile(logoPath(dataDir)); err == nil {
