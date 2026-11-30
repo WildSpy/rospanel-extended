@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.18.0](https://github.com/WildSpy/rospanel-extended/compare/v5.17.0...v5.18.0) (2026-11-30)
+
+
+### Features
+
+* **mieru:** traffic masking against DPI, set per server and handed to clients ([99a30cf](https://github.com/WildSpy/rospanel-extended/commit/99a30cf0ad98e2b3434727ee39e7525118656291))
+
 ## [5.17.0](https://github.com/WildSpy/rospanel-extended/compare/v5.16.0...v5.17.0) (2026-11-30)
 
 
