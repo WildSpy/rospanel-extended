@@ -5294,6 +5294,15 @@
           "last_seen": {
             "format": "int64",
             "type": "integer"
+          },
+          "tunnel": {
+            "type": "boolean"
+          },
+          "tunnel_via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [

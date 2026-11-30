@@ -576,6 +576,10 @@ type extSubscriptionDTO struct {
 	LastError   string            `json:"last_error,omitempty"`
 	ServerCount int               `json:"server_count"`
 	CreatedAt   int64             `json:"created_at"`
+	// Where its servers are relayed through and how: the delivery button reads them, and
+	// the delivery dialog opens on them (TestDTOsCarryTheModel keeps the two in step).
+	Relays  []model.ExtRelayVia `json:"relays"`
+	Routing model.ExtRouting    `json:"routing"`
 }
 
 func toExtSubscriptionDTO(s *model.ExtSubscription) extSubscriptionDTO {
@@ -593,7 +597,17 @@ func toExtSubscriptionDTO(s *model.ExtSubscription) extSubscriptionDTO {
 		LastError:   s.LastError,
 		ServerCount: s.ServerCount,
 		CreatedAt:   s.CreatedAt,
+		Relays:      relaysOrEmpty(s.Relays),
+		Routing:     s.Routing,
 	}
+}
+
+// relaysOrEmpty keeps "none" an empty list on the wire, as the store hands it out.
+func relaysOrEmpty(v []model.ExtRelayVia) []model.ExtRelayVia {
+	if v == nil {
+		return []model.ExtRelayVia{}
+	}
+	return v
 }
 
 func toExtSubscriptionDTOs(subs []model.ExtSubscription) []extSubscriptionDTO {
@@ -616,6 +630,9 @@ type extServerDTO struct {
 	Port     int    `json:"port"`
 	Enabled  bool   `json:"enabled"`
 	SeenAt   int64  `json:"seen_at"`
+	// The name the source gives and the operator's own: the rename dialog opens on them.
+	SourceName string `json:"source_name"`
+	CustomName string `json:"custom_name"`
 }
 
 func toExtServerDTO(s *model.ExtServer) extServerDTO {
@@ -631,6 +648,9 @@ func toExtServerDTO(s *model.ExtServer) extServerDTO {
 		Port:     s.Port,
 		Enabled:  s.Enabled,
 		SeenAt:   s.SeenAt,
+
+		SourceName: s.SourceName,
+		CustomName: s.CustomName,
 	}
 }
 
@@ -717,6 +737,9 @@ type subRuleDTO struct {
 	Value   string `json:"value"`
 	Action  string `json:"action"`
 	Enabled bool   `json:"enabled"`
+	// The rule's protocol overrides. Without them the editor reloads a rule bare, and
+	// its next save — the whole list — stores it bare.
+	Protocols map[string]string `json:"protocols,omitempty"`
 }
 
 func toSubRuleDTO(r *model.SubRule) subRuleDTO {
@@ -724,11 +747,12 @@ func toSubRuleDTO(r *model.SubRule) subRuleDTO {
 		return subRuleDTO{}
 	}
 	return subRuleDTO{
-		Field:   r.Field,
-		Op:      r.Op,
-		Value:   r.Value,
-		Action:  r.Action,
-		Enabled: r.Enabled,
+		Field:     r.Field,
+		Op:        r.Op,
+		Value:     r.Value,
+		Action:    r.Action,
+		Enabled:   r.Enabled,
+		Protocols: r.Protocols,
 	}
 }
 
@@ -745,11 +769,12 @@ func toSubRuleDTOs(rules []model.SubRule) []subRuleDTO {
 
 func fromSubRuleDTO(d subRuleDTO) model.SubRule {
 	return model.SubRule{
-		Field:   d.Field,
-		Op:      d.Op,
-		Value:   d.Value,
-		Action:  d.Action,
-		Enabled: d.Enabled,
+		Field:     d.Field,
+		Op:        d.Op,
+		Value:     d.Value,
+		Action:    d.Action,
+		Enabled:   d.Enabled,
+		Protocols: d.Protocols,
 	}
 }
 
@@ -914,6 +939,10 @@ type connectionDTO struct {
 	Count         int64  `json:"count"`
 	ApproxSeconds int64  `json:"approx_seconds"`
 	Banned        bool   `json:"banned"`
+	// A WireGuard tunnel address, and the protocols it may have come through: the row
+	// is labelled as a tunnel rather than counted as a device.
+	Tunnel    bool     `json:"tunnel,omitempty"`
+	TunnelVia []string `json:"tunnel_via,omitempty"`
 }
 
 func toConnectionDTO(c model.Connection) connectionDTO {
@@ -923,6 +952,8 @@ func toConnectionDTO(c model.Connection) connectionDTO {
 		Count:         c.Count,
 		ApproxSeconds: c.ApproxSeconds,
 		Banned:        c.Banned,
+		Tunnel:        c.Tunnel,
+		TunnelVia:     c.TunnelVia,
 	}
 }
 
