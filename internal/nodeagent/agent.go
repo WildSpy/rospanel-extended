@@ -56,6 +56,7 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/version"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/xhttpfront"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/xray"
+	"github.com/Shu1t3/rospanel-shu1t3/scripts"
 )
 
 const (
@@ -115,6 +116,8 @@ func jitter(d time.Duration) time.Duration {
 // Agent is the running node: it owns the local Xray supervisor and the decoy
 // server, holds the long-poll to the panel, and reports traffic back.
 type Agent struct {
+	tor          torinstaller.Installer
+	torAck       string // owned by the sync loop
 	reverseGuard hostfw.ReverseGuard
 	dataDir      string
 	// A self-update the operator asked for: tried again until updateUntil while the
@@ -1004,6 +1007,10 @@ func (a *Agent) syncLoop(ctx context.Context) {
 		// batch (that's what AckReport means), so clearing it here avoids re-sending
 		// it and losing nothing if the process restarts for an update.
 		a.settleReport(resp.AckReport, resp.QuotaLeft)
+		if id := resp.TorInstall; id != "" && id != a.torAck {
+			a.torAck = id
+			a.tor.Start(ctx, a.interruptWait)
+		}
 		if resp.WantLogs {
 			a.logsWanted.Store(true) // include the log tail in the next sync request
 		}
@@ -1251,6 +1258,8 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 	_ = a.turn.Retry() // still failing is reported below, as TurnDown
 	conns, connsMore := a.takeConns(connsChunkMax)
 	req := nodeapi.SyncRequest{
+		TorState:          a.tor.Status(),
+		TorAck:            a.torAck,
 		SupportsDevUpdates: true,
 		ReverseChainGuard:  ipblock.CanEnforce(),
 		ConfigHash:         hash,

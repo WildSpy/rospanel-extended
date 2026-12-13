@@ -134,9 +134,9 @@ func singboxCustom(u model.User, in model.Inbound, set *model.Settings) (map[str
 
 	host, port := in.ClientEndpoint(set.Host)
 	out := map[string]any{
-		"type": in.Protocol, "tag": tag, "server": host, "server_port": port,
+		"type": in.WireProtocol(), "tag": tag, "server": host, "server_port": port,
 	}
-	if in.Protocol == model.InbVLESS {
+	if in.WireProtocol() == model.InbVLESS {
 		out["uuid"] = in.VLESSUUID(u.UUID)
 		if o.Flow != "" {
 			out["flow"] = o.Flow
@@ -229,7 +229,13 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps, configured ..
 	tests, choices := singBoxGroups(configured, sources, []string{group, "direct"})
 	choices = append(choices, tags...)
 	outbounds := []any{map[string]any{"type": "selector", "tag": group, "outbounds": choices, "default": choices[0]}}
-	outbounds = append(outbounds, tests...)
+	_,hasTor:=automaticTags(u,servers,tags)
+ addresses:=[]string{"172.19.0.1/30"}
+ if hasTor{
+ outbounds[0].(map[string]any)["interrupt_exist_connections"]=true
+ addresses=append(addresses,"fdfe:dcba:9876::1/126")
+ }
+ outbounds = append(outbounds, tests...)
 	outbounds = append(outbounds, proxies...)
 	outbounds = append(outbounds, map[string]any{"type": "direct", "tag": "direct"})
 
@@ -290,7 +296,7 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps, configured ..
 		"inbounds": []any{
 			map[string]any{
 				"type": "tun", "tag": "tun-in",
-				"address":      []string{"172.19.0.1/30"},
+				"address":      addresses,
 				"auto_route":   true,
 				"strict_route": true,
 				"stack":        "system",
