@@ -76,7 +76,11 @@ func New(panel Panel, st *store.Store, dataDir string) *Service {
 		dataDir: dataDir,
 		current: version.Version,
 		latest: func(ctx context.Context) (*updater.Release, error) {
-			return updater.Latest(ctx, updater.ConfiguredRepo())
+			set, err := st.GetSettings()
+			if err != nil {
+				return nil, err
+			}
+			return updater.LatestChannel(ctx, updater.ConfiguredRepo(), set.DevUpdates)
 		},
 		apply:     updater.Apply,
 		restart:   updater.Restart,

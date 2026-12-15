@@ -76,8 +76,9 @@ type JoinResponse struct {
 // SyncRequest is the body of every long-poll. The node states what it currently
 // has applied (config_hash) and reports its health + accumulated traffic deltas.
 type SyncRequest struct {
-	ReverseChainGuard bool     `json:"reverse_chain_guard,omitempty"`
-	MultiHopApplied   []string `json:"multi_hop_applied,omitempty"`
+	SupportsDevUpdates bool     `json:"supports_dev_updates,omitempty"`
+	ReverseChainGuard  bool     `json:"reverse_chain_guard,omitempty"`
+	MultiHopApplied    []string `json:"multi_hop_applied,omitempty"`
 	// ConfigHash is the hash of the state the node has applied: NodeState.Hash, or for
 	// a split state its SplitState.Hash as the node computes it over what it holds.
 	ConfigHash string `json:"config_hash"`
@@ -493,6 +494,7 @@ type SyncResponse struct {
 	Update bool `json:"update,omitempty"`
 	// UpdateRepo is the GitHub "owner/repo" the node should self-update from, pushed
 	// from the panel (e.g. "WildSpy/rospanel-extended").
+	UpdateDev  bool   `json:"update_dev,omitempty"`
 	UpdateRepo string `json:"update_repo,omitempty"`
 
 	// RestartXray ⇒ the operator asked this node to bounce its Xray process (the

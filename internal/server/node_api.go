@@ -182,7 +182,7 @@ func (rt *Router) handleNodeSync(w http.ResponseWriter, r *http.Request) {
 	crossed := req.QuotaCrossed && resp.AckReport > 0
 	backlog = backlog || quotaNew || crossed
 	if resp.Changed || resp.Revoked != req.Revoked || rt.mgr.NodeHasFreshWork(node.ID) || backlog {
-		rt.writeNodeSync(w, r, node.ID, req.XrayStartedAt, resp, encoded)
+		rt.writeNodeSync(w, r, node.ID, req.XrayStartedAt, req.SupportsDevUpdates, resp, encoded)
 		return
 	}
 	// Otherwise hold the request until the node is woken or the hold elapses, then
@@ -200,7 +200,7 @@ func (rt *Router) handleNodeSync(w http.ResponseWriter, r *http.Request) {
 	// Recompute after waking: the desired state may now differ.
 	fresh, err := rt.mgr.GetNode(node.ID)
 	if err != nil {
-		rt.writeNodeSync(w, r, node.ID, req.XrayStartedAt, resp, encoded) // transient store error; let it re-sync
+		rt.writeNodeSync(w, r, node.ID, req.XrayStartedAt, req.SupportsDevUpdates, resp, encoded) // transient store error; let it re-sync
 		return
 	}
 	if fresh == nil {
@@ -242,7 +242,7 @@ func (rt *Router) handleNodeSync(w http.ResponseWriter, r *http.Request) {
 				"changed", len(push.Delta.Upsert), "removed", len(push.Delta.Remove))
 		}
 	}
-	rt.writeNodeSync(w, r, node.ID, req.XrayStartedAt, out, pushed)
+	rt.writeNodeSync(w, r, node.ID, req.XrayStartedAt, req.SupportsDevUpdates, out, pushed)
 }
 
 // setPush puts a node's push on its sync response.
@@ -260,11 +260,15 @@ func setPush(resp *nodeapi.SyncResponse, push core.NodePush) {
 // "nothing happened" by that value changing.
 //
 // encoded is called once the response is encoded (see writeSyncResponse).
-func (rt *Router) writeNodeSync(w http.ResponseWriter, r *http.Request, nodeID, reportedXrayStart int64, resp *nodeapi.SyncResponse, encoded func()) {
+func (rt *Router) writeNodeSync(w http.ResponseWriter, r *http.Request, nodeID, reportedXrayStart int64, supportsDev bool, resp *nodeapi.SyncResponse, encoded func()) {
 	if !resp.Revoked {
 		if rt.mgr.TakeNodeUpdate(nodeID) {
-			resp.Update = true
-			resp.UpdateRepo = updateRepo()
+			// Older agents ignore the dev field and would install stable instead.
+			if set, err := rt.mgr.Settings(); err == nil && (!set.DevUpdates || supportsDev) {
+				resp.UpdateDev = set.DevUpdates
+				resp.Update = true
+				resp.UpdateRepo = updateRepo()
+			}
 		}
 		if rt.mgr.TakeNodeGeoRefresh(nodeID) {
 			resp.RefreshGeo = true

@@ -19,6 +19,10 @@ import (
 // here: at fire time a typo could only be skipped, which reads as "nothing was due"
 // until someone wonders why the panel never updated.
 func (m *Manager) SaveAutoUpdate(expr string, nodes bool) error {
+	return m.SaveUpdateChannel(expr, nodes, nil)
+}
+
+func (m *Manager) SaveUpdateChannel(expr string, nodes bool, dev *bool) error {
 	expr = strings.TrimSpace(expr)
 	if expr != "" {
 		sched, err := cron.Parse(expr)
@@ -31,7 +35,7 @@ func (m *Manager) SaveAutoUpdate(expr string, nodes bool) error {
 			return invalidCode("err.autoUpdateTooOften", "автообновление — не чаще раза в час")
 		}
 	}
-	return m.store.SetAutoUpdate(expr, nodes)
+	return m.store.SetUpdateChannel(expr, nodes, dev)
 }
 
 // firesPerDay counts the minutes of an ordinary day a schedule matches.

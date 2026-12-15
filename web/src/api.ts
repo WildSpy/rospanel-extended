@@ -1145,6 +1145,7 @@ export const getAdminAuditCatalog = () =>
   api<AdminAuditCatalog>('api/admin-audit/catalog')
 
 export interface UpdateInfo {
+  dev?: boolean
   current: string
   latest?: string
   // The latest release carries its binaries (it is published before they are uploaded).
@@ -1169,6 +1170,7 @@ export const applyUpdate = (withNodes = false) =>
 // release by itself; with nodes the servers follow. last is the last attempt's
 // outcome: updated:<version> | latest | nodes:<n> | error:<message>.
 export interface AutoUpdate {
+  dev: boolean
   cron: string
   nodes: boolean
   last_at: number
@@ -1177,7 +1179,7 @@ export interface AutoUpdate {
 }
 
 export const getAutoUpdate = () => api<AutoUpdate>('api/update/auto')
-export const saveAutoUpdate = (a: { cron: string; nodes: boolean }) =>
+export const saveAutoUpdate = (a: { cron: string; dev?: boolean; nodes: boolean }) =>
   api<AutoUpdate>('api/update/auto', { method: 'POST', body: JSON.stringify(a) })
 
 export const setupPassword = (password: string) =>

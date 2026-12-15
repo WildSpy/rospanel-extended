@@ -55,6 +55,26 @@ func TestNodeSyncReturnsUpdateAndRepo(t *testing.T) {
 	if sr.UpdateRepo != updater.Repo {
 		t.Errorf("sr.UpdateRepo = %q, want %q", sr.UpdateRepo, updater.Repo)
 	}
+	dev := true
+	if err := mgr.SaveUpdateChannel("", true, &dev); err != nil {
+		t.Fatal(err)
+	}
+	if err := mgr.SaveAutoUpdate("", true); err != nil {
+		t.Fatal(err)
+	}
+	for _, supports := range []bool{false, true} {
+		if err := mgr.RequestNodeUpdate(node.ID); err != nil {
+			t.Fatal(err)
+		}
+		rec = postJSON(t, h, base+"/sync", jr.Token, nodeapi.SyncRequest{ConfigHash: "hash", SupportsDevUpdates: supports})
+		var got nodeapi.SyncResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Update != supports || got.UpdateDev != supports {
+			t.Fatalf("supports=%v update=%v dev=%v", supports, got.Update, got.UpdateDev)
+		}
+	}
 }
 
 func TestNodeInstallCommandHonoursUpdateRepo(t *testing.T) {

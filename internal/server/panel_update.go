@@ -25,7 +25,13 @@ func (rt *Router) checkUpdate(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{"current": version.Version, "available": false, "repo": updateRepo()}
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
-	rel, err := updater.Latest(ctx, updateRepo())
+	set, err := rt.mgr.Settings()
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	resp["dev"] = set.DevUpdates
+	rel, err := updater.LatestChannel(ctx, updateRepo(), set.DevUpdates)
 	if err != nil {
 		resp["error"] = err.Error()
 		writeJSON(w, http.StatusOK, resp)
@@ -51,7 +57,7 @@ func (rt *Router) checkUpdate(w http.ResponseWriter, r *http.Request) {
 func (rt *Router) applyUpdate(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	rel, err := updater.Latest(ctx, updateRepo())
+	rel, err := rt.channelRelease(ctx)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err.Error())
 		return
@@ -93,6 +99,7 @@ func (rt *Router) applyUpdate(w http.ResponseWriter, r *http.Request) {
 
 // autoUpdateView is the auto-update schedule and the last attempt's outcome.
 type autoUpdateView struct {
+	Dev    bool   `json:"dev"`
 	Cron   string `json:"cron"`    // 5-field cron in the panel's timezone; "" = off
 	Nodes  bool   `json:"nodes"`   // the servers follow the panel
 	LastAt int64  `json:"last_at"` // unix, 0 = never tried
@@ -108,6 +115,7 @@ type autoUpdateView struct {
 // still read so older callers keep working, but a scheduled update always takes the
 // servers along.
 type autoUpdateReq struct {
+	Dev   *bool   `json:"dev"`
 	Cron  *string `json:"cron"`
 	Nodes *bool   `json:"nodes"`
 }
@@ -117,7 +125,7 @@ func (rt *Router) autoUpdateState() (autoUpdateView, error) {
 	if err != nil {
 		return autoUpdateView{}, err
 	}
-	return autoUpdateView{Cron: set.AutoUpdateCron, Nodes: true,
+	return autoUpdateView{Dev: set.DevUpdates, Cron: set.AutoUpdateCron, Nodes: true,
 		LastAt: set.AutoUpdateLastAt, Last: set.AutoUpdateLast, Supported: updater.UnderSystemd()}, nil
 }
 
@@ -130,7 +138,7 @@ func (rt *Router) saveAutoUpdate(req autoUpdateReq) (autoUpdateView, error) {
 	if req.Cron != nil {
 		cur.Cron = *req.Cron
 	}
-	if err := rt.mgr.SaveAutoUpdate(cur.Cron, true); err != nil {
+	if err := rt.mgr.SaveUpdateChannel(cur.Cron, true, req.Dev); err != nil {
 		return cur, err
 	}
 	return rt.autoUpdateState()
@@ -178,4 +186,12 @@ func (rt *Router) apiPostAutoUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeAPIData(w, http.StatusOK, v)
+}
+
+func (rt *Router) channelRelease(ctx context.Context) (*updater.Release, error) {
+	set, err := rt.mgr.Settings()
+	if err != nil {
+		return nil, err
+	}
+	return updater.LatestChannel(ctx, updateRepo(), set.DevUpdates)
 }

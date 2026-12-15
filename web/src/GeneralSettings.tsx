@@ -161,7 +161,7 @@ export function GeneralSettings() {
   const [nodeCount, setNodeCount] = useState(0);
   const [updNodes, setUpdNodes] = useState(false);
   // The auto-update schedule, a draft behind the page's SaveBar like the backups.
-  const [au, setAu] = useState<{ schedule: Schedule; nodes: boolean }>({ schedule: detectPreset(""), nodes: true });
+  const [au, setAu] = useState<{ schedule: Schedule; dev: boolean; nodes: boolean }>({ schedule: detectPreset(""), dev:false, nodes: true });
   const [savedAu, setSavedAu] = useState(au);
   const [auLast, setAuLast] = useState<AutoUpdate | null>(null);
   const { isBusy, run } = useAction();
@@ -220,7 +220,7 @@ export function GeneralSettings() {
       canUpdate &&
         getAutoUpdate()
           .then((a) => {
-            const v = { schedule: detectPreset(a.cron), nodes: a.nodes };
+            const v = { schedule: detectPreset(a.cron), dev: !!a.dev, nodes: a.nodes };
             setAu(v);
             setSavedAu(v);
             setAuLast(a);
@@ -279,7 +279,7 @@ export function GeneralSettings() {
     bkCron !== buildCron(savedBk.schedule) || bk.keep !== savedBk.keep;
   const adDirty = autoDel !== savedAutoDel;
   const auCron = buildCron(au.schedule);
-  const auDirty = auCron !== buildCron(savedAu.schedule);
+  const auDirty = au.dev !== savedAu.dev || auCron !== buildCron(savedAu.schedule);
   const statusDirty =
     status.enabled !== savedStatus.enabled || status.path !== savedStatus.path;
   // The source policy is a draft like everything else on this page: one Save at the
@@ -316,7 +316,11 @@ export function GeneralSettings() {
         }
         if (auDirty) {
           // The servers always follow the panel on a scheduled update.
-          setAuLast(await saveAutoUpdate({ cron: auCron, nodes: true }));
+          setAuLast(await saveAutoUpdate({ cron: auCron, dev:au.dev, nodes: true }));
+          if (au.dev !== savedAu.dev) {
+            setUpd(null);
+            setUpd(await checkUpdate().catch(() => null));
+          }
           setSavedAu(au);
         }
         if (statusDirty) {
@@ -473,6 +477,11 @@ export function GeneralSettings() {
             }
           />
         )}
+        <SettingRow
+          label={t("general.devUpdates")}
+          hint={t("general.devUpdatesHint")}
+          control={<Switch checked={au.dev} onChange={(dev) => setAu((a) => ({ ...a, dev }))} />}
+        />
         <SettingRow label={t("general.autoUpdate")} hint={t("general.autoUpdateHint")}>
           <CronPicker
             value={au.schedule}

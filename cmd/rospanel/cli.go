@@ -3,9 +3,11 @@ package main
 import (
 	"bufio"
 	"context"
+	"database/sql"
 	"fmt"
 	"io"
 	"log"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -465,7 +467,11 @@ func runUpdate(args []string) {
 	}
 
 	fmt.Printf("Current version: v%s\n", version.Version)
-	rel, err := updater.Latest(ctx, repo)
+	dev, err := panelDevChannel(filepath.Join(resolveDataDir(), "rospanel.db"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	rel, err := updater.LatestChannel(ctx, repo, dev)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
@@ -834,4 +840,27 @@ func checkRestoreArchive(src, dataDir string) error {
 			"update the panel first", v, store.SchemaVersion())
 	}
 	return nil
+}
+
+// Read without running migrations or creating a panel database on a node.
+func panelDevChannel(path string) (bool, error) {
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	uri := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro"}
+	db, err := sql.Open("sqlite", uri.String())
+	if err != nil {
+		return false, err
+	}
+	defer db.Close()
+	var dev bool
+	if err := db.QueryRow("SELECT dev_updates FROM settings WHERE id=1").Scan(&dev); err != nil {
+		if strings.Contains(err.Error(), "no such column: dev_updates") {
+			return false, nil
+		}
+		return false, err
+	}
+	return dev, nil
 }

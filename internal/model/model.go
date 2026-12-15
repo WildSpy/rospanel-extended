@@ -1470,6 +1470,7 @@ type Settings struct {
 	AutoUpdateCron string `json:"-"`
 	// Reach is how the panel checks its servers from other countries (Globalping).
 	Reach            ReachSettings `json:"-"`
+	DevUpdates       bool          `json:"-"`
 	AutoUpdateNodes  bool          `json:"-"`
 	AutoUpdateLastAt int64         `json:"-"`
 	AutoUpdateLast   string        `json:"-"`

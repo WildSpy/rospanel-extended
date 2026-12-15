@@ -51,6 +51,7 @@ export function NodesPanel() {
   const [masterNext, setMasterNext] = useState("");
   // The repository this panel's build comes from — what a node ahead of the panel is
   // switched onto when its agent is another repository's build.
+  const [devUpdates, setDevUpdates] = useState(false);
   const [updateRepo, setUpdateRepo] = useState("");
   const [updRun, setUpdRun] = useState<NodeUpdateRun | null>(null);
   const [updatingMaster, setUpdatingMaster] = useState(false);
@@ -80,6 +81,7 @@ export function NodesPanel() {
           // A release still without its binaries is not offered to anyone yet.
           setLatest(u.ready && u.latest ? u.latest : "");
           setMasterNext(u.available && u.latest ? u.latest : "");
+          setDevUpdates(!!u.dev);
           setUpdateRepo(u.repo || "");
         })
         .catch(() => {});
@@ -239,15 +241,15 @@ export function NodesPanel() {
           upstream, say. The second never updates from here: that agent fetches only
           its own repository's releases, and only newer ones. One command on the node
           swaps in this panel's build and keeps the node joined. */}
-      {anyAhead && (
+      {(anyAhead || (devUpdates && latest)) && (
         <div className="accent-tint rounded-lg px-3 py-2 text-xs text-accent">
-          <p>{t("nodes.someAgentsAhead")}</p>
-          {updateRepo && (
+          {devUpdates ? <p>{t("general.devBootstrap")}</p> : <p>{t("nodes.someAgentsAhead")}</p>}
+          {updateRepo && (!devUpdates || latest) && (
             <>
               <p className="mt-2">{t("nodes.switchAgentHint")}</p>
               <div className="mt-2">
                 <Code block copy>
-                  {`curl -Ls https://raw.githubusercontent.com/${updateRepo}/main/install.sh | sudo bash -s -- --update-node`}
+                  {`curl -Ls https://raw.githubusercontent.com/${updateRepo}/${devUpdates ? "dev" : "main"}/install.sh | sudo ${devUpdates ? "ROSPANEL_VERSION=v" + latest + " " : ""}bash -s -- --update-node`}
                 </Code>
               </div>
             </>

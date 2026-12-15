@@ -120,7 +120,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       awg_enabled, awg_port, awg_private_key, awg_public_key, awg_params, awg_name, awg_dns,
 		       wallet_enabled, wallet_topup_min, wallet_topup_max, ref_mode, ref_percent, ref_days, ref_first_only,
 		       billing_periods, winback_enabled, winback_after_days, winback_percent, winback_valid_days, churn_survey,
-		       auto_update_cron, auto_update_nodes, auto_update_last_at, auto_update_last,
+		       auto_update_cron, auto_update_nodes, dev_updates, auto_update_last_at, auto_update_last,
 		       blacklist_enabled, blacklist_url, blacklist_synced_at, blacklist_error,
 		       traffic_packs, plan_change, miniapp_path, tg_menu_url, sub_tg_bind, sub_tg_rebind,
 		       sub_page_url, sub_show_clash, legal_path, tg_mailing_switch,
@@ -186,7 +186,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&awgEn, &st.AWGPort, &st.AWGPrivateKey, &st.AWGPublicKey, &awgParamsJSON, &st.AWGName, &st.AWGDNS,
 		&walletEn, &st.WalletTopupMin, &st.WalletTopupMax, &st.RefMode, &st.RefPercent, &st.RefDays, &refFirstOnly,
 		&billingPeriodsJSON, &winbackEn, &st.Winback.AfterDays, &st.Winback.Percent, &st.Winback.ValidDays, &churnSurvey,
-		&st.AutoUpdateCron, &autoUpdateNodes, &st.AutoUpdateLastAt, &st.AutoUpdateLast,
+		&st.AutoUpdateCron, &autoUpdateNodes, &st.DevUpdates, &st.AutoUpdateLastAt, &st.AutoUpdateLast,
 		&blacklistEn, &st.BlacklistURL, &st.BlacklistSyncedAt, &st.BlacklistError,
 		&trafficPacksJSON, &planChange, &st.MiniAppPath, &st.TGMenuURL, &subTGBind, &subTGRebind,
 		&st.SubPageURL, &subShowClash, &st.LegalPath, &tgMailingSwitch,
@@ -1053,8 +1053,12 @@ func (s *Store) SaveAWGKeys(priv, pub string, params model.AWGParams) error {
 // SetAutoUpdate stores the auto-update schedule ("" = off) and whether the servers
 // follow the panel.
 func (s *Store) SetAutoUpdate(cron string, nodes bool) error {
-	_, err := s.db.Exec(`UPDATE settings SET auto_update_cron = ?, auto_update_nodes = ?, updated_at = unixepoch()
-		WHERE id = 1`, cron, boolToInt(nodes))
+	return s.SetUpdateChannel(cron, nodes, nil)
+}
+
+func (s *Store) SetUpdateChannel(cron string, nodes bool, dev *bool) error {
+	_, err := s.db.Exec(`UPDATE settings SET auto_update_cron = ?, auto_update_nodes = ?, dev_updates = COALESCE(?,dev_updates), updated_at = unixepoch()
+		WHERE id = 1`, cron, boolToInt(nodes), dev)
 	return err
 }
 

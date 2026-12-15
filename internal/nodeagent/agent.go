@@ -122,6 +122,8 @@ type Agent struct {
 	// is published), at most once per updateRetry. updateErr is why the last attempt
 	// failed, reported to the panel. All three belong to the sync loop's goroutine;
 	// updateErr is read by syncOnce on that same goroutine.
+	updateDev   bool
+	updateRepo  string
 	updateUntil time.Time
 	updateNext  time.Time
 	updateErr   string
@@ -1034,10 +1036,11 @@ func (a *Agent) syncLoop(ctx context.Context) {
 			}
 		}
 		if resp.Update {
+			a.updateRepo, a.updateDev = resp.UpdateRepo, resp.UpdateDev
 			a.updateUntil, a.updateNext, a.updateErr = time.Now().Add(updateWindow), time.Time{}, ""
 		}
 		if !a.updateUntil.IsZero() && !time.Now().Before(a.updateNext) {
-			swapped, again, why := a.selfUpdate(ctx, resp.UpdateRepo)
+			swapped, again, why := a.selfUpdate(ctx, a.updateRepo, a.updateDev)
 			if swapped {
 				return // binary swapped; exit so systemd restarts the new one
 			}
@@ -1251,25 +1254,26 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 	_ = a.turn.Retry() // still failing is reported below, as TurnDown
 	conns, connsMore := a.takeConns(connsChunkMax)
 	req := nodeapi.SyncRequest{
-		ReverseChainGuard: ipblock.CanEnforce(),
-		ConfigHash:        hash,
-		DeltaRev:          nodeapi.DeltaRev,
-		Naive:             true,
-		TrustTunnel:       true,
-		Mieru:             true,
-		AnyTLS:            a.anytls != nil,
-		XHTTP:             a.xhttp != nil,
-		MieruError:        a.mieruError(),
-		MTProto:           a.mtproto != nil,
-		MTProtoWeb:        a.mtproto != nil,
-		MTProtoError:      a.mtprotoError(),
-		Snell:             a.snell != nil,
-		SnellError:        a.snellError(),
-		UpdateError:       a.updateErr,
-		TurnDown:          a.turn.Failed(),
-		StateTag:          a.splitTag(),
-		NodeVersion:       version.Version,
-		XrayVersion:       a.sup.Version(),
+		SupportsDevUpdates: true,
+		ReverseChainGuard:  ipblock.CanEnforce(),
+		ConfigHash:         hash,
+		DeltaRev:           nodeapi.DeltaRev,
+		Naive:              true,
+		TrustTunnel:        true,
+		Mieru:              true,
+		AnyTLS:             a.anytls != nil,
+		XHTTP:              a.xhttp != nil,
+		MieruError:         a.mieruError(),
+		MTProto:            a.mtproto != nil,
+		MTProtoWeb:         a.mtproto != nil,
+		MTProtoError:       a.mtprotoError(),
+		Snell:              a.snell != nil,
+		SnellError:         a.snellError(),
+		UpdateError:        a.updateErr,
+		TurnDown:           a.turn.Failed(),
+		StateTag:           a.splitTag(),
+		NodeVersion:        version.Version,
+		XrayVersion:        a.sup.Version(),
 		// Serving, not Running: a sync that happens to land during a deliberate
 		// restart (cert renewal, config push, operator bounce) must not report the
 		// node as down for a whole poll cycle over a one-second gap.
@@ -1824,13 +1828,13 @@ func resolveUpdateRepo(updateRepo string) string {
 // the new binary, which re-applies the saved config. Otherwise the node keeps running
 // its version; again says the attempt is worth repeating (GitHub unreachable, or a
 // release published without its binaries yet) and why says why it did not happen.
-func (a *Agent) selfUpdate(parent context.Context, updateRepo string) (swapped, again bool, why string) {
+func (a *Agent) selfUpdate(parent context.Context, updateRepo string, dev bool) (swapped, again bool, why string) {
 	repo := resolveUpdateRepo(updateRepo)
 	// Derived from the agent context so a shutdown cancels an in-flight download
 	// promptly instead of blocking up to the full timeout.
 	ctx, cancel := context.WithTimeout(parent, 5*time.Minute)
 	defer cancel()
-	rel, err := updater.Latest(ctx, repo)
+	rel, err := updater.LatestChannel(ctx, repo, dev)
 	if err != nil {
 		slog.Warn("node self-update: check failed", "err", err)
 		return false, true, err.Error()

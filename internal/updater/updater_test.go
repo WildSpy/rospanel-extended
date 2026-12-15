@@ -83,3 +83,14 @@ func TestReleaseComplete(t *testing.T) {
 		}
 	}
 }
+
+func TestDevChannel(t *testing.T) {
+	releases := []githubRelease{{TagName: "v5.18.0.9-dev", Prerelease: true}, {TagName: "v5.18.0.11-dev", Prerelease: true}, {TagName: "v5.19.0"}, {TagName: "v5.20.0.20-dev", Prerelease: true, Draft: true}, {TagName: "v5.21.0-beta", Prerelease: true}}
+	r, err := newestDev(releases)
+	if err != nil || r.Version != "5.18.0.11-dev" || !IsNewer(r.Version, "5.18.0") || !IsNewer("5.18.1", r.Version) || IsNewer("5.18.0", r.Version) {
+		t.Fatalf("unexpected dev release %+v %v", r, err)
+	}
+	if _, err := newestDev(releases[2:]); err == nil {
+		t.Fatal("unexpected fallback")
+	}
+}

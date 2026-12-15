@@ -68,12 +68,21 @@ type Release struct {
 
 // Latest queries the GitHub Releases API for the newest release of "owner/repo".
 func Latest(ctx context.Context, repo string) (*Release, error) {
+	return LatestChannel(ctx, repo, false)
+}
+
+// LatestChannel keeps prereleases isolated from GitHub's stable latest endpoint.
+func LatestChannel(ctx context.Context, repo string, dev bool) (*Release, error) {
+	endpoint := "/releases/latest"
+	if dev {
+		endpoint = "/releases?per_page=30"
+	}
 	repo = strings.Trim(strings.TrimSpace(repo), "/")
 	if repo == "" {
 		return nil, fmt.Errorf("update repository is not configured")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,
-		"https://api.github.com/repos/"+repo+"/releases/latest", nil)
+		"https://api.github.com/repos/"+repo+endpoint, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -90,17 +99,63 @@ func Latest(ctx context.Context, repo string) (*Release, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GitHub returned status %d", resp.StatusCode)
 	}
-	var gh struct {
-		TagName string `json:"tag_name"`
-		Body    string `json:"body"`
-		Assets  []struct {
-			Name string `json:"name"`
-			URL  string `json:"browser_download_url"`
-		} `json:"assets"`
+	if dev {
+		var releases []githubRelease
+		if err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&releases); err != nil {
+			return nil, err
+		}
+		return newestDev(releases)
 	}
+	var gh githubRelease
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&gh); err != nil {
 		return nil, err
 	}
+	return gh.release(), nil
+}
+
+type githubRelease struct {
+	Prerelease bool
+	Draft      bool
+	TagName    string `json:"tag_name"`
+	Body       string `json:"body"`
+	Assets     []struct {
+		Name string `json:"name"`
+		URL  string `json:"browser_download_url"`
+	} `json:"assets"`
+}
+
+func newestDev(releases []githubRelease) (*Release, error) {
+	var best *Release
+	for _, gh := range releases {
+		if !gh.Prerelease || gh.Draft || !strings.HasPrefix(gh.TagName, "v") || !strings.HasSuffix(gh.TagName, "-dev") {
+			continue
+		}
+		parts := strings.Split(strings.TrimSuffix(gh.TagName[1:], "-dev"), ".")
+		if len(parts) != 4 {
+			continue
+		}
+		valid := true
+		for _, p := range parts {
+			if _, err := strconv.ParseUint(p, 10, 63); err != nil {
+				valid = false
+				break
+			}
+		}
+		if !valid {
+			continue
+		}
+		r := gh.release()
+		if best == nil || IsNewer(r.Version, best.Version) {
+			best = r
+		}
+	}
+	if best == nil {
+		return nil, fmt.Errorf("no dev prerelease available")
+	}
+	return best, nil
+}
+
+func (gh githubRelease) release() *Release {
 	rel := &Release{Version: strings.TrimPrefix(gh.TagName, "v"), Notes: gh.Body}
 	for _, a := range gh.Assets {
 		switch a.Name {
@@ -110,7 +165,7 @@ func Latest(ctx context.Context, repo string) (*Release, error) {
 			rel.ChecksumURL = a.URL
 		}
 	}
-	return rel, nil
+	return rel
 }
 
 // Complete reports whether the release carries what Apply needs. A release is
