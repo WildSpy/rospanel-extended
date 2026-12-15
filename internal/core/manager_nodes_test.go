@@ -562,3 +562,37 @@ func TestValidateDNSListReasons(t *testing.T) {
 		t.Error("the master's DNS took an address with a port")
 	}
 }
+
+func TestNodeRateLimitView(t *testing.T) {
+	m := nodeTestManager(t)
+	dir := t.TempDir()
+	m.sup = xray.NewSupervisor("", filepath.Join(dir, "config.json"), dir)
+	n := servingNode(t, m, "limited", "limited.example.com")
+	retry := time.Now().Add(time.Hour).Unix()
+	for i, at := range []int64{retry, 0, retry} {
+		if _, err := m.IngestNodeSync(n, nodeapi.SyncRequest{ReportID: int64(i + 1), UpdateRetryAt: at}); err != nil {
+			t.Fatal(err)
+		}
+		views, err := m.NodeViews()
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, v := range views {
+			if v.ID != n.ID {
+				continue
+			}
+			found = true
+			if v.UpdateRetryAt != at || v.UpdateError != "" {
+				t.Fatalf("retry=%d error=%q want %d", v.UpdateRetryAt, v.UpdateError, at)
+			}
+		}
+		if !found {
+			t.Fatal("missing node")
+		}
+	}
+	m.clearNodeUpdateErr(n.ID)
+	if _, at := m.nodeUpdateStatus(n.ID); at != 0 {
+		t.Fatal("new request kept stale retry time")
+	}
+}

@@ -3070,6 +3070,7 @@ export interface NodeView {
   // Absent for the master, whose restart is synchronous.
   xray_restart?: 'pending' | 'done' | 'timeout'
   // Why the self-update asked of this node did not happen, as it last said.
+  update_retry_at?: number
   update_error?: string
   vless_enabled: boolean
   hysteria_enabled: boolean

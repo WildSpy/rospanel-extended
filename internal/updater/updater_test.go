@@ -1,8 +1,10 @@
 package updater
 
 import (
+	"net/http"
 	"reflect"
 	"testing"
+	"time"
 )
 
 func TestRepoConstant(t *testing.T) {
@@ -92,5 +94,36 @@ func TestDevChannel(t *testing.T) {
 	}
 	if _, err := newestDev(releases[2:]); err == nil {
 		t.Fatal("unexpected fallback")
+	}
+}
+
+func TestGitHubRateLimit(t *testing.T) {
+	now := time.Unix(1700000000, 0)
+	for _, tc := range []struct {
+		code                    int
+		remaining, reset, after string
+		wait                    time.Duration
+	}{
+		{403, "0", "1700003600", "", time.Hour},
+		{403, "1", "1700003600", "", 0},
+		{403, "", "", "", 0},
+		{403, "0", "invalid", "", time.Minute},
+		{429, "", "", "90", 90 * time.Second},
+		{403, "0", "1700000010", "120", 2 * time.Minute},
+		{429, "", "", now.UTC().Add(2 * time.Minute).Format(http.TimeFormat), 2 * time.Minute},
+		{200, "0", "1700003600", "", 0},
+	} {
+		h := http.Header{}
+		h.Set("X-RateLimit-Remaining", tc.remaining)
+		h.Set("X-RateLimit-Reset", tc.reset)
+		h.Set("Retry-After", tc.after)
+		got := githubRateLimit(tc.code, h, now)
+		if tc.wait == 0 {
+			if got != nil {
+				t.Errorf("%+v: unexpected %v", tc, got)
+			}
+		} else if got == nil || !got.RetryAt.Equal(now.Add(tc.wait)) {
+			t.Errorf("%+v: got %v", tc, got)
+		}
 	}
 }

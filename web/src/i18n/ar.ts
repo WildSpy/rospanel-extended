@@ -4768,6 +4768,8 @@ const ar: Dict = {
     updateMaster: "تحديث الخادم الرئيسي إلى {{version}}",
     updateStarted: "بدأ التحديث على العقد: {{count}}",
     upd: {
+      limited: "حد GitHub API",
+      retryHint: "تم بلوغ حد الطلبات. ستعيد العقدة محاولة التحديث تلقائيًا بعد {{when}}. يمكنك إغلاق النافذة.",
       summary: "تم تحديث {{done}} من {{total}}",
       failedCount_one: "إخفاق واحد: {{count}}",
       failedCount_few: "{{count}} إخفاقات",

@@ -45,6 +45,8 @@ type NodeView struct {
 	// the node has yet to prove it happened, then "done" or "timeout" briefly, then
 	// "". Always "" for the master, whose restart is synchronous — nothing to wait for.
 	XrayRestart string `json:"xray_restart,omitempty"`
+	// UpdateRetryAt is the scheduled GitHub API retry (Unix seconds), zero otherwise.
+	UpdateRetryAt int64 `json:"update_retry_at,omitempty"`
 	// UpdateError is why the self-update the operator asked of this node did not
 	// happen, as the node last said. Always "" for the master.
 	UpdateError     string `json:"update_error,omitempty"`
@@ -211,6 +213,7 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 	for i := range nodes {
 		n := &nodes[i]
 		comps := m.NodeComponents(n.ID)
+		updateErr, retryAt := m.nodeUpdateStatus(n.ID)
 		v := NodeView{
 			ID:                 n.ID,
 			Name:               n.Name,
@@ -230,7 +233,8 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 			NodeStatus:         m.NodeAggregatedStatus(n),
 			VersionSkew:        n.XrayVersion != "" && !xray.VersionMatchesPinned(n.XrayVersion),
 			XrayRestart:        m.NodeRestartState(n.ID),
-			UpdateError:        m.NodeUpdateError(n.ID),
+			UpdateError:        updateErr,
+			UpdateRetryAt:      retryAt,
 			VLESSEnabled:       derefBool(n.VLESSEnabled),
 			HysteriaEnabled:    derefBool(n.HysteriaEnabled),
 			RealityEnabled:     derefBool(n.RealityEnabled),

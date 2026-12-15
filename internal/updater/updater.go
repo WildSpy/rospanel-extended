@@ -93,6 +93,9 @@ func LatestChannel(ctx context.Context, repo string, dev bool) (*Release, error)
 		return nil, fmt.Errorf("GitHub is unreachable: %w", err)
 	}
 	defer resp.Body.Close()
+	if limit := githubRateLimit(resp.StatusCode, resp.Header, time.Now()); limit != nil {
+		return nil, limit
+	}
 	if resp.StatusCode == http.StatusNotFound {
 		return nil, fmt.Errorf("repository %s has no releases", repo)
 	}
@@ -446,4 +449,37 @@ func Restart() {
 			slog.Error("update: the service could not be restarted — the new version starts with the next restart", "err", err)
 		}
 	}()
+}
+
+// RateLimitError gives the earliest retry time for a GitHub API request.
+type RateLimitError struct{ RetryAt time.Time }
+
+func (e *RateLimitError) Error() string {
+	return "GitHub API rate limit exceeded; retry after " + e.RetryAt.UTC().Format(time.RFC3339)
+}
+
+func githubRateLimit(status int, h http.Header, now time.Time) *RateLimitError {
+	if status != http.StatusForbidden && status != http.StatusTooManyRequests {
+		return nil
+	}
+	exhausted := h.Get("X-RateLimit-Remaining") == "0"
+	after := h.Get("Retry-After")
+	if status == http.StatusForbidden && !exhausted && after == "" {
+		return nil
+	}
+	var at time.Time
+	if seconds, err := strconv.ParseInt(after, 10, 32); err == nil && seconds > 0 {
+		at = now.Add(time.Duration(seconds) * time.Second)
+	} else if date, err := http.ParseTime(after); err == nil {
+		at = date
+	}
+	if exhausted {
+		if reset, err := strconv.ParseInt(h.Get("X-RateLimit-Reset"), 10, 64); err == nil && reset > at.Unix() {
+			at = time.Unix(reset, 0)
+		}
+	}
+	if !at.After(now) {
+		at = now.Add(time.Minute)
+	}
+	return &RateLimitError{RetryAt: at}
 }

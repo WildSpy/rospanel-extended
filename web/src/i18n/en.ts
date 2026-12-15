@@ -4889,6 +4889,8 @@ const en: Dict = {
     updateMaster: "Update the master to {{version}}",
     updateStarted: "Update started on nodes: {{count}}",
     upd: {
+      limited: "GitHub API limit",
+      retryHint: "Request limit reached. The node will automatically retry the update after {{when}}. You can close this window.",
       summary: "{{done}} of {{total}} updated",
       failedCount_one: "{{count}} failed",
       failedCount_few: "{{count}} failed",

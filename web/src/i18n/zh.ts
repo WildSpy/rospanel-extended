@@ -4858,6 +4858,8 @@ const zh: Dict = {
     updateMaster: "将主服务器更新到 {{version}}",
     updateStarted: "已在 {{count}} 个节点上开始更新",
     upd: {
+      limited: "GitHub API 限额",
+      retryHint: "请求次数已达上限。节点将在 {{when}} 后自动重试更新。可以关闭此窗口。",
       summary: "已更新 {{done}} / {{total}}",
       failedCount_one: "{{count}} 个失败",
       failedCount_few: "{{count}} 个失败",

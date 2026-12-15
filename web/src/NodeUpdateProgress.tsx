@@ -1,4 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { STAMP_OPTS } from "./format";
+import { locale } from "./i18n";
+import { inPanelTz } from "./tz";
 import type { NodeView } from "./api";
 import { cmpVersion, serverName } from "./NodeStatus";
 import { IconCheck, Modal, Mono, Spinner } from "./ui";
@@ -17,9 +20,9 @@ export type NodeUpdateRun = {
 // release without its binaries for a quarter of an hour.
 const SLOW_MS = 3 * 60 * 1000;
 
-type UpdateState = "done" | "failed" | "offline" | "slow" | "pending";
+type UpdateState = "done" | "failed" | "offline" | "slow" | "limited" | "pending";
 
-const ORDER: Record<UpdateState, number> = { failed: 0, pending: 1, slow: 2, offline: 3, done: 4 };
+const ORDER: Record<UpdateState, number> = { failed: 0, pending: 1, limited: 2, slow: 3, offline: 4, done: 5 };
 
 function updateState(n: NodeView, run: NodeUpdateRun, now: number): UpdateState {
   const done = run.target
@@ -28,11 +31,12 @@ function updateState(n: NodeView, run: NodeUpdateRun, now: number): UpdateState 
   if (done) return "done";
   if (n.update_error) return "failed";
   if (!n.online) return "offline";
+  if (n.update_retry_at) return n.update_retry_at * 1000 > now ? "limited" : "pending";
   if (now - run.started > SLOW_MS) return "slow";
   return "pending";
 }
 
-// runSettled says the dialog has nothing left to wait for.
+// During a GitHub cooldown the regular 8s list refresh is enough. Resume fast polling when due.
 export function runSettled(run: NodeUpdateRun, nodes: NodeView[]): boolean {
   const now = Date.now();
   return nodes
@@ -88,6 +92,7 @@ export function NodeUpdateProgress({
           <div key={n.id} className="py-1.5 first:pt-0 last:pb-0">
             <div className="flex items-center gap-2.5">
               <span className="flex size-4 shrink-0 items-center justify-center">
+                {st === "limited" && <span className="size-2 rounded-full bg-warning" />}
                 {st === "pending" && <Spinner size={14} />}
                 {st === "done" && <IconCheck size={14} className="text-success" />}
                 {(st === "failed" || st === "slow" || st === "offline") && (
@@ -99,6 +104,16 @@ export function NodeUpdateProgress({
                 {st === "done" ? <Mono>{`v${(n.node_version || "").replace(/^v/, "")}`}</Mono> : t(`nodes.upd.${st}`)}
               </span>
             </div>
+            {st === "limited" && n.update_retry_at && (
+              <p className="mt-1 ps-6.5 text-xs text-warning">
+                {t("nodes.upd.retryHint", {
+                  when: new Date(n.update_retry_at * 1000).toLocaleString(
+                    locale(),
+                    inPanelTz({ ...STAMP_OPTS, second: "2-digit", timeZoneName: "short" }),
+                  ),
+                })}
+              </p>
+            )}
             {st === "failed" && n.update_error && (
               <Mono className="mt-0.5 block break-all ps-6.5 text-[11px] text-ink-muted">{n.update_error}</Mono>
             )}

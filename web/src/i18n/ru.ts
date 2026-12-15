@@ -4889,6 +4889,8 @@ const ru = {
     updateMaster: "Обновить мастер до {{version}}",
     updateStarted: "Обновление запущено на нодах: {{count}}",
     upd: {
+      limited: "Лимит GitHub API",
+      retryHint: "Лимит запросов исчерпан. Нода автоматически повторит попытку обновления после {{when}}. Окно можно закрыть.",
       summary: "Обновлено {{done}} из {{total}}",
       failedCount_one: "{{count}} ошибка",
       failedCount_few: "{{count}} ошибки",

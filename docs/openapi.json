@@ -2018,6 +2018,10 @@
           "update_error": {
             "type": "string"
           },
+          "update_retry_at": {
+            "format": "int64",
+            "type": "integer"
+          },
           "version_skew": {
             "type": "boolean"
           },

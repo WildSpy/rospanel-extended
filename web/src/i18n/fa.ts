@@ -4889,6 +4889,8 @@ const fa: Dict = {
     updateMaster: "به‌روزرسانی سرور اصلی به {{version}}",
     updateStarted: "به‌روزرسانی در نودها آغاز شد: {{count}}",
     upd: {
+      limited: "محدودیت GitHub API",
+      retryHint: "سقف درخواست‌ها پر شده است. گره پس از {{when}} به‌طور خودکار دوباره برای به‌روزرسانی تلاش می‌کند. می‌توانید این پنجره را ببندید.",
       summary: "{{done}} از {{total}} به‌روز شد",
       failedCount_one: "{{count}} ناموفق",
       failedCount_few: "{{count}} ناموفق",

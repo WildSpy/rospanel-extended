@@ -115,6 +115,8 @@ type SyncRequest struct {
 	Snell       bool   `json:"snell,omitempty"`
 	SnellError  string `json:"snell_error,omitempty"`
 	XrayRunning bool   `json:"xray_running"`
+	// UpdateRetryAt is the scheduled GitHub API retry (Unix seconds), zero otherwise.
+	UpdateRetryAt int64 `json:"update_retry_at,omitempty"`
 	// UpdateError is why the self-update the operator asked for did not happen; empty
 	// once it does, or while there is nothing to report.
 	UpdateError string `json:"update_error,omitempty"`

@@ -148,6 +148,14 @@ func (m *Manager) IngestNodeSync(n *model.Node, req nodeapi.SyncRequest) (*nodea
 		m.nodeUpdateErr = map[int64]string{}
 	}
 	m.nodeUpdateErr[n.ID] = req.UpdateError
+	if req.UpdateRetryAt > 0 && req.UpdateError == "" {
+		if m.nodeUpdateRetryAt == nil {
+			m.nodeUpdateRetryAt = map[int64]int64{}
+		}
+		m.nodeUpdateRetryAt[n.ID] = req.UpdateRetryAt
+	} else {
+		delete(m.nodeUpdateRetryAt, n.ID)
+	}
 	if m.nodeTurnDown == nil {
 		m.nodeTurnDown = map[int64][]int{}
 	}

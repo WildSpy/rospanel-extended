@@ -36,16 +36,22 @@ func (m *Manager) clearNodeUpdateErr(ids ...int64) {
 	m.nodeGeoMu.Lock()
 	for _, id := range ids {
 		delete(m.nodeUpdateErr, id)
+		delete(m.nodeUpdateRetryAt, id)
 	}
 	m.nodeGeoMu.Unlock()
+}
+
+func (m *Manager) nodeUpdateStatus(id int64) (string, int64) {
+	m.nodeGeoMu.Lock()
+	defer m.nodeGeoMu.Unlock()
+	return m.nodeUpdateErr[id], m.nodeUpdateRetryAt[id]
 }
 
 // NodeUpdateError is why the node's requested self-update did not happen, as it last
 // reported; "" when there is nothing to report.
 func (m *Manager) NodeUpdateError(id int64) string {
-	m.nodeGeoMu.Lock()
-	defer m.nodeGeoMu.Unlock()
-	return m.nodeUpdateErr[id]
+	err, _ := m.nodeUpdateStatus(id)
+	return err
 }
 
 // takeCmd is the shared handover: deliver once, then keep the request until the node

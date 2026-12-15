@@ -122,14 +122,15 @@ type Agent struct {
 	// is published), at most once per updateRetry. updateErr is why the last attempt
 	// failed, reported to the panel. All three belong to the sync loop's goroutine;
 	// updateErr is read by syncOnce on that same goroutine.
-	updateDev   bool
-	updateRepo  string
-	updateUntil time.Time
-	updateNext  time.Time
-	updateErr   string
-	ident       *Identity
-	client      *http.Client
-	sup         *xray.Supervisor
+	updateDev     bool
+	updateRepo    string
+	updateUntil   time.Time
+	updateNext    time.Time
+	updateErr     string
+	updateRetryAt int64
+	ident         *Identity
+	client        *http.Client
+	sup           *xray.Supervisor
 	// front holds the TCP-TLS lane's public port in front of Xray (see tlsfront); nil
 	// when switched off with ROSPANEL_TLS_FRONT=off. frontPort is the port the last
 	// applied config wants it on (0: none), kept for when a suspension lifts.
@@ -1040,16 +1041,12 @@ func (a *Agent) syncLoop(ctx context.Context) {
 			a.updateUntil, a.updateNext, a.updateErr = time.Now().Add(updateWindow), time.Time{}, ""
 		}
 		if !a.updateUntil.IsZero() && !time.Now().Before(a.updateNext) {
+			a.updateRetryAt = 0
 			swapped, again, why := a.selfUpdate(ctx, a.updateRepo, a.updateDev)
 			if swapped {
 				return // binary swapped; exit so systemd restarts the new one
 			}
-			if again && time.Now().Before(a.updateUntil) {
-				a.updateNext = time.Now().Add(updateRetry)
-			} else {
-				// Settled: reported only now, so a retry under way does not read as failed.
-				a.updateUntil, a.updateErr = time.Time{}, why
-			}
+			a.scheduleUpdateRetry(time.Now(), again, why)
 		}
 		if resp.Changed && (resp.Split != nil || resp.Delta != nil) {
 			var err error
@@ -1270,6 +1267,7 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 		Snell:              a.snell != nil,
 		SnellError:         a.snellError(),
 		UpdateError:        a.updateErr,
+		UpdateRetryAt:      a.updateRetryAt,
 		TurnDown:           a.turn.Failed(),
 		StateTag:           a.splitTag(),
 		NodeVersion:        version.Version,
@@ -1802,6 +1800,18 @@ func (a *Agent) syncOpera(enabled bool, country string, port int) {
 	slog.Info("node: Opera egress started", "country", country, "port", port)
 }
 
+func (a *Agent) scheduleUpdateRetry(now time.Time, again bool, why string) {
+	if a.updateRetryAt != 0 {
+		// The GitHub cooldown may exceed the ordinary 15-minute retry window.
+		a.updateNext = time.Unix(a.updateRetryAt, 0)
+		a.updateUntil = a.updateNext.Add(updateWindow)
+	} else if again && now.Before(a.updateUntil) {
+		a.updateNext = now.Add(updateRetry)
+	} else {
+		a.updateUntil, a.updateErr = time.Time{}, why
+	}
+}
+
 // updateWindow is how long a requested self-update keeps being retried while it
 // cannot start yet; updateRetry is the pause between attempts.
 const (
@@ -1836,6 +1846,12 @@ func (a *Agent) selfUpdate(parent context.Context, updateRepo string, dev bool) 
 	defer cancel()
 	rel, err := updater.LatestChannel(ctx, repo, dev)
 	if err != nil {
+		var limit *updater.RateLimitError
+		if errors.As(err, &limit) {
+			a.updateRetryAt = limit.RetryAt.Unix()
+			slog.Info("node self-update: waiting for GitHub API", "retry_at", limit.RetryAt)
+			return false, true, ""
+		}
 		slog.Warn("node self-update: check failed", "err", err)
 		return false, true, err.Error()
 	}
