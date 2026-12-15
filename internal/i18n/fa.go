@@ -107,6 +107,7 @@ var fa = map[string]string{
 	"sub.copyLink":       "کپی پیوند اشتراک",
 	"sub.copied":         "کپی شد",
 	"sub.openInApp":      "باز کردن در برنامه",
+	"sub.copySRConfig":   "کپی پیوند پیکربندی Shadowrocket",
 	"sub.downloadClash":  "دانلود پیکربندی Clash",
 	"sub.awgTitle":       "AmneziaWG",
 	"sub.awgHint":        "برای برنامه‌های AmneziaVPN و AmneziaWG: کد QR را اسکن کنید یا فایل را دانلود و در برنامه وارد کنید.",

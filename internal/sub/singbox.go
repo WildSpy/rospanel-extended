@@ -21,7 +21,7 @@ func SingBoxJSON(u model.User, set *model.Settings) string {
 // singboxProxies builds the protocol outbounds + their tags for one server. Tags
 // carry the node label (see Settings.ProtoLabel) so multi-node configs stay
 // unambiguous.
-func singboxProxies(u model.User, srv Server) (proxies []any, tags []string) {
+func singboxProxies(u model.User, srv Server) (proxies []any, tags []string, sources []clashProxy) {
 	set := srv.Set
 	nV := link.LabelFor(model.ProtoVLESS, u, set)
 	nH := link.LabelFor(model.ProtoHysteria, u, set)
@@ -67,21 +67,30 @@ func singboxProxies(u model.User, srv Server) (proxies []any, tags []string) {
 			tags = append(tags, tag)
 		}
 	}
+	for _, tag := range tags {
+		sources = append(sources, clashProxy{name: tag, serverID: set.ServerID})
+	}
 	// Relayed external servers ride the TCP-TLS lane only: sing-box has no XHTTP for
 	// the REALITY one.
 	for _, r := range srv.relayEntries(u) {
 		if r.lane == model.LaneVLESS {
 			proxies = append(proxies, singboxVLESS(r.name, r.user.UUID, set))
 			tags = append(tags, r.name)
+			sources = append(sources, clashProxy{name: r.name, serverID: set.ServerID, externalID: r.externalID})
 		}
 	}
-	for _, e := range srv.externalEndpoints() {
+	for _, ext := range srv.External {
+		e, ok := srv.externalEndpoint(ext)
+		if !ok {
+			continue
+		}
 		if o, ok := extsub.SingBoxOutbound(e, e.Name); ok {
 			proxies = append(proxies, o)
 			tags = append(tags, e.Name)
+			sources = append(sources, clashProxy{name: e.Name, serverID: -1, externalID: ext.ID})
 		}
 	}
-	return proxies, tags
+	return proxies, tags, sources
 }
 
 // singboxCustom renders one custom inbound as a sing-box outbound, or reports false
@@ -181,19 +190,20 @@ func SingBoxJSONMulti(u model.User, servers []Server) string {
 
 // singboxJSON is SingBoxJSONMulti with the NaiveProxy outbounds when the client can load
 // them (SingBoxNaive).
-func singboxJSON(u model.User, servers []Server, caps SingBoxCaps) string {
+func singboxJSON(u model.User, servers []Server, caps SingBoxCaps, configured ...model.ClashAutoGroup) string {
 	if len(servers) == 0 {
 		return "{}"
 	}
 	local := servers[0].Set
 
-	proxies, tags := singboxProxiesAll(u, servers)
+	var sources []clashProxy
+	proxies, tags := singboxProxiesAll(u, servers, &sources)
 	if caps.Naive {
-		naiveOut, naiveTags := singboxNaiveAll(u, servers, tags)
+		naiveOut, naiveTags := singboxNaiveAll(u, servers, tags, &sources)
 		proxies, tags = append(proxies, naiveOut...), append(tags, naiveTags...)
 	}
 	if caps.AnyTLS {
-		atOut, atTags := singboxAnyTLSAll(u, servers, tags)
+		atOut, atTags := singboxAnyTLSAll(u, servers, tags, &sources)
 		proxies, tags = append(proxies, atOut...), append(tags, atTags...)
 	}
 
@@ -213,11 +223,13 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps) string {
 		}
 		return string(out)
 	}
-	outbounds := []any{
-		map[string]any{"type": "selector", "tag": group, "outbounds": append([]string{"auto"}, tags...), "default": "auto"},
-		map[string]any{"type": "urltest", "tag": "auto", "outbounds": tags,
-			"url": "https://www.gstatic.com/generate_204", "interval": "5m"},
+	if len(configured) == 0 {
+		configured = []model.ClashAutoGroup{{Name: "auto", All: true}}
 	}
+	tests, choices := singBoxGroups(configured, sources, []string{group, "direct"})
+	choices = append(choices, tags...)
+	outbounds := []any{map[string]any{"type": "selector", "tag": group, "outbounds": choices, "default": choices[0]}}
+	outbounds = append(outbounds, tests...)
 	outbounds = append(outbounds, proxies...)
 	outbounds = append(outbounds, map[string]any{"type": "direct", "tag": "direct"})
 
@@ -306,33 +318,34 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps) string {
 // serving a broken document.
 //
 // caps adds the outbounds of the lanes not every sing-box has (see SingBoxCapsFor).
-func SingBoxWithTemplate(u model.User, servers []Server, template string, caps SingBoxCaps) (string, error) {
+func SingBoxWithTemplate(u model.User, servers []Server, template string, caps SingBoxCaps, configured ...model.ClashAutoGroup) (string, error) {
 	if strings.TrimSpace(template) == "" {
-		return singboxJSON(u, servers, caps), nil
+		return singboxJSON(u, servers, caps, configured...), nil
 	}
 	if len(servers) == 0 {
-		return singboxJSON(u, servers, caps), nil
+		return singboxJSON(u, servers, caps, configured...), nil
 	}
 	// A template saved before sing-box removed a field it uses parses fine and renders
 	// fine, and every client refuses it. Refused at save now, but one already stored
 	// still has to be caught here — the generated profile works on every current client.
 	if err := singboxLegacyErr(template); err != nil {
-		return singboxJSON(u, servers, caps), err
+		return singboxJSON(u, servers, caps, configured...), err
 	}
-	proxies, tags := singboxProxiesAll(u, servers)
+	var sources []clashProxy
+	proxies, tags := singboxProxiesAll(u, servers, &sources)
 	if caps.Naive && naiveResolvable(template) {
-		naiveOut, naiveTags := singboxNaiveAll(u, servers, tags)
+		naiveOut, naiveTags := singboxNaiveAll(u, servers, tags, &sources)
 		proxies, tags = append(proxies, naiveOut...), append(tags, naiveTags...)
 	}
 	if caps.AnyTLS {
-		atOut, atTags := singboxAnyTLSAll(u, servers, tags)
+		atOut, atTags := singboxAnyTLSAll(u, servers, tags, &sources)
 		proxies, tags = append(proxies, atOut...), append(tags, atTags...)
 	}
 	// Nothing allowed: the generated profile has a direct-only answer for this, which
 	// is valid and honest. A template spliced with an empty proxy list would leave a
 	// selector pointing at nothing, which sing-box refuses outright.
 	if len(tags) == 0 {
-		return singboxJSON(u, servers, caps), nil
+		return singboxJSON(u, servers, caps, configured...), nil
 	}
 	tagList := make([]any, len(tags))
 	for i, t := range tags {
@@ -343,14 +356,81 @@ func SingBoxWithTemplate(u model.User, servers []Server, template string, caps S
 		map[string][]any{TplProxies: proxies, TplTags: tagList},
 	)
 	if err != nil {
-		return singboxJSON(u, servers, caps), err
+		return singboxJSON(u, servers, caps, configured...), err
+	}
+	if len(configured) > 0 {
+		return singBoxTemplateGroups(out, configured, sources)
 	}
 	return out, nil
 }
 
+func singBoxGroups(cfg []model.ClashAutoGroup, sources []clashProxy, reserved []string) (tests []any, choices []string) {
+	for _, g := range clashAutoGroups(cfg, sources, reserved) {
+		tests = append(tests, map[string]any{"type": "urltest", "tag": g.Name, "outbounds": g.Proxies, "url": g.URL, "interval": "5m"})
+		choices = append(choices, g.Name)
+	}
+	return
+}
+
+// Only extend selectors containing the full list of generated proxies.
+// Template-defined urltests, default routes and restricted selectors stay intact.
+func singBoxTemplateGroups(out string, cfg []model.ClashAutoGroup, sources []clashProxy) (string, error) {
+	var doc map[string]any
+	dec := json.NewDecoder(strings.NewReader(out))
+	dec.UseNumber()
+	if err := dec.Decode(&doc); err != nil {
+		return out, err
+	}
+	obs, _ := doc["outbounds"].([]any)
+	var reserved []string
+	var selectors []map[string]any
+	for _, ob := range obs {
+		m, _ := ob.(map[string]any)
+		tag, _ := m["tag"].(string)
+		reserved = append(reserved, tag)
+		if m["type"] != "selector" {
+			continue
+		}
+		members, _ := m["outbounds"].([]any)
+		has := map[string]bool{}
+		for _, v := range members {
+			if name, ok := v.(string); ok {
+				has[name] = true
+			}
+		}
+		complete := true
+		for _, src := range sources {
+			if !has[src.name] {
+				complete = false
+				break
+			}
+		}
+		if complete {
+			selectors = append(selectors, m)
+		}
+	}
+	if len(selectors) == 0 {
+		return out, nil
+	}
+	tests, names := singBoxGroups(cfg, sources, reserved)
+	if len(tests) == 0 {
+		return out, nil
+	}
+	for _, m := range selectors {
+		members, _ := m["outbounds"].([]any)
+		for _, name := range names {
+			members = append(members, name)
+		}
+		m["outbounds"] = members
+	}
+	doc["outbounds"] = append(obs, tests...)
+	data, err := json.MarshalIndent(doc, "", "  ")
+	return string(data), err
+}
+
 // singboxNaiveAll builds every server's NaiveProxy outbound, tagged apart from taken —
 // a duplicate tag makes sing-box refuse the whole profile.
-func singboxNaiveAll(u model.User, servers []Server, taken []string) ([]any, []string) {
+func singboxNaiveAll(u model.User, servers []Server, taken []string, sources *[]clashProxy) ([]any, []string) {
 	used := make(map[string]bool, len(taken))
 	for _, t := range taken {
 		used[t] = true
@@ -377,6 +457,7 @@ func singboxNaiveAll(u model.User, servers []Server, taken []string) ([]any, []s
 			"udp_over_tcp": true,
 		})
 		tags = append(tags, tag)
+		*sources = append(*sources, clashProxy{name: tag, serverID: set.ServerID})
 	}
 	return proxies, tags
 }
@@ -431,12 +512,12 @@ var singboxAppUA = regexp.MustCompile(`^SF[AIMT] \(sing-box (\d+)\.(\d+)`)
 // outbound shares. A duplicate tag is fatal in sing-box — the selector would name it
 // twice and the profile is refused — so the de-duplication is not cosmetic; see
 // uniqueLabel for how two differently-named lanes end up asking for the same tag.
-func singboxProxiesAll(u model.User, servers []Server) ([]any, []string) {
+func singboxProxiesAll(u model.User, servers []Server, sources *[]clashProxy) ([]any, []string) {
 	var proxies []any
 	var tags []string
 	seen := map[string]int{}
 	for _, srv := range servers {
-		p, t := singboxProxies(u, srv)
+		p, t, src := singboxProxies(u, srv)
 		for i := range p {
 			uniq := uniqueLabel(seen, t[i])
 			if uniq != t[i] {
@@ -447,6 +528,8 @@ func singboxProxiesAll(u model.User, servers []Server) ([]any, []string) {
 			}
 			proxies = append(proxies, p[i])
 			tags = append(tags, t[i])
+			src[i].name = t[i]
+			*sources = append(*sources, src[i])
 		}
 	}
 	return proxies, tags
@@ -519,7 +602,7 @@ func SingBoxAnyTLS(userAgent string) bool {
 }
 
 // singboxAnyTLSAll builds every server's AnyTLS outbound, tagged apart from taken.
-func singboxAnyTLSAll(u model.User, servers []Server, taken []string) ([]any, []string) {
+func singboxAnyTLSAll(u model.User, servers []Server, taken []string, sources *[]clashProxy) ([]any, []string) {
 	used := make(map[string]bool, len(taken))
 	for _, t := range taken {
 		used[t] = true
@@ -546,6 +629,7 @@ func singboxAnyTLSAll(u model.User, servers []Server, taken []string) ([]any, []
 			},
 		})
 		tags = append(tags, tag)
+		*sources = append(*sources, clashProxy{name: tag, serverID: set.ServerID})
 	}
 	return proxies, tags
 }

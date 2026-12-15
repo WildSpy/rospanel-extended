@@ -107,6 +107,7 @@ var ar = map[string]string{
 	"sub.copyLink":       "نسخ رابط الاشتراك",
 	"sub.copied":         "تم النسخ",
 	"sub.openInApp":      "فتح في التطبيق",
+	"sub.copySRConfig":   "نسخ رابط إعدادات Shadowrocket",
 	"sub.downloadClash":  "تنزيل إعدادات Clash",
 	"sub.awgTitle":       "AmneziaWG",
 	"sub.awgHint":        "لتطبيقَي AmneziaVPN وAmneziaWG: امسح رمز QR أو نزّل الملف واستورده في التطبيق.",

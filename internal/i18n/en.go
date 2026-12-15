@@ -109,6 +109,7 @@ var en = map[string]string{
 	"sub.copyLink":       "Copy the subscription link",
 	"sub.copied":         "Copied",
 	"sub.openInApp":      "Open in the app",
+	"sub.copySRConfig":   "Copy Shadowrocket config URL",
 	"sub.downloadClash":  "Download the Clash config",
 	"sub.awgTitle":       "AmneziaWG",
 	"sub.awgHint":        "For the AmneziaVPN and AmneziaWG apps: scan the QR or download the file and import it into the app.",

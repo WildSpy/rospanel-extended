@@ -182,13 +182,22 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 				w.Header().Set("Content-Disposition", `attachment; filename="clash.yaml"`)
 			}
 			_, _ = w.Write([]byte(rt.pluginConfig(r.Context(), *u, plugin.SubClash, body)))
+		case "shadowrocket":
+			body := sub.ShadowrocketConfig(*u, allServers, r.Header.Get("User-Agent"), overrides, set.SubClashAutoGroups)
+			if body == "" {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("Content-Disposition", "inline; filename=rospanel.conf")
+			_, _ = w.Write([]byte(body))
 		case "singbox", "sing-box":
 			w.Header().Set("Content-Type", "application/json; charset=utf-8")
 			// A template that fails here has already passed validation on save, so a
 			// failure now is worth a log line — but never worth a broken profile: the
 			// renderer hands back the generated one and the user keeps working.
 			body, err := sub.SingBoxWithTemplate(*u, allServers, set.SubTplSingBox,
-				overrides.SingBox(sub.SingBoxCapsFor(r.Header.Get("User-Agent"))))
+				overrides.SingBox(sub.SingBoxCapsFor(r.Header.Get("User-Agent"))), set.SubClashAutoGroups...)
 			if err != nil {
 				slog.Warn("subscription: sing-box template failed, serving the generated profile", "err", err)
 			}

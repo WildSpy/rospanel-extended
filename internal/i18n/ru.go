@@ -118,6 +118,7 @@ var ru = map[string]string{
 	"sub.copyLink":       "Скопировать ссылку подписки",
 	"sub.copied":         "Скопировано",
 	"sub.openInApp":      "Открыть в приложении",
+	"sub.copySRConfig":   "Скопировать ссылку на конфиг Shadowrocket",
 	"sub.downloadClash":  "Скачать конфиг Clash",
 	"sub.awgTitle":       "AmneziaWG",
 	"sub.awgHint":        "Для приложений AmneziaVPN и AmneziaWG: отсканируйте QR или скачайте файл и импортируйте его в приложение.",

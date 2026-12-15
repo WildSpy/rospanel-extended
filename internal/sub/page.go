@@ -161,6 +161,7 @@ type pageText struct {
 	TGChange       string
 	TGChangeCopied string
 	OpenInApp      string
+	CopySRConfig   string
 	DownloadClash  string
 	SingleConfigs  string
 	AWGTitle       string
@@ -287,6 +288,7 @@ func text(lang i18n.Lang) pageText {
 		TGChange:       t("sub.tgChange"),
 		TGChangeCopied: t("sub.tgChangeCopied"),
 		OpenInApp:      t("sub.openInApp"),
+		CopySRConfig:   t("sub.copySRConfig"),
 		DownloadClash:  t("sub.downloadClash"),
 		SingleConfigs:  t("sub.singleConfigs"),
 		AWGTitle:       t("sub.awgTitle"),
@@ -572,6 +574,7 @@ type pageData struct {
 	// ShowDownload renders the "download the Clash config" button. Off when the
 	// operator requires an HWID: the button fetches this same URL from the browser,
 	// which sends no id and would be refused — an offer the page cannot keep.
+	ShowSRConfig bool
 	ShowDownload bool
 }
 
@@ -1029,6 +1032,7 @@ func buildPageData(u model.User, local *model.Settings, servers []Server, billin
 		// with a browser Accept header, copy the links and use them from any number of
 		// devices, with no slot consumed and the HWID roster none the wiser.
 		ShowConfigs:  local.SubShowConfigs && showDownload,
+		ShowSRConfig: showDownload && len(local.SubClashAutoGroups) > 0,
 		ShowDownload: showDownload && local.SubShowClash,
 	}
 	data.Wizard = Wizard(lang, local, data.DeepLinks)

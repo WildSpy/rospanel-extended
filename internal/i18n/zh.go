@@ -107,6 +107,7 @@ var zh = map[string]string{
 	"sub.copyLink":       "复制订阅链接",
 	"sub.copied":         "已复制",
 	"sub.openInApp":      "在应用中打开",
+	"sub.copySRConfig":   "复制 Shadowrocket 配置链接",
 	"sub.downloadClash":  "下载 Clash 配置",
 	"sub.awgTitle":       "AmneziaWG",
 	"sub.awgHint":        "适用于 AmneziaVPN 和 AmneziaWG 应用：扫描二维码或下载文件并导入应用。",

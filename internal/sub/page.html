@@ -1302,6 +1302,11 @@
             {{.L.OpenInApp}}
           </button>
           {{end}}
+          {{if .ShowSRConfig}}
+          <button class="btn alt" onclick="copy('{{.SubURL}}?format=shadowrocket', this)">
+            {{.L.CopySRConfig}}
+          </button>
+          {{end}}
           {{if .ShowDownload}}
           <a
             class="btn alt"
