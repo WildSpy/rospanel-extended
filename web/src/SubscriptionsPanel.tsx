@@ -42,6 +42,7 @@ import {
 import { SubDPICard } from "./SubDPICard";
 import { SubRulesEditor } from "./SubRulesEditor";
 import { SubTemplatesCard } from "./SubTemplatesCard";
+import { ClashAutoGroupsCard, validClashAutoGroups } from "./ClashAutoGroupsCard";
 
 // The wizard's platforms, in its order; the OS names read the same in every language.
 const WIZARD_PLATFORMS: [string, string][] = [
@@ -73,6 +74,7 @@ const EMPTY_SUB: SubSettings = {
   sub_happ_crypt: false,
   sub_order_mode: "manual",
   sub_hide_offline: false,
+  sub_clash_auto_groups: [],
   sub_self_rotate: 0,
   sub_page_enabled: true,
   sub_page_url: "",
@@ -150,6 +152,7 @@ export function SubscriptionsPanel() {
           sub_happ_crypt: d.sub_happ_crypt ?? false,
           sub_order_mode: d.sub_order_mode ?? "manual",
           sub_hide_offline: d.sub_hide_offline ?? false,
+          sub_clash_auto_groups: d.sub_clash_auto_groups ?? [],
           sub_self_rotate: d.sub_self_rotate ?? 0,
           sub_page_enabled: d.sub_page_enabled ?? true,
           sub_page_url: d.sub_page_url ?? "",
@@ -593,6 +596,10 @@ export function SubscriptionsPanel() {
         )}
       </Panel>
 
+      <ClashAutoGroupsCard
+        value={s.sub_clash_auto_groups ?? []}
+        onChange={(groups) => patch({ sub_clash_auto_groups: groups })}
+      />
       <SubDPICard value={dpi} onChange={setDpi} />
       <SubTemplatesCard value={tpl} onChange={setTpl} />
       <SubRulesEditor value={rules} onChange={setRules} />
@@ -600,7 +607,7 @@ export function SubscriptionsPanel() {
       <SaveBar
         dirty={dirty || hwidDirty || dpiDirty || rulesDirty || tplDirty}
         busy={busy}
-        saveDisabled={!!pathErr || announceErr}
+        saveDisabled={!!pathErr || announceErr || !validClashAutoGroups(s.sub_clash_auto_groups ?? [])}
         onSave={save}
         onCancel={() => {
           reset();

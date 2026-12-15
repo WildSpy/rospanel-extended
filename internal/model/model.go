@@ -1209,7 +1209,8 @@ type Settings struct {
 	MonthlyReportSent string `json:"-"`
 	// SubHideOffline drops a node from subscriptions while it is not reporting.
 	// Off by default — see migration 0062 for why that is the safer side.
-	SubHideOffline bool `json:"-"`
+	SubHideOffline     bool             `json:"-"`
+	SubClashAutoGroups []ClashAutoGroup `json:"-"`
 
 	// MaintenanceMode makes the public surfaces show a "temporarily unavailable"
 	// page; the panel, API, node sync and the tunnels themselves keep serving.

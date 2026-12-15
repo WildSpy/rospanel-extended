@@ -1208,6 +1208,18 @@ export const updateCredentials = (
 // number instead of letting the operator write a message that arrives truncated.
 export const ANNOUNCE_MAX = 200
 
+export interface ClashAutoGroup {
+  name: string
+  all: boolean
+  server_ids: number[] | null
+  external_ids: number[] | null
+}
+
+type SubServerChoice = { id: number; name: string };
+
+export const getSubServerChoices = () =>
+  api<{ servers: SubServerChoice[]; external: SubServerChoice[] }>('api/settings/subscription/servers')
+
 export interface SubSettings {
   sub_path: string
   sub_base64: boolean
@@ -1232,6 +1244,7 @@ export interface SubSettings {
   sub_order_mode: string
   // Drop a node from subscriptions while it is offline (off by default).
   sub_hide_offline: boolean
+  sub_clash_auto_groups?: ClashAutoGroup[] | null
   // The panel's own subscription page for browsers (on by default); off, a browser
   // gets the decoy and apps keep their subscription.
   sub_page_enabled: boolean

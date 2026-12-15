@@ -87,6 +87,8 @@ func (rt *Router) getSettings(w http.ResponseWriter, _ *http.Request) {
 		"warp_registered":      set.WarpRegistered(),
 		"local_backup_cron":    set.LocalBackupCron,
 		"local_backup_keep":    set.LocalBackupKeep,
+
+		"sub_clash_auto_groups": set.SubClashAutoGroups,
 	})
 }
 
@@ -441,6 +443,32 @@ func (rt *Router) saveSubTemplates(w http.ResponseWriter, r *http.Request) {
 	writeOK(w)
 }
 
+func (rt *Router) subServerChoices(w http.ResponseWriter, _ *http.Request) {
+	nodes, err := rt.mgr.NodeViews()
+	if err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	external, err := rt.mgr.ExtServers()
+	if err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	type choice struct {
+		ID   int64  `json:"id"`
+		Name string `json:"name"`
+	}
+	servers := make([]choice, 0, len(nodes))
+	for _, node := range nodes {
+		servers = append(servers, choice{node.ID, node.Name})
+	}
+	imported := make([]choice, 0, len(external))
+	for _, server := range external {
+		imported = append(imported, choice{server.ID, server.Name})
+	}
+	writeJSON(w, http.StatusOK, map[string][]choice{"servers": servers, "external": imported})
+}
+
 func (rt *Router) saveSubSettings(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Path           string `json:"sub_path"`
@@ -469,6 +497,8 @@ func (rt *Router) saveSubSettings(w http.ResponseWriter, r *http.Request) {
 		// Apps also carries each client's download links. WizardApps is the client the
 		// connect wizard installs on each platform; nil keeps them.
 		WizardApps map[string]string `json:"sub_wizard_apps"`
+
+		ClashAutoGroups []model.ClashAutoGroup `json:"sub_clash_auto_groups"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
@@ -543,6 +573,7 @@ func (rt *Router) saveSubSettings(w http.ResponseWriter, r *http.Request) {
 		SubHappCrypt:       req.HappCrypt,
 		SubOrderMode:       strings.TrimSpace(req.OrderMode),
 		SubHideOffline:     req.HideOffline,
+		SubClashAutoGroups: req.ClashAutoGroups,
 		SubSelfRotateHours: selfRotate,
 		SubPageEnabled:     pageEnabled,
 		SubPageURL:         req.PageURL,

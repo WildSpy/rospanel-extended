@@ -31,8 +31,10 @@ func SubTitle(u model.User, set *model.Settings) string {
 // clashProxy is one Clash proxy: its node name and the YAML flow-map line
 // (already indented with "  - ").
 type clashProxy struct {
-	name string
-	line string
+	name       string
+	line       string
+	serverID   int64
+	externalID int64
 }
 
 // clashProxies builds the enabled-lane Clash proxy entries for a user on one server.
@@ -53,7 +55,7 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 	var out []clashProxy
 	if set.VLESSEnabled && srv.allowsBuiltin(model.LaneVLESS) {
 		n := link.LabelFor(model.ProtoVLESS, u, set)
-		out = append(out, clashProxy{n, clashVLESSLine(n, u.UUID, set, sv)})
+		out = append(out, clashProxy{name: n, line: clashVLESSLine(n, u.UUID, set, sv)})
 	}
 	if caps.xhttp && set.XHTTPOn() && srv.allowsBuiltin(model.LaneXHTTP) {
 		if p, ok := clashCustom(u, link.XHTTPInbound(set), set, sv); ok {
@@ -64,7 +66,7 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 	// REALITY rides XHTTP too: only for a core that has it (clashXHTTP).
 	if caps.reality && set.RealityEnabled && set.RealityPublicKey != "" && srv.allowsBuiltin(model.LaneReality) {
 		n := link.LabelFor(model.ProtoReality, u, set)
-		out = append(out, clashProxy{n, clashRealityLine(n, u.UUID, set)})
+		out = append(out, clashProxy{name: n, line: clashRealityLine(n, u.UUID, set)})
 	}
 	if set.HysteriaEnabled && srv.allowsBuiltin(model.LaneHysteria) {
 		hop := ""
@@ -72,35 +74,35 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 			hop = fmt.Sprintf(", ports: %q", fmt.Sprintf("%d-%d", model.HopAdvertised(set.HysteriaPort, set.HopStart), set.HopEnd))
 		}
 		n := link.LabelFor(model.ProtoHysteria, u, set)
-		out = append(out, clashProxy{n, fmt.Sprintf(
+		out = append(out, clashProxy{name: n, line: fmt.Sprintf(
 			"  - {name: %q, type: hysteria2, server: %q, port: %d, password: %q, sni: %q, alpn: [h3], skip-cert-verify: %s%s%s}",
 			n, set.Host, set.HysteriaPort, u.Password, set.SNI, sv, hop, clashObfs(set.HysteriaObfs))})
 	}
 	// AnyTLS likewise.
 	if caps.anytls && link.AnyTLSOn(set) && srv.allowsBuiltin(model.LaneAnyTLS) {
 		n := link.LabelFor(model.ProtoAnyTLS, u, set)
-		out = append(out, clashProxy{n, clashAnyTLSLine(n, u, set)})
+		out = append(out, clashProxy{name: n, line: clashAnyTLSLine(n, u, set)})
 	}
 	// TrustTunnel likewise.
 	if caps.trusttunnel && link.TrustTunnelOn(set) && srv.allowsBuiltin(model.LaneTrustTunnel) {
 		n := link.LabelFor(model.ProtoTrustTunnel, u, set)
-		out = append(out, clashProxy{n, clashTrustTunnelLine(n, u, set)})
+		out = append(out, clashProxy{name: n, line: clashTrustTunnelLine(n, u, set)})
 	}
 	// mieru only for a client whose core has it.
 	if caps.mieru && link.MieruOn(set) && srv.allowsBuiltin(model.LaneMieru) {
 		n := link.LabelFor(model.ProtoMieru, u, set)
-		out = append(out, clashProxy{n, clashMieruLine(n, u, set)})
+		out = append(out, clashProxy{name: n, line: clashMieruLine(n, u, set)})
 	}
 	// Snell only for a client whose core reads the server's generation (clashSnell).
 	if caps.snell(set.SnellVersion) && link.SnellOn(set, &u) && srv.allowsBuiltin(model.LaneSnell) {
 		n := link.LabelFor(model.ProtoSnell, u, set)
-		out = append(out, clashProxy{n, clashSnellLine(n, u, set)})
+		out = append(out, clashProxy{name: n, line: clashSnellLine(n, u, set)})
 	}
 	// AmneziaWG only for a client whose core reads 3.1 (ClashAWG).
 	if caps.awg && set.AWGEnabled && set.AWGPort != 0 && set.AWGPublicKey != "" && srv.allowsBuiltin(model.LaneAWG) {
 		n := link.LabelFor(model.ProtoAWG, u, set)
 		if line, ok := clashAWGLine(n, u, set); ok {
-			out = append(out, clashProxy{n, line})
+			out = append(out, clashProxy{name: n, line: line})
 		}
 	}
 	for _, in := range srv.Custom {
@@ -115,15 +117,20 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 	for _, r := range srv.relayEntries(u) {
 		if r.lane == model.LaneReality {
 			if caps.reality {
-				out = append(out, clashProxy{r.name, clashRealityLine(r.name, r.user.UUID, set)})
+				out = append(out, clashProxy{name: r.name, externalID: r.externalID, line: clashRealityLine(r.name, r.user.UUID, set)})
 			}
 		} else {
-			out = append(out, clashProxy{r.name, clashVLESSLine(r.name, r.user.UUID, set, sv)})
+			out = append(out, clashProxy{name: r.name, externalID: r.externalID, line: clashVLESSLine(r.name, r.user.UUID, set, sv)})
 		}
 	}
-	for _, e := range srv.externalEndpoints() {
-		if name, line, ok := extsub.ClashProxy(e); ok {
-			out = append(out, clashProxy{name, line})
+	for i := range out {
+		out[i].serverID = srv.Set.ServerID
+	}
+	for _, e := range srv.External {
+		if endpoint, ok := srv.externalEndpoint(e); ok {
+			if name, line, ok := extsub.ClashProxy(endpoint); ok {
+				out = append(out, clashProxy{name: name, line: line, serverID: -1, externalID: e.ID})
+			}
 		}
 	}
 	return out
@@ -171,7 +178,7 @@ func clashCustom(u model.User, in model.Inbound, set *model.Settings, sv string)
 		if in.UsesHopping() {
 			hop = fmt.Sprintf(", ports: %q", fmt.Sprintf("%d-%d", model.HopAdvertised(in.Port, o.HopStart), o.HopEnd))
 		}
-		return clashProxy{n, fmt.Sprintf(
+		return clashProxy{name: n, line: fmt.Sprintf(
 			"  - {name: %q, type: hysteria2, server: %q, port: %d, password: %q, sni: %q, alpn: [h3], skip-cert-verify: %s%s%s%s}",
 			n, set.Host, in.Port, u.Password, clashSNI(in, set), clashSkipVerify(in, sv), clashPin(in, set), hop, clashObfs(o.Obfs))}, true
 	}
@@ -180,7 +187,7 @@ func clashCustom(u model.User, in model.Inbound, set *model.Settings, sv string)
 		// mihomo's Shadowsocks-2022 shape: cipher is the method, and the password is
 		// the server key and the user key joined by a colon (the multi-user form).
 		pw := o.ShadowKey + ":" + model.UserShadowKey(u.UUID, o.Method)
-		return clashProxy{n, fmt.Sprintf(
+		return clashProxy{name: n, line: fmt.Sprintf(
 			"  - {name: %q, type: ss, server: %q, port: %d, cipher: %s, password: %q, udp: true}",
 			n, set.Host, in.Port, o.Method, pw)}, true
 	}
@@ -235,7 +242,7 @@ func clashCustom(u model.User, in model.Inbound, set *model.Settings, sv string)
 		b.WriteString("}")
 	}
 	b.WriteString("}")
-	return clashProxy{n, b.String()}, true
+	return clashProxy{name: n, line: b.String()}, true
 }
 
 // clashPin is the certificate pin of an inbound checked by fingerprint (PinCert):
@@ -318,11 +325,11 @@ func ClashYAMLFor(u model.User, servers []Server, userAgent string) string {
 }
 
 // ClashYAMLRule is ClashYAMLFor with a response rule's overrides.
-func ClashYAMLRule(u model.User, servers []Server, userAgent string, o Overrides) string {
-	return clashYAML(u, servers, o.clash(clashCapsFor(userAgent)))
+func ClashYAMLRule(u model.User, servers []Server, userAgent string, o Overrides, groups ...model.ClashAutoGroup) string {
+	return clashYAML(u, servers, o.clash(clashCapsFor(userAgent)), groups...)
 }
 
-func clashYAML(u model.User, servers []Server, caps clashCaps) string {
+func clashYAML(u model.User, servers []Server, caps clashCaps, configured ...model.ClashAutoGroup) string {
 	if len(servers) == 0 {
 		return ""
 	}
@@ -351,23 +358,26 @@ func clashYAML(u model.User, servers []Server, caps clashCaps) string {
 		b.WriteString("rules:\n  - \"MATCH,DIRECT\"\n")
 		return b.String()
 	}
-	// A url-test group is the default choice: one lane blocked or slow no longer means
-	// the client sits on a dead server until the user picks another by hand. The select
-	// group stays first in the profile so the user can still pin one server; its first
-	// member is the auto group, which makes auto the default without a second rule.
-	if len(proxies) > 1 {
-		auto := group + " auto"
-		members := append([]string{fmt.Sprintf("%q", auto)}, quoted...)
+	legacyAuto := len(configured) == 0
+	if legacyAuto && len(proxies) > 1 {
+		configured = []model.ClashAutoGroup{{Name: group + " auto", All: true}}
+	}
+	groups := clashAutoGroups(configured, proxies, []string{group})
+	members := make([]string, 0, len(groups)+len(quoted))
+	for _, auto := range groups {
+		members = append(members, fmt.Sprintf("%q", auto.Name))
+	}
+	members = append(members, quoted...)
+	fmt.Fprintf(&b, "proxy-groups:\n  - {name: %q, type: select, proxies: [%s]}\n",
+		group, strings.Join(members, ", "))
+	for _, auto := range groups {
+		tolerance := ""
+		if legacyAuto {
+			tolerance = ", tolerance: 50"
+		}
 		fmt.Fprintf(&b,
-			"proxy-groups:\n  - {name: %q, type: select, proxies: [%s]}\n",
-			group, strings.Join(members, ", "))
-		fmt.Fprintf(&b,
-			"  - {name: %q, type: url-test, url: %q, interval: 300, tolerance: 50, proxies: [%s]}\n",
-			auto, clashHealthURL, strings.Join(quoted, ", "))
-	} else {
-		fmt.Fprintf(&b,
-			"proxy-groups:\n  - {name: %q, type: select, proxies: [%s]}\n",
-			group, strings.Join(quoted, ", "))
+			"  - {name: %q, type: url-test, url: %q, interval: %d%s, proxies: [%s]}\n",
+			auto.Name, auto.URL, auto.Interval, tolerance, strings.Join(clashQuotedNames(auto.Proxies), ", "))
 	}
 	b.WriteString("rules:\n")
 	if local.BlockQUIC {
@@ -422,14 +432,14 @@ func ClashWithTemplateFor(u model.User, servers []Server, template, userAgent st
 }
 
 // ClashWithTemplateRule is ClashWithTemplateFor with a response rule's overrides.
-func ClashWithTemplateRule(u model.User, servers []Server, template, userAgent string, o Overrides) string {
-	return clashWithTemplate(u, servers, template, o.clash(clashCapsFor(userAgent)))
+func ClashWithTemplateRule(u model.User, servers []Server, template, userAgent string, o Overrides, groups ...model.ClashAutoGroup) string {
+	return clashWithTemplate(u, servers, template, o.clash(clashCapsFor(userAgent)), groups...)
 }
 
-func clashWithTemplate(u model.User, servers []Server, template string, caps clashCaps) string {
+func clashWithTemplate(u model.User, servers []Server, template string, caps clashCaps, configured ...model.ClashAutoGroup) string {
 	proxies := clashProxiesAll(u, servers, caps)
 	if len(proxies) == 0 || !strings.Contains(template, clashProxiesMarker) {
-		return clashYAML(u, servers, caps)
+		return clashYAML(u, servers, caps, configured...)
 	}
 
 	defs := make([]string, len(proxies))
@@ -447,6 +457,10 @@ func clashWithTemplate(u model.User, servers []Server, template string, caps cla
 	for _, p := range proxies {
 		fmt.Fprintf(&names, "      - %q\n", p.name)
 	}
-	out = strings.Replace(out, clashNamesMarker, strings.TrimRight(names.String(), "\n"), 1)
-	return out
+	if len(configured) > 0 {
+		if withGroups, ok := clashTemplateAutoGroups(out, proxies, configured); ok {
+			return withGroups
+		}
+	}
+	return strings.Replace(out, clashNamesMarker, strings.TrimRight(names.String(), "\n"), 1)
 }

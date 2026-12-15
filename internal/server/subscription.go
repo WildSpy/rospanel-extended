@@ -164,15 +164,15 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			// Mihomo/Clash ignores the routing header — inject the routing rules
 			// straight into the YAML by merging proxies into the template.
 			ua := r.Header.Get("User-Agent")
-			body := sub.ClashYAMLRule(*u, allServers, ua, overrides)
+			body := sub.ClashYAMLRule(*u, allServers, ua, overrides, set.SubClashAutoGroups...)
 			// The operator's own stored template wins over the fetched one: they wrote
 			// it, and a remote URL that has quietly changed under them is exactly what
 			// storing it is meant to avoid.
 			if tpl := strings.TrimSpace(set.SubTplClash); tpl != "" {
-				body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides)
+				body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides, set.SubClashAutoGroups...)
 			} else if set.SubRouting && strings.TrimSpace(set.SubRoutingMihomo) != "" {
 				if tpl, err := rt.mgr.FetchRoutingTemplate(set.SubRoutingMihomo); err == nil {
-					body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides)
+					body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides, set.SubClashAutoGroups...)
 				}
 			}
 			w.Header().Set("Content-Type", "text/yaml; charset=utf-8")

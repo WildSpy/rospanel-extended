@@ -17,6 +17,11 @@ func (s *Settings) Clone() *Settings {
 	c := *s
 	c.ProxyAccounts = slices.Clone(s.ProxyAccounts)
 	c.SubRules = slices.Clone(s.SubRules)
+	c.SubClashAutoGroups = slices.Clone(s.SubClashAutoGroups)
+	for i := range c.SubClashAutoGroups {
+		c.SubClashAutoGroups[i].ServerIDs = slices.Clone(s.SubClashAutoGroups[i].ServerIDs)
+		c.SubClashAutoGroups[i].ExternalIDs = slices.Clone(s.SubClashAutoGroups[i].ExternalIDs)
+	}
 	c.SubCustomApps = slices.Clone(s.SubCustomApps)
 	c.SubWizardApps = maps.Clone(s.SubWizardApps)
 	if s.SubAppLinks != nil {

@@ -62,7 +62,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	var hwidEn, hwidRequire int
 	var subShowConfigs, statusEn, maintenanceMode, probeDetect, watchdogEnabled int
 	var probeBlock int
-	var routingCfg, subRulesJSON, subDPIJSON string
+	var routingCfg, subRulesJSON, subDPIJSON, clashAutoGroupsJSON string
 	var reachCountries string
 	var mtprotoEn, mtprotoWeb, mtprotoWebOnly int
 	var snellEn int
@@ -116,7 +116,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       sub_order_mode, master_country, master_sort_weight, master_capacity, master_hide_when_full,
 		       master_traffic_limit, master_traffic_period, master_hide_when_over, master_traffic_reset_day,
 		       sub_hide_offline, conn_policy, sub_happ_crypt,
-		       sub_tpl_clash, sub_tpl_singbox, sub_tpl_xray,
+		       sub_tpl_clash, sub_tpl_singbox, sub_tpl_xray, sub_clash_auto_groups,
 		       awg_enabled, awg_port, awg_private_key, awg_public_key, awg_params, awg_name, awg_dns,
 		       wallet_enabled, wallet_topup_min, wallet_topup_max, ref_mode, ref_percent, ref_days, ref_first_only,
 		       billing_periods, winback_enabled, winback_after_days, winback_percent, winback_valid_days, churn_survey,
@@ -182,7 +182,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&st.MasterPlacement.TrafficLimit, &st.MasterPlacement.TrafficPeriod, &masterHideOver,
 		&st.MasterPlacement.TrafficResetDay,
 		&hideOffline, &connPolicyJSON, &subHappCrypt,
-		&st.SubTplClash, &st.SubTplSingBox, &st.SubTplXray,
+		&st.SubTplClash, &st.SubTplSingBox, &st.SubTplXray, &clashAutoGroupsJSON,
 		&awgEn, &st.AWGPort, &st.AWGPrivateKey, &st.AWGPublicKey, &awgParamsJSON, &st.AWGName, &st.AWGDNS,
 		&walletEn, &st.WalletTopupMin, &st.WalletTopupMax, &st.RefMode, &st.RefPercent, &st.RefDays, &refFirstOnly,
 		&billingPeriodsJSON, &winbackEn, &st.Winback.AfterDays, &st.Winback.Percent, &st.Winback.ValidDays, &churnSurvey,
@@ -212,6 +212,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	st.MasterPlacement.HideWhenFull = masterHideFull != 0
 	st.MasterPlacement.HideWhenOver = masterHideOver != 0
 	st.SubHideOffline = hideOffline != 0
+	_ = json.Unmarshal([]byte(clashAutoGroupsJSON), &st.SubClashAutoGroups)
 	st.SubPageEnabled = subPageEnabled != 0
 	st.SubTGBind, st.SubTGRebind = subTGBind != 0, subTGRebind != 0
 	st.SubShowClash = subShowClash != 0
@@ -602,9 +603,18 @@ func (s *Store) SetSubSettings(st *model.Settings) error {
 		}
 		appLinks = string(b)
 	}
+	var autoGroups any
+	if st.SubClashAutoGroups != nil {
+		b, err := json.Marshal(st.SubClashAutoGroups)
+		if err != nil {
+			return err
+		}
+		autoGroups = string(b)
+	}
 	_, err := s.db.Exec(`
 		UPDATE settings SET
 			sub_path = ?,
+			sub_clash_auto_groups = COALESCE(?, sub_clash_auto_groups),
 			sub_base64 = ?, sub_email_in_name = ?, sub_title = ?, sub_routing = ?,
 			sub_routing_happ = ?, sub_routing_incy = ?, sub_routing_mihomo = ?,
 			sub_update_interval = ?, sub_announce = ?, sub_show_configs = ?,
@@ -612,7 +622,7 @@ func (s *Store) SetSubSettings(st *model.Settings) error {
 			sub_self_rotate = ?, sub_page_enabled = ?, sub_moved_to = ?, sub_apps = ?, sub_custom_apps = ?, sub_app_links = ?, sub_wizard_apps = ?,
 			updated_at = unixepoch()
 		WHERE id = 1`,
-		st.SubPath,
+		st.SubPath, autoGroups,
 		st.SubBase64, st.SubNameInTitle, st.SubTitle, st.SubRouting,
 		st.SubRoutingHapp, st.SubRoutingIncy, st.SubRoutingMihomo,
 		st.SubUpdateInterval, st.SubAnnounce, boolToInt(st.SubShowConfigs),

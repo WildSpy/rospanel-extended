@@ -668,6 +668,16 @@ var reservedSubPaths = map[string]bool{
 // subscription path must be URL-safe and must not shadow the secret panel path
 // or any reserved panel/system segment.
 func (m *Manager) SaveSubSettings(st *model.Settings) error {
+	names := make(map[string]bool, len(st.SubClashAutoGroups))
+	for i := range st.SubClashAutoGroups {
+		group := &st.SubClashAutoGroups[i]
+		group.Name = strings.TrimSpace(group.Name)
+		if group.Name == "" || strings.ContainsAny(group.Name, "\r\n") || names[group.Name] ||
+			(!group.All && len(group.ServerIDs) == 0 && len(group.ExternalIDs) == 0) {
+			return invalidCode("err.badValue", "недопустимое значение")
+		}
+		names[group.Name] = true
+	}
 	st.SubPath = strings.TrimSpace(st.SubPath)
 	if !subPathRe.MatchString(st.SubPath) {
 		return invalidCode("err.subPathCharset", "путь подписки: латиница, цифры, «-» и «_», 1–32 символа")

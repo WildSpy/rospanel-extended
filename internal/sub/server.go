@@ -70,17 +70,23 @@ func (s Server) Reaches() bool {
 func (s Server) externalEndpoints() []extsub.Endpoint {
 	var out []extsub.Endpoint
 	for _, e := range s.External {
-		// A relayed one never goes out as it is, whatever happens to its relay.
-		// A WireGuard config is one device: it is dialled by our server, never handed out.
-		if e.Enabled && !e.Relayed() && e.Protocol != model.ExtWireGuard && s.allowsExt(e.ID) {
-			link := e.Link
-			if e.CustomName != "" {
-				link = extsub.WithName(link, e.CustomName) // the operator renamed it
-			}
-			out = append(out, extsub.Endpoint{Protocol: e.Protocol, Host: e.Host, Port: e.Port, Name: e.Name, Link: link})
+		if endpoint, ok := s.externalEndpoint(e); ok {
+			out = append(out, endpoint)
 		}
 	}
 	return out
+}
+
+func (s Server) externalEndpoint(e model.ExtServer) (extsub.Endpoint, bool) {
+	// Relayed servers and WireGuard credentials are never handed out directly.
+	if !e.Enabled || e.Relayed() || e.Protocol == model.ExtWireGuard || !s.allowsExt(e.ID) {
+		return extsub.Endpoint{}, false
+	}
+	link := e.Link
+	if e.CustomName != "" {
+		link = extsub.WithName(link, e.CustomName)
+	}
+	return extsub.Endpoint{Protocol: e.Protocol, Host: e.Host, Port: e.Port, Name: e.Name, Link: link}, true
 }
 
 // Servers pairs each settings value with its server's custom inbounds (looked up by

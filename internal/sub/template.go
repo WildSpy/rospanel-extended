@@ -229,9 +229,8 @@ func templateCost(doc any, depth int) (lists map[string]int, tags, maxDepth int)
 	return lists, tags, maxDepth
 }
 
-// ValidateClashTemplate checks a mihomo template. It is YAML, which the panel does not
-// parse — the injection is textual, keyed on the markers the RoscomVPN-style templates
-// already carry — so the only thing that can be checked is that the marker is there.
+// ValidateClashTemplate checks that a Mihomo template carries the required marker
+// for injecting the user's proxy definitions.
 func ValidateClashTemplate(tpl string) error {
 	if strings.TrimSpace(tpl) == "" {
 		return nil

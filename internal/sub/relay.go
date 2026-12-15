@@ -12,9 +12,10 @@ import (
 // this server, under the external server's name, with the user's UUID carrying the
 // server's route (model.ExtRoute; the routing is xray/relay.go).
 type relayEntry struct {
-	name string
-	lane string
-	user model.User
+	externalID int64
+	name       string
+	lane       string
+	user       model.User
 }
 
 // relayEntries lists the relayed servers this user reaches through this server: the
@@ -66,7 +67,7 @@ func (s Server) relayEntry(e model.ExtServer, lane string, u model.User) (relayE
 		ru := u
 		ru.UUID = id
 		// Formats that need unique names number the repeats (uniqueLabel).
-		return relayEntry{name: s.relayName(e, lane, u), lane: lane, user: ru}, true
+		return relayEntry{externalID: e.ID, name: s.relayName(e, lane, u), lane: lane, user: ru}, true
 	}
 }
 
