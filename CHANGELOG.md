@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.20.0](https://github.com/WildSpy/rospanel-extended/compare/v5.19.0...v5.20.0) (2026-12-16)
+
+
+### Features
+
+* **sub:** добавить конструктор подписок по тарифам и приложениям ([f35de26](https://github.com/WildSpy/rospanel-extended/commit/f35de26a86429ce3ae1765370b6416765b9927e9))
+
+
+### Bug Fixes
+
+* **panel:** направить ссылки панели и документации в репозиторий WildSpy ([87ba61a](https://github.com/WildSpy/rospanel-extended/commit/87ba61a9e16cc56436b33d5dc23a5a498f98c67d))
+
 ## [5.19.0](https://github.com/WildSpy/rospanel-extended/compare/v5.18.0...v5.19.0) (2026-12-16)
 
 ### Что изменилось

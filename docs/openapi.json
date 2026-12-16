@@ -6552,7 +6552,7 @@
   "info": {
     "description": "External REST API for managing RosPanel users, billing and stats.",
     "title": "RosPanel API",
-    "version": "5.19.0"
+    "version": "5.20.0"
   },
   "openapi": "3.0.3",
   "paths": {
