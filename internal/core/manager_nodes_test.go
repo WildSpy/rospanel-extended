@@ -596,3 +596,34 @@ func TestNodeRateLimitView(t *testing.T) {
 		t.Fatal("new request kept stale retry time")
 	}
 }
+
+func TestNodeTorSummary(t *testing.T) {
+	m := nodeTestManager(t)
+	dir := t.TempDir()
+	m.sup = xray.NewSupervisor("", filepath.Join(dir, "config.json"), dir)
+	n := servingNode(t, m, "tor", "tor.example.com")
+	progress := 45
+	for i, state := range []string{"installing", "ready", ""} {
+		req := nodeapi.SyncRequest{ReportID: int64(i + 1), TorState: state}
+		if i == 0 {
+			req.TorDetails = &nodeapi.TorDetails{Bootstrap: &progress}
+		}
+		if _, err := m.IngestNodeSync(n, req); err != nil {
+			t.Fatal(err)
+		}
+		views, err := m.NodeViews()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(views) != 2 {
+			t.Fatalf("expected master and node, got %d", len(views))
+		}
+		got := views[1]
+		if state == "" {
+			state = "unknown"
+		}
+		if got.TorState != state || i == 0 && (got.TorBootstrap == nil || *got.TorBootstrap != progress) || i != 0 && got.TorBootstrap != nil {
+			t.Fatalf("expected %s, got %q with bootstrap %v", state, got.TorState, got.TorBootstrap)
+		}
+	}
+}

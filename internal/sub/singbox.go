@@ -58,6 +58,9 @@ func singboxProxies(u model.User, srv Server) (proxies []any, tags []string, sou
 		proxies = append(proxies, hy2)
 		tags = append(tags, nH)
 	}
+	for _, tag := range tags {
+		sources = append(sources, clashProxy{name: tag, serverID: set.ServerID})
+	}
 	for _, in := range srv.Custom {
 		if !srv.allowsInbound(in) {
 			continue
@@ -65,10 +68,8 @@ func singboxProxies(u model.User, srv Server) (proxies []any, tags []string, sou
 		if o, tag, ok := singboxCustom(u, in, set); ok {
 			proxies = append(proxies, o)
 			tags = append(tags, tag)
+			sources = append(sources, clashProxy{name: tag, serverID: set.ServerID, tor: in.Protocol == model.InbTor})
 		}
-	}
-	for _, tag := range tags {
-		sources = append(sources, clashProxy{name: tag, serverID: set.ServerID})
 	}
 	// Relayed external servers ride the TCP-TLS lane only: sing-box has no XHTTP for
 	// the REALITY one.
@@ -229,13 +230,13 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps, configured ..
 	tests, choices := singBoxGroups(configured, sources, []string{group, "direct"})
 	choices = append(choices, tags...)
 	outbounds := []any{map[string]any{"type": "selector", "tag": group, "outbounds": choices, "default": choices[0]}}
-	_,hasTor:=automaticTags(u,servers,tags)
- addresses:=[]string{"172.19.0.1/30"}
- if hasTor{
- outbounds[0].(map[string]any)["interrupt_exist_connections"]=true
- addresses=append(addresses,"fdfe:dcba:9876::1/126")
- }
- outbounds = append(outbounds, tests...)
+	hasTor := hasTorSource(sources)
+	addresses := []string{"172.19.0.1/30"}
+	if hasTor {
+		outbounds[0].(map[string]any)["interrupt_exist_connections"] = true
+		addresses = append(addresses, "fdfe:dcba:9876::1/126")
+	}
+	outbounds = append(outbounds, tests...)
 	outbounds = append(outbounds, proxies...)
 	outbounds = append(outbounds, map[string]any{"type": "direct", "tag": "direct"})
 

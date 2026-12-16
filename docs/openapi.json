@@ -1987,6 +1987,12 @@
           "sync_fails": {
             "type": "integer"
           },
+          "tor_bootstrap": {
+            "type": "integer"
+          },
+          "tor_state": {
+            "type": "string"
+          },
           "traffic_coefficient": {
             "type": "number"
           },

@@ -662,7 +662,7 @@ func (m *Manager) SaveSubSettings(st *model.Settings) error {
 	for i := range st.SubClashAutoGroups {
 		group := &st.SubClashAutoGroups[i]
 		group.Name = strings.TrimSpace(group.Name)
-		if group.Name == "" || strings.ContainsAny(group.Name, "\r\n") || names[group.Name] ||
+		if (group.Mode != "" && group.Mode != "tor" && group.Mode != "all") || group.Name == "" || strings.ContainsAny(group.Name, "\r\n") || names[group.Name] ||
 			(!group.All && len(group.ServerIDs) == 0 && len(group.ExternalIDs) == 0) {
 			return invalidCode("err.badValue", "недопустимое значение")
 		}

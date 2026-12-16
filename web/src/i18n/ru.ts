@@ -1640,6 +1640,10 @@ const ru = {
       sinceHint: "Даём при ядре {{v}} и новее, ниже — не даём",
       snellServer: "На сервере Snell {{v}}",
     },
+    autoMode: "Тип подключений",
+    autoRegular: "Только обычные",
+    autoTor: "Только Tor",
+    autoBoth: "Обычные и Tor",
     clashAutoGroups: "Группы автовыбора",
     clashAutoName: "АВТО",
     clashAutoGroupName: "Название группы",
@@ -4374,7 +4378,7 @@ const ru = {
       },
     },
     torStatus: {
-      unknown: "Нода не сообщила статус Tor. Проверьте версию агента.",
+      unknown: "Нода не сообщила статус Tor. Обновите агент во вкладке «Серверы» и повторите проверку.",
       unsupported: "Для автоматической установки нужны Debian или Ubuntu с systemd и права root.",
       absent: "Tor не установлен.",
       stopped: "Tor остановлен.",
@@ -4960,6 +4964,8 @@ const ru = {
     updateAll: "Обновить все ноды",
     updateMaster: "Обновить мастер до {{version}}",
     updateStarted: "Обновление запущено на нодах: {{count}}",
+    torProblem: "Ошибка",
+    torPending: "Подключение",
     upd: {
       limited: "Лимит GitHub API",
       retryHint: "Лимит запросов исчерпан. Нода автоматически повторит попытку обновления после {{when}}. Окно можно закрыть.",

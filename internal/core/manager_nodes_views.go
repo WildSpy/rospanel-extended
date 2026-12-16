@@ -13,14 +13,16 @@ import (
 // effective (override-resolved) protocol toggles and today's traffic. The local
 // server appears as node 0 (IsLocal) so the UI lists every server uniformly.
 type NodeView struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Host     string `json:"host"`
-	Enabled  bool   `json:"enabled"`
-	IsLocal  bool   `json:"is_local"`
-	Online   bool   `json:"online"`
-	Joined   bool   `json:"joined"`
-	LastSeen int64  `json:"last_seen"`
+	TorState     string `json:"tor_state,omitempty"`
+	TorBootstrap *int   `json:"tor_bootstrap,omitempty"`
+	ID           int64  `json:"id"`
+	Name         string `json:"name"`
+	Host         string `json:"host"`
+	Enabled      bool   `json:"enabled"`
+	IsLocal      bool   `json:"is_local"`
+	Online       bool   `json:"online"`
+	Joined       bool   `json:"joined"`
+	LastSeen     int64  `json:"last_seen"`
 	// CreatedAt is when the node was registered. Carried because GET /v1/nodes/{id}
 	// used to answer the raw nodes row, which published it — switching that route to
 	// this view would otherwise have quietly dropped a documented field. 0 for the
@@ -208,6 +210,12 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 		local.DiskUsed, local.DiskTotal = st.DiskUsed, st.DiskTotal
 		local.HostUptime = st.HostUptime
 	}
+	local.TorState = m.tor.local.Status()
+	if local.TorState == "installing" || local.TorState == "ready" {
+		if _, progress := m.tor.local.Details(); progress >= 0 {
+			local.TorBootstrap = &progress
+		}
+	}
 	views = append(views, local)
 
 	for i := range nodes {
@@ -273,6 +281,10 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 			v.MemUsed, v.MemTotal = h.MemUsed, h.MemTotal
 			v.DiskUsed, v.DiskTotal = h.DiskUsed, h.DiskTotal
 			v.HostUptime = h.HostUptime
+		}
+		if v.Online {
+			status, _ := m.tor.status(n.ID, false, nodeapi.TorCommand{})
+			v.TorState, v.TorBootstrap = status.State, status.Bootstrap
 		}
 		views = append(views, v)
 	}

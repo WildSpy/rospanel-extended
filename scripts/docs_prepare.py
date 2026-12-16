@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".site_src"
-GITHUB = "https://github.com/Shu1t3/rospanel-shu1t3"
+GITHUB = "https://github.com/WildSpy/rospanel-extended"
 
 README_PAGES = {
     "README.md": "index.md",

@@ -1640,6 +1640,10 @@ const en: Dict = {
       sinceHint: "Given to core {{v}} and newer, not below",
       snellServer: "The server runs Snell {{v}}",
     },
+    autoMode: "Connection type",
+    autoRegular: "Standard only",
+    autoTor: "Tor only",
+    autoBoth: "Standard and Tor",
     clashAutoGroups: "Auto-selection groups",
     clashAutoName: "AUTO",
     clashAutoGroupName: "Group name",
@@ -4374,7 +4378,7 @@ const en: Dict = {
       },
     },
     torStatus: {
-      unknown: "The node has not reported Tor status. Check the agent version.",
+      unknown: "The node did not report Tor status. Update its agent under Servers and check again.",
       unsupported: "Automatic installation requires Debian or Ubuntu with systemd and root privileges.",
       absent: "Tor is not installed.",
       stopped: "Tor is stopped.",
@@ -4960,6 +4964,8 @@ const en: Dict = {
     updateAll: "Update all nodes",
     updateMaster: "Update the master to {{version}}",
     updateStarted: "Update started on nodes: {{count}}",
+    torProblem: "Error",
+    torPending: "Connecting",
     upd: {
       limited: "GitHub API limit",
       retryHint: "Request limit reached. The node will automatically retry the update after {{when}}. You can close this window.",

@@ -1275,9 +1275,9 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 	torState := a.tor.Status()
 	details := nodeapi.ReadTorDetails(&a.tor, torState)
 	req := nodeapi.SyncRequest{
-		TorDetails:        &details,
-		TorState:          torState,
-		TorAck:            a.torAck,
+		TorDetails:         &details,
+		TorState:           torState,
+		TorAck:             a.torAck,
 		SupportsDevUpdates: true,
 		ReverseChainGuard:  ipblock.CanEnforce(),
 		ConfigHash:         hash,

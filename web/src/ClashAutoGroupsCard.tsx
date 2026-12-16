@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type ClashAutoGroup, getSubServerChoices } from "./api";
-import { Button, Checkbox, IconButton, IconPlus, IconTrash, Panel, TextInput } from "./ui";
+import { Button, Checkbox, IconButton, IconPlus, IconTrash, Panel, Select, TextInput } from "./ui";
 
 type ServerList = { id: number; name: string }[];
 
@@ -88,6 +88,16 @@ export function ClashAutoGroupsCard({
               <IconTrash />
             </IconButton>
           </div>
+          <Select
+            label={t("subs.autoMode")}
+            value={group.mode ?? ""}
+            data={[
+              { value: "", label: t("subs.autoRegular") },
+              { value: "tor", label: t("subs.autoTor") },
+              { value: "all", label: t("subs.autoBoth") },
+            ]}
+            onChange={(mode) => patch(index, { mode: mode as ClashAutoGroup["mode"] })}
+          />
           <Checkbox
             checked={group.all}
             label={t("subs.clashAutoAll")}

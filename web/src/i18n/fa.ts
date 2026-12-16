@@ -1640,6 +1640,10 @@ const fa: Dict = {
       sinceHint: "برای هستهٔ {{v}} و جدیدتر داده می‌شود، برای پایین‌تر نه",
       snellServer: "Snell روی سرور: {{v}}",
     },
+    autoMode: "نوع اتصال",
+    autoRegular: "فقط عادی",
+    autoTor: "فقط Tor",
+    autoBoth: "عادی و Tor",
     clashAutoGroups: "گروه‌های انتخاب خودکار",
     clashAutoName: "خودکار",
     clashAutoGroupName: "نام گروه",
@@ -4374,7 +4378,7 @@ const fa: Dict = {
       },
     },
     torStatus: {
-      unknown: "گره هنوز وضعیت Tor را گزارش نکرده است. نسخه عامل را بررسی کنید.",
+      unknown: "گره وضعیت Tor را گزارش نکرد. عامل گره را در سرورها به‌روز کنید و دوباره بررسی کنید.",
       unsupported: "نصب خودکار به Debian یا Ubuntu با systemd و دسترسی root نیاز دارد.",
       absent: "Tor نصب نشده است.",
       stopped: "Tor متوقف است.",
@@ -4960,6 +4964,8 @@ const fa: Dict = {
     updateAll: "به‌روزرسانی همهٔ نودها",
     updateMaster: "به‌روزرسانی سرور اصلی به {{version}}",
     updateStarted: "به‌روزرسانی در نودها آغاز شد: {{count}}",
+    torProblem: "خطا",
+    torPending: "در حال اتصال",
     upd: {
       limited: "محدودیت GitHub API",
       retryHint: "سقف درخواست‌ها پر شده است. گره پس از {{when}} به‌طور خودکار دوباره برای به‌روزرسانی تلاش می‌کند. می‌توانید این پنجره را ببندید.",

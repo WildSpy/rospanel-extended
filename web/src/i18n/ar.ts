@@ -1601,6 +1601,10 @@ const ar: Dict = {
       sinceHint: "يُعطى للنواة {{v}} وما بعدها، ولا يُعطى لما قبلها",
       snellServer: "Snell على الخادم: {{v}}",
     },
+    autoMode: "نوع الاتصالات",
+    autoRegular: "العادية فقط",
+    autoTor: "Tor فقط",
+    autoBoth: "العادية وTor",
     clashAutoGroups: "مجموعات الاختيار التلقائي",
     clashAutoName: "تلقائي",
     clashAutoGroupName: "اسم المجموعة",
@@ -4258,7 +4262,7 @@ const ar: Dict = {
       },
     },
     torStatus: {
-      unknown: "لم ترسل العقدة حالة Tor بعد. تحقق من إصدار الوكيل.",
+      unknown: "لم تُبلغ العقدة عن حالة Tor. حدّث وكيلها في الخوادم ثم أعد الفحص.",
       unsupported: "يتطلب التثبيت التلقائي Debian أو Ubuntu مع systemd وصلاحيات root.",
       absent: "Tor غير مثبّت.",
       stopped: "Tor متوقف.",
@@ -4839,6 +4843,8 @@ const ar: Dict = {
     updateAll: "تحديث كل العقد",
     updateMaster: "تحديث الخادم الرئيسي إلى {{version}}",
     updateStarted: "بدأ التحديث على العقد: {{count}}",
+    torProblem: "خطأ",
+    torPending: "جارٍ الاتصال",
     upd: {
       limited: "حد GitHub API",
       retryHint: "تم بلوغ حد الطلبات. ستعيد العقدة محاولة التحديث تلقائيًا بعد {{when}}. يمكنك إغلاق النافذة.",

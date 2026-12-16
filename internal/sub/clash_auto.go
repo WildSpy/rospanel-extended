@@ -17,6 +17,15 @@ type clashAutoGroup struct {
 	Proxies  []string `yaml:"proxies"`
 }
 
+func hasTorSource(proxies []clashProxy) bool {
+	for _, p := range proxies {
+		if p.tor {
+			return true
+		}
+	}
+	return false
+}
+
 func clashAutoGroups(configured []model.ClashAutoGroup, proxies []clashProxy, reserved []string) []clashAutoGroup {
 	used := map[string]bool{"DIRECT": true, "REJECT": true, "REJECT-DROP": true, "PASS": true, "COMPATIBLE": true, "GLOBAL": true}
 	for _, name := range reserved {
@@ -29,6 +38,9 @@ func clashAutoGroups(configured []model.ClashAutoGroup, proxies []clashProxy, re
 	for _, cfg := range configured {
 		var members []string
 		for _, proxy := range proxies {
+			if cfg.Mode != "all" && proxy.tor != (cfg.Mode == "tor") {
+				continue
+			}
 			if cfg.All || slices.Contains(cfg.ServerIDs, proxy.serverID) ||
 				(proxy.externalID != 0 && slices.Contains(cfg.ExternalIDs, proxy.externalID)) {
 				members = append(members, proxy.name)

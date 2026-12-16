@@ -250,6 +250,17 @@ export function NodeCard({
             <span className="font-mono">{version}</span>
           </Badge>
         )}
+        {node.tor_state && ["ready", "running", "pending", "installing", "failed", "stopped"].includes(node.tor_state) && (
+          <Badge
+            size="xs"
+            color={node.tor_state === "ready" ? "green" : ["failed", "stopped"].includes(node.tor_state) ? "red" : "orange"}
+            title={t(`inb.torStatus.${node.tor_state}`)}
+          >
+            Tor · {["failed", "stopped"].includes(node.tor_state)
+              ? t("nodes.torProblem")
+              : node.tor_state === "ready" ? "100%" : node.tor_bootstrap != null ? `${node.tor_bootstrap}%` : t("nodes.torPending")}
+          </Badge>
+        )}
         <RestartChip node={node} />
         {node.update_error && (
           <Badge size="xs" color="red" className="shrink-0" title={node.update_error}>

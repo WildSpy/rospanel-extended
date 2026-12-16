@@ -1640,6 +1640,10 @@ const zh: Dict = {
       sinceHint: "内核 {{v}} 及更新版本下发，更低版本不下发",
       snellServer: "服务器上的 Snell：{{v}}",
     },
+    autoMode: "连接类型",
+    autoRegular: "仅普通连接",
+    autoTor: "仅 Tor",
+    autoBoth: "普通连接和 Tor",
     clashAutoGroups: "自动选择组",
     clashAutoName: "自动",
     clashAutoGroupName: "组名",
@@ -4348,7 +4352,7 @@ const zh: Dict = {
       },
     },
     torStatus: {
-      unknown: "节点尚未报告 Tor 状态。请检查代理程序版本。",
+      unknown: "节点未报告 Tor 状态。请在服务器页面更新代理后重新检查。",
       unsupported: "自动安装需要使用 systemd 的 Debian 或 Ubuntu 以及 root 权限。",
       absent: "未安装 Tor。",
       stopped: "Tor 已停止。",
@@ -4929,6 +4933,8 @@ const zh: Dict = {
     updateAll: "更新所有节点",
     updateMaster: "将主服务器更新到 {{version}}",
     updateStarted: "已在 {{count}} 个节点上开始更新",
+    torProblem: "错误",
+    torPending: "连接中",
     upd: {
       limited: "GitHub API 限额",
       retryHint: "请求次数已达上限。节点将在 {{when}} 后自动重试更新。可以关闭此窗口。",

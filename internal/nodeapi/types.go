@@ -97,12 +97,12 @@ type TorCommand struct {
 // SyncRequest is the body of every long-poll. The node states what it currently
 // has applied (config_hash) and reports its health + accumulated traffic deltas.
 type SyncRequest struct {
-	SupportsDevUpdates bool     `json:"supports_dev_updates,omitempty"`
-	TorDetails        *TorDetails `json:"tor_details,omitempty"`
-	TorState          string      `json:"tor_state,omitempty"`
-	TorAck            string      `json:"tor_ack,omitempty"` // last accepted installation request ID
-	ReverseChainGuard bool        `json:"reverse_chain_guard,omitempty"`
-	MultiHopApplied   []string    `json:"multi_hop_applied,omitempty"`
+	SupportsDevUpdates bool        `json:"supports_dev_updates,omitempty"`
+	TorDetails         *TorDetails `json:"tor_details,omitempty"`
+	TorState           string      `json:"tor_state,omitempty"`
+	TorAck             string      `json:"tor_ack,omitempty"` // last accepted installation request ID
+	ReverseChainGuard  bool        `json:"reverse_chain_guard,omitempty"`
+	MultiHopApplied    []string    `json:"multi_hop_applied,omitempty"`
 	// ConfigHash is the hash of the state the node has applied: NodeState.Hash, or for
 	// a split state its SplitState.Hash as the node computes it over what it holds.
 	ConfigHash string `json:"config_hash"`

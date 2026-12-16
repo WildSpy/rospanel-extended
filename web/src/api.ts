@@ -1211,6 +1211,7 @@ export const updateCredentials = (
 export const ANNOUNCE_MAX = 200
 
 export interface ClashAutoGroup {
+  mode?: '' | 'tor' | 'all'
   name: string
   all: boolean
   server_ids: number[] | null
@@ -3070,6 +3071,8 @@ export interface NodeView {
   // Absent for the master, whose restart is synchronous.
   xray_restart?: 'pending' | 'done' | 'timeout'
   // Why the self-update asked of this node did not happen, as it last said.
+  tor_state?: TorStatus['state']
+  tor_bootstrap?: number
   update_retry_at?: number
   update_error?: string
   vless_enabled: boolean

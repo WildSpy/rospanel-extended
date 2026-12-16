@@ -1,8 +1,8 @@
 site_name: RosPanel
 site_description: Self-hosted VPN panel on Xray-core — users, subscriptions, plans and payments, routing, multi-node.
-site_url: https://shu1t3.github.io/rospanel-shu1t3/
-repo_url: https://github.com/Shu1t3/rospanel-shu1t3
-repo_name: Shu1t3/rospanel-shu1t3
+site_url: https://wildspy.github.io/rospanel-extended/
+repo_url: https://github.com/WildSpy/rospanel-extended
+repo_name: WildSpy/rospanel-extended
 edit_uri: edit/main/
 
 docs_dir: .site_src
@@ -41,19 +41,19 @@ theme:
 extra:
   alternate:
     - name: English
-      link: /rospanel-shu1t3/
+      link: /rospanel-extended/
       lang: en
     - name: Русский
-      link: /rospanel-shu1t3/
+      link: /rospanel-extended/
       lang: ru
     - name: 简体中文
-      link: /rospanel-shu1t3/zh/
+      link: /rospanel-extended/zh/
       lang: zh
     - name: العربية
-      link: /rospanel-shu1t3/ar/
+      link: /rospanel-extended/ar/
       lang: ar
     - name: فارسی
-      link: /rospanel-shu1t3/fa/
+      link: /rospanel-extended/fa/
       lang: fa
 
 extra_css:

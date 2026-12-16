@@ -2,10 +2,10 @@ package sub
 
 import (
 	"fmt"
-	"github.com/Shu1t3/rospanel-shu1t3/internal/extsub"
 	"strings"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/branding"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/extsub"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/link"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 )
@@ -35,6 +35,7 @@ type clashProxy struct {
 	line       string
 	serverID   int64
 	externalID int64
+	tor        bool
 }
 
 // clashProxies builds the enabled-lane Clash proxy entries for a user on one server.
@@ -111,6 +112,7 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 			continue
 		}
 		if p, ok := clashCustom(u, in, set, sv); ok {
+			p.tor = in.Protocol == model.InbTor
 			out = append(out, p)
 		}
 	}
@@ -339,7 +341,7 @@ func clashYAML(u model.User, servers []Server, caps clashCaps, configured ...mod
 	for i, p := range proxies {
 		names[i] = p.name
 	}
-	_, hasTor := automaticTags(u, servers, names)
+	hasTor := hasTorSource(proxies)
 	var b strings.Builder
 	// Encrypted DNS (DoH) to defeat DNS poisoning/blocking on plaintext UDP/53.
 	b.WriteString("dns:\n" +

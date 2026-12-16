@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/Shu1t3/rospanel-shu1t3/internal/link"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 )
 
@@ -18,28 +19,34 @@ func ShadowrocketConfig(u model.User, servers []Server, ua string, o Overrides, 
 	}
 	var sources []clashProxy
 	counts := map[string]int{}
-	add := func(raw string, id, ext int64) {
+	add := func(raw string, id, ext int64, tor bool) {
 		_, fragment, ok := strings.Cut(raw, "#")
 		name, err := url.PathUnescape(fragment)
 		if !ok || err != nil || strings.TrimSpace(name) == "" || strings.IndexFunc(name, unicode.IsControl) >= 0 {
 			return
 		}
 		counts[name]++
-		sources = append(sources, clashProxy{name: name, serverID: id, externalID: ext})
+		sources = append(sources, clashProxy{name: name, serverID: id, externalID: ext, tor: tor})
 	}
 	for _, srv := range servers {
 		base := srv
 		base.External = nil
 		base.Relays = nil
+		torLinks := map[string]bool{}
+		for _, in := range base.Custom {
+			if in.Protocol == model.InbTor && base.allowsInbound(in) {
+				torLinks[link.Custom(u, in, base.Set)] = true
+			}
+		}
 		for _, raw := range ShareLinksRule(u, []Server{base}, ua, o) {
-			add(raw, srv.Set.ServerID, 0)
+			add(raw, srv.Set.ServerID, 0, torLinks[raw])
 		}
 		for _, r := range srv.relayEntries(u) {
-			add(r.link(srv.Set), srv.Set.ServerID, r.externalID)
+			add(r.link(srv.Set), srv.Set.ServerID, r.externalID, false)
 		}
 		for _, ext := range srv.External {
 			if e, ok := srv.externalEndpoint(ext); ok {
-				add(e.Link, -1, ext.ID)
+				add(e.Link, -1, ext.ID, false)
 			}
 		}
 	}

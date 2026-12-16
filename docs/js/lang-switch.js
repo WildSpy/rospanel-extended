@@ -6,7 +6,7 @@
  * page's counterpart. Pages without a translation fall back to that language's home.
  */
 (function () {
-  const BASE = "/rospanel-shu1t3/";
+  const BASE = "/rospanel-extended/";
   const HOME = { ru: "", zh: "zh/", ar: "ar/", fa: "fa/" };
   const BENCH = {
     en: "benchmarks/",
