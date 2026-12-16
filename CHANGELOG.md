@@ -1,5 +1,31 @@
 # Changelog
 
+## [5.19.0](https://github.com/WildSpy/rospanel-extended/compare/v5.18.0...v5.19.0) (2026-12-16)
+
+
+### docs
+
+* **release:** обновить README для 5.19.0 на четырёх языках ([5bfbe10](https://github.com/WildSpy/rospanel-extended/commit/5bfbe10bdee7ef80670ae73c5314ea85abf73f2e))
+
+
+### Features
+
+* **nodes:** показывать время повтора при исчерпании лимита GitHub API ([e6f5400](https://github.com/WildSpy/rospanel-extended/commit/e6f5400583455e605b900660c5c9c0fe8bca7221))
+* **sub:** добавить группы автовыбора в sing-box и Shadowrocket ([1c77f73](https://github.com/WildSpy/rospanel-extended/commit/1c77f7358f1e71a155dd7c7b6f0d11950dd1a7a9))
+* **sub:** добавить настраиваемые группы автовыбора Clash ([a0ba5a3](https://github.com/WildSpy/rospanel-extended/commit/a0ba5a3fc4187a4aa2194842cc9130a1e65ce729))
+* **sub:** разделить обычные и Tor-профили в группах АВТО ([7b015cd](https://github.com/WildSpy/rospanel-extended/commit/7b015cdbce41a264e21df0bdad0553f154e01ee1))
+* **tor:** diagnose WebTunnel connectivity and replace bridges without installing packages ([af13a27](https://github.com/WildSpy/rospanel-extended/commit/af13a2752a5fb6de6b353195baacb34792896125))
+* **tor:** install WebTunnel bridges from the panel and CLI ([0271c11](https://github.com/WildSpy/rospanel-extended/commit/0271c11ca3644e936d09e131176370740a51a6f1))
+* **update:** добавить канал dev для панели и нод ([5e70a33](https://github.com/WildSpy/rospanel-extended/commit/5e70a33c678dfb2d19e04ae237be198c545d1f49))
+* **xray:** add optional per-server Tor profiles and panel installation ([932362c](https://github.com/WildSpy/rospanel-extended/commit/932362c4095d4dfe2aecccf67bcafacf03714c74))
+
+
+### Bug Fixes
+
+* **deps:** обновить Go до 1.27.5 и x/net до v0.64.0 ([454234a](https://github.com/WildSpy/rospanel-extended/commit/454234a470a58d92e92b8379629d3c02ed1af598))
+* **docs:** build the fork site from the Russian README ([c091c6a](https://github.com/WildSpy/rospanel-extended/commit/c091c6a6b3d6a1200d5dad61f9b953dc843bf3aa))
+* **xray:** keep node XHTTP reachable when Vision is disabled ([1f03931](https://github.com/WildSpy/rospanel-extended/commit/1f0393172551c7ddf4c3dc1d1f67c6ed962e2acb))
+
 ## [5.18.0](https://github.com/WildSpy/rospanel-extended/compare/v5.17.0...v5.18.0) (2026-11-30)
 
 
