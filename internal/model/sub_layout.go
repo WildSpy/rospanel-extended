@@ -36,7 +36,7 @@ func (s *Settings) SubLayoutFor(planID int64, client string) *SubLayout {
 	return s.SubLayoutForApp(planID, client, "")
 }
 
-// Exact plan takes precedence, then application, then response format.
+// SubLayoutForApp prioritizes the exact plan, then the app, then the response format.
 func (s *Settings) SubLayoutForApp(planID int64, client, app string) *SubLayout {
 	var best *SubLayout
 	bestScore := -1
