@@ -76,4 +76,4 @@ RosPanel **5.13.0**, Xray-core **26.10.21**. Панель работала в о
 2 638/с, autocommit 1 381 запись/с, одна транзакция 63 386 строк/с, 20 701 запись/с
 на `synchronous=NORMAL`.
 
-Как повторить: [tools/bench/README.md](https://github.com/AppsGanin/rospanel/blob/main/tools/bench/README.md).
+Как повторить: [tools/bench/README.md](https://github.com/WildSpy/rospanel-extended/blob/main/tools/bench/README.md).

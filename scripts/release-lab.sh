@@ -9,7 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${ROOT_DIR}"
 
-BASELINE_IMAGE="${BASELINE_IMAGE:-ghcr.io/shu1t3/rospanel-shu1t3:5.11.0}"
+BASELINE_IMAGE="${BASELINE_IMAGE:-ghcr.io/wildspy/rospanel-extended:5.19.0}"
 CANDIDATE_BIN="${CANDIDATE_BIN:-.bin/rospanel-candidate-linux-amd64}"
 FORCE_BUILD="${FORCE_BUILD:-0}"
 

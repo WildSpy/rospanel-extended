@@ -78,6 +78,6 @@ WAL، `synchronous=FULL`، یک اتصال، ردیف‌های ۲۵۶ بایتی
 ۱ ۳۸۱ نوشتن خودکار در ثانیه، ۶۳ ۳۸۶ ردیف در یک تراکنش، و ۲۰ ۷۰۱ نوشتن در ثانیه با
 `synchronous=NORMAL`.
 
-روش تکرار: [tools/bench/README.md](https://github.com/AppsGanin/rospanel/blob/main/tools/bench/README.md).
+روش تکرار: [tools/bench/README.md](https://github.com/WildSpy/rospanel-extended/blob/main/tools/bench/README.md).
 
 </div>

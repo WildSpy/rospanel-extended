@@ -76,4 +76,4 @@ it: WAL, `synchronous=FULL`, one connection, 256-byte rows — `fsync` 2,638/s, 
 autocommit writes/s, 63,386 rows/s in one transaction, 20,701 writes/s with
 `synchronous=NORMAL`.
 
-How to repeat: [tools/bench/README.md](https://github.com/AppsGanin/rospanel/blob/main/tools/bench/README.md).
+How to repeat: [tools/bench/README.md](https://github.com/WildSpy/rospanel-extended/blob/main/tools/bench/README.md).

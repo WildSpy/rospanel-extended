@@ -76,6 +76,6 @@ RosPanel **5.13.0**، Xray-core **26.10.21**. عملت اللوحة داخل net
 `synchronous=FULL`، اتصال واحد، صفوف 256 بايتًا — `fsync` 2 638/ث، الالتزام التلقائي
 1 381 كتابة/ث، معاملة واحدة 63 386 صفًا/ث، و20 701 كتابة/ث مع `synchronous=NORMAL`.
 
-كيفية التكرار: [tools/bench/README.md](https://github.com/AppsGanin/rospanel/blob/main/tools/bench/README.md).
+كيفية التكرار: [tools/bench/README.md](https://github.com/WildSpy/rospanel-extended/blob/main/tools/bench/README.md).
 
 </div>

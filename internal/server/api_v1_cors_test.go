@@ -16,7 +16,7 @@ func TestAPICORSPreflight(t *testing.T) {
 	base, _ := apiFixture(t, h, st)
 
 	req := httptest.NewRequest(http.MethodOptions, base+"/v1/users", nil)
-	req.Header.Set("Origin", "https://appsganin.github.io")
+	req.Header.Set("Origin", "https://docs.example.org")
 	req.Header.Set("Access-Control-Request-Method", http.MethodGet)
 	req.Header.Set("Access-Control-Request-Headers", "authorization")
 	req.RemoteAddr = testClientIP + ":40000"

@@ -39,7 +39,7 @@ import { UsersPage } from "./UsersPage";
 // UsersPage), because both only ever describe end users.
 type Tab = "overview" | "users" | "nodes" | "settings" | "admins";
 
-const SOURCE_URL = "https://github.com/AppsGanin/rospanel";
+const SOURCE_URL = "https://github.com/WildSpy/rospanel-extended";
 
 // How many destinations the phone's bottom bar carries before the "More" tab. The
 // rest of the nav — and everything about the account — lives behind that tab, which

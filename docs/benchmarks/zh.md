@@ -70,4 +70,4 @@
 256 字节行 —— `fsync` 2 638/秒、自动提交 1 381 次写入/秒、单事务 63 386 行/秒、
 `synchronous=NORMAL` 下 20 701 次写入/秒。
 
-复现方法：[tools/bench/README.md](https://github.com/AppsGanin/rospanel/blob/main/tools/bench/README.md)。
+复现方法：[tools/bench/README.md](https://github.com/WildSpy/rospanel-extended/blob/main/tools/bench/README.md)。
