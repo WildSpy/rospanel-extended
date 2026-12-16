@@ -14,7 +14,7 @@
 ![Platform](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-single%20binary%20%7C%20Docker-2496ED?logo=docker&logoColor=white)
 
-[Русский](README.md) · [简体中文](README-ZH.md) · [العربية](README-AR.md) · **فارسی** · [مستندات](https://wildspy.github.io/rospanel-extended/fa/)
+[Русский](README.md) · [简体中文](README-ZH.md) · [العربية](README-AR.md) · **فارسی** · [مستندات](https://github.com/WildSpy/rospanel-extended/tree/main/docs)
 
 [RosPanel چیست](#rospanel-چیست) · [سرور را از کجا تهیه کنیم](#️-سرور-را-از-کجا-تهیه-کنیم) · [شروع سریع](#-شروع-سریع) · [امکانات](#-امکانات) · [CLI](#️-cli) · [معماری](#-معماری) · [سلب مسئولیت](#️-سلب-مسئولیت) · [توسعه](#-توسعه) · [حمایت](#-حمایت-از-پروژه)
 

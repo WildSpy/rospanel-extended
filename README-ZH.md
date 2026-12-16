@@ -14,7 +14,7 @@
 ![Platform](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-single%20binary%20%7C%20Docker-2496ED?logo=docker&logoColor=white)
 
-[Русский](README.md) · **简体中文** · [العربية](README-AR.md) · [فارسی](README-FA.md) · [文档](https://wildspy.github.io/rospanel-extended/zh/)
+[Русский](README.md) · **简体中文** · [العربية](README-AR.md) · [فارسی](README-FA.md) · [文档](https://github.com/WildSpy/rospanel-extended/tree/main/docs)
 
 [简介](#简介) · [获取服务器](#️-获取服务器) · [快速开始](#-快速开始) · [功能](#-功能) · [CLI](#️-cli) · [架构](#-架构) · [免责声明](#️-免责声明) · [开发](#-开发) · [支持项目](#-支持项目)
 
