@@ -1,0 +1,1 @@
+ALTER TABLE settings ADD COLUMN sub_layouts TEXT NOT NULL DEFAULT '[]';

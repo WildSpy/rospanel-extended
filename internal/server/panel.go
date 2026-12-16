@@ -494,6 +494,7 @@ func (rt *Router) panelMux() http.Handler {
 	canSettingsView("GET /api/settings/sub-rules", rt.getSubRules)
 	canSettingsManage("POST /api/settings/sub-rules", rt.saveSubRules)
 	canSettingsView("POST /api/settings/sub-rules/preview", rt.previewSubRules)
+	canSettingsView("POST /api/settings/sub-layout-preview", rt.previewSubLayout)
 	canSettingsView("GET /api/settings/sub-templates", rt.getSubTemplates)
 	canSettingsManage("POST /api/settings/sub-templates", rt.saveSubTemplates)
 	canSettingsManage("POST /api/settings/sub-dpi", rt.saveSubDPI)

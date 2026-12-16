@@ -75,13 +75,33 @@ func ShadowrocketConfig(u model.User, servers []Server, ua string, o Overrides, 
 		safe = append(safe, g)
 	}
 	groups := clashAutoGroups(safe, unique, []string{"RosPanel", "PROXY"})
-	if len(groups) == 0 {
+	var choices []string
+	for _, g := range groups {
+		choices = append(choices, g.Name)
+	}
+	if len(servers) > 0 && servers[0].Layout != nil {
+		// Literal selector members cannot escape profile delimiters. Keep
+		// ambiguous remarks available only through the PROXY fallback.
+		var manual []clashProxy
+		for _, src := range unique {
+			if strings.TrimSpace(src.name) != src.name || strings.ContainsAny(src.name, ",=[]#;\\\"'") {
+				continue
+			}
+			switch strings.ToUpper(src.name) {
+			case "DIRECT", "REJECT", "PROXY", "ROSPANEL", "FINAL":
+				continue
+			}
+			manual = append(manual, src)
+		}
+		choices = selectorChoices(servers[0].Layout, choices, manual)
+	}
+	if len(choices) == 0 {
 		return ""
 	}
 	var b strings.Builder
 	b.WriteString("[Proxy Group]\nRosPanel = select")
-	for _, g := range groups {
-		fmt.Fprintf(&b, ", %s", g.Name)
+	for _, choice := range choices {
+		fmt.Fprintf(&b, ", %s", choice)
 	}
 	b.WriteString(", PROXY\n")
 	for _, g := range groups {

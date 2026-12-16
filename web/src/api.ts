@@ -1221,7 +1221,37 @@ export interface ClashAutoGroup {
 type SubServerChoice = { id: number; name: string };
 
 export const getSubServerChoices = () =>
-  api<{ servers: SubServerChoice[]; external: SubServerChoice[] }>('api/settings/subscription/servers')
+  api<{ servers: SubServerChoice[]; external: SubServerChoice[]; apps?: Record<string, string> }>('api/settings/subscription/servers')
+
+export type SubLayoutClient = '' | 'clash' | 'singbox' | 'shadowrocket' | 'links' | 'xray' | `app:${string}`
+
+export interface SubLayoutItem {
+  kind: 'server' | 'external' | 'auto'
+  id: number
+  group: string
+  label: string
+  hidden: boolean
+  hide_protocols: SubProto[]
+}
+
+export interface SubLayout {
+  name: string
+  plan_id: number
+  client: SubLayoutClient
+  hide_offline: boolean
+  items: SubLayoutItem[]
+}
+
+export const previewSubLayout = (draft: {
+  user_id: number
+  user_agent?: string
+  client: Exclude<SubLayoutClient, ''>
+  layouts: SubLayout[]
+  groups: ClashAutoGroup[]
+}) => api<{ items: string[] }>('api/settings/sub-layout-preview', {
+  method: 'POST',
+  body: JSON.stringify(draft),
+})
 
 export interface SubSettings {
   sub_path: string
@@ -1248,6 +1278,7 @@ export interface SubSettings {
   // Drop a node from subscriptions while it is offline (off by default).
   sub_hide_offline: boolean
   sub_clash_auto_groups?: ClashAutoGroup[] | null
+  sub_layouts?: SubLayout[] | null
   // The panel's own subscription page for browsers (on by default); off, a browser
   // gets the decoy and apps keep their subscription.
   sub_page_enabled: boolean

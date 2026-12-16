@@ -387,6 +387,7 @@ func (m *Manager) NodeLinkSettings() ([]*model.Settings, error) {
 		}
 		seen[n.Name]++
 		ns.NodeLabel = label
+		ns.LinkOffline = !n.Online(now) || !n.XrayRunning
 		out = append(out, ns)
 	}
 	return out, nil

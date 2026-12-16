@@ -1032,7 +1032,7 @@ func buildPageData(u model.User, local *model.Settings, servers []Server, billin
 		// with a browser Accept header, copy the links and use them from any number of
 		// devices, with no slot consumed and the HWID roster none the wiser.
 		ShowConfigs:  local.SubShowConfigs && showDownload,
-		ShowSRConfig: showDownload && len(local.SubClashAutoGroups) > 0,
+		ShowSRConfig: showDownload && (len(local.SubClashAutoGroups) > 0 || local.SubLayoutFor(u.PlanID, "shadowrocket") != nil),
 		ShowDownload: showDownload && local.SubShowClash,
 	}
 	data.Wizard = Wizard(lang, local, data.DeepLinks)

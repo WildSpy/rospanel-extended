@@ -1211,6 +1211,7 @@ type Settings struct {
 	// Off by default — see migration 0062 for why that is the safer side.
 	SubHideOffline     bool             `json:"-"`
 	SubClashAutoGroups []ClashAutoGroup `json:"-"`
+	SubLayouts         []SubLayout      `json:"-"`
 
 	// MaintenanceMode makes the public surfaces show a "temporarily unavailable"
 	// page; the panel, API, node sync and the tunnels themselves keep serving.
@@ -1535,6 +1536,8 @@ type Settings struct {
 	// appended to every protocol label ("VLESS · Netherlands") so a client shows which
 	// node each entry belongs to. Empty for the local server / single-node installs.
 	NodeLabel string `json:"-"`
+	// LinkOffline is derived from the same node snapshot as NodeLabel.
+	LinkOffline bool `json:"-"`
 
 	// ServerID is computed (NOT stored): which server this materialized settings
 	// value describes — LocalNodeID for the master, the node's id for a node. It is

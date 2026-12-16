@@ -2,6 +2,26 @@ import type { Dict } from "./ru";
 import type { PluralComplete } from "./plural";
 
 const zh: Dict = {
+  layouts: {
+    title: "订阅布局",
+    hint: "优先匹配指定套餐，其次匹配指定应用。拖动行或使用箭头调整顺序。新项目会添加到末尾。",
+    name: "布局名称",
+    plan: "套餐",
+    allPlans: "所有套餐",
+    app: "应用",
+    allClients: "所有应用",
+    links: "链接",
+    invalid: "请为每个布局命名，套餐与应用的组合不能重复。",
+    server: "服务器",
+    external: "外部代理",
+    auto: "自动分组",
+    alias: "显示名称",
+    visible: "显示",
+    protocols: "隐藏协议",
+    user: "用户",
+    preview: "预览",
+    empty: "此用户和应用没有可显示的条目。",
+  },
   common: {
     save: "保存",
     saved: "已保存",
@@ -4819,7 +4839,7 @@ const zh: Dict = {
     onlyThisServerHint: "添加节点：面板会提供安装命令，服务器将在一分钟内出现。",
     someAgentsOutdated: "部分节点的代理程序版本低于面板。“全部更新”可将其升级到当前版本。",
     someAgentsAhead: "部分节点的代理程序版本高于面板。如果节点是手动更新的，请更新面板本身。",
-    switchAgentHint: "如果节点仍在运行其他仓库的构建（例如从 AppsGanin/rospanel 迁移之后），其代理程序不会从这里更新：它只获取自己仓库的版本。请在节点上运行此命令——它会把节点切换到本面板的构建，并保持节点与面板的连接。",
+    switchAgentHint: "如果节点仍在运行其他仓库的构建，其代理程序不会从这里更新：它只获取自己仓库的版本。请在节点上运行此命令——它会把节点切换到本面板的构建，并保持节点与面板的连接。",
     server: "服务器",
     neverJoined: "从未连接",
     disabled: "已禁用",

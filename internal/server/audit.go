@@ -82,6 +82,7 @@ var auditActions = map[string]auditRoute{
 	"POST /api/settings/legal/preview":         skip, // renders Markdown, changes nothing
 	"POST /api/settings/sub-rules":             set("subscriptions"),
 	"POST /api/settings/sub-rules/preview":     skip, // reads, writes nothing
+	"POST /api/settings/sub-layout-preview":    skip,
 	"POST /api/settings/sub-templates":         set("subscriptions"),
 	"POST /api/settings/sub-dpi":               set("subscriptions"),
 	"POST /api/settings/hwid":                  set("deviceBinding"),

@@ -143,7 +143,7 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			rt.subUnavailable(w, u.ID, err)
 			return
 		}
-		allServers = overrides.Apply(allServers)
+		allServers, groups := layoutServers(set, *u, overrides.Apply(allServers), layoutClient(format, r.UserAgent()), r.UserAgent())
 		// A client that names its install gets an AmneziaWG key of its own, so two
 		// devices on the account do not take the tunnel from each other.
 		if hwid := model.CleanHWID(r.Header.Get(model.HeaderHWID)); hwid != "" &&
@@ -164,15 +164,15 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			// Mihomo/Clash ignores the routing header — inject the routing rules
 			// straight into the YAML by merging proxies into the template.
 			ua := r.Header.Get("User-Agent")
-			body := sub.ClashYAMLRule(*u, allServers, ua, overrides, set.SubClashAutoGroups...)
+			body := sub.ClashYAMLRule(*u, allServers, ua, overrides, groups...)
 			// The operator's own stored template wins over the fetched one: they wrote
 			// it, and a remote URL that has quietly changed under them is exactly what
 			// storing it is meant to avoid.
 			if tpl := strings.TrimSpace(set.SubTplClash); tpl != "" {
-				body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides, set.SubClashAutoGroups...)
+				body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides, groups...)
 			} else if set.SubRouting && strings.TrimSpace(set.SubRoutingMihomo) != "" {
 				if tpl, err := rt.mgr.FetchRoutingTemplate(set.SubRoutingMihomo); err == nil {
-					body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides, set.SubClashAutoGroups...)
+					body = sub.ClashWithTemplateRule(*u, allServers, tpl, ua, overrides, groups...)
 				}
 			}
 			w.Header().Set("Content-Type", "text/yaml; charset=utf-8")
@@ -183,7 +183,7 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			}
 			_, _ = w.Write([]byte(rt.pluginConfig(r.Context(), *u, plugin.SubClash, body)))
 		case "shadowrocket":
-			body := sub.ShadowrocketConfig(*u, allServers, r.Header.Get("User-Agent"), overrides, set.SubClashAutoGroups)
+			body := sub.ShadowrocketConfig(*u, allServers, r.Header.Get("User-Agent"), overrides, groups)
 			if body == "" {
 				http.NotFound(w, r)
 				return
@@ -197,7 +197,7 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			// failure now is worth a log line — but never worth a broken profile: the
 			// renderer hands back the generated one and the user keeps working.
 			body, err := sub.SingBoxWithTemplate(*u, allServers, set.SubTplSingBox,
-				overrides.SingBox(sub.SingBoxCapsFor(r.Header.Get("User-Agent"))), set.SubClashAutoGroups...)
+				overrides.SingBox(sub.SingBoxCapsFor(r.Header.Get("User-Agent"))), groups...)
 			if err != nil {
 				slog.Warn("subscription: sing-box template failed, serving the generated profile", "err", err)
 			}
@@ -955,6 +955,7 @@ func (rt *Router) servePage(w http.ResponseWriter, u model.User, set *model.Sett
 	if err != nil {
 		return fmt.Errorf("%w: %w", errSubUnavailable, err)
 	}
+	servers, _ = layoutServers(set, u, servers, "", "")
 	// The VK Turn Proxy link carries the user's tunnel key, which a user who has never
 	// downloaded a tunnel config does not have yet.
 	if hasTurnInbound(servers) {

@@ -2,6 +2,26 @@ import type { Dict } from "./ru";
 import type { PluralComplete } from "./plural";
 
 const en: Dict = {
+  layouts: {
+    title: "Subscription layouts",
+    hint: "An exact plan takes priority, then an exact app. Drag rows or use the arrows. New items appear at the end.",
+    name: "Layout",
+    plan: "Plan",
+    allPlans: "All plans",
+    app: "App",
+    allClients: "All apps",
+    links: "Links",
+    invalid: "Name each layout and use each plan and app combination only once.",
+    server: "Server",
+    external: "External proxy",
+    auto: "Auto group",
+    alias: "Display name",
+    visible: "Visible",
+    protocols: "Hide protocols",
+    user: "User",
+    preview: "Preview",
+    empty: "No entries for this user and app.",
+  },
   common: {
     save: "Save",
     saved: "Saved",
@@ -4847,7 +4867,7 @@ const en: Dict = {
     onlyThisServerHint: "Add a node: the panel hands you an install command and the server shows up within a minute.",
     someAgentsOutdated: "Some nodes run an agent older than the panel. “Update all” brings them to the current version.",
     someAgentsAhead: "Some nodes run an agent newer than the panel. If a node was updated by hand, update the panel itself.",
-    switchAgentHint: "If a node is still on another repository's build (after moving from AppsGanin/rospanel, for example), its agent will not update from here: it takes releases only from its own repository. Run this command on the node — it switches the node to this panel's build and keeps it joined to the panel.",
+    switchAgentHint: "If a node is still on another repository's build, its agent will not update from here: it takes releases only from its own repository. Run this command on the node — it switches the node to this panel's build and keeps it joined to the panel.",
     server: "Server",
     neverJoined: "has never joined",
     disabled: "disabled",

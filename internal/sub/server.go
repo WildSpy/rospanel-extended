@@ -19,6 +19,7 @@ import (
 // exactly those); it's the same gate as config generation, applied to what the client
 // is told.
 type Server struct {
+	Layout *model.SubLayout
 	Set    *model.Settings
 	Custom []model.Inbound
 	Access model.Access

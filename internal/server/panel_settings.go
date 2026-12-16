@@ -89,6 +89,7 @@ func (rt *Router) getSettings(w http.ResponseWriter, _ *http.Request) {
 		"local_backup_keep":    set.LocalBackupKeep,
 
 		"sub_clash_auto_groups": set.SubClashAutoGroups,
+		"sub_layouts":           set.SubLayouts,
 	})
 }
 
@@ -466,7 +467,7 @@ func (rt *Router) subServerChoices(w http.ResponseWriter, _ *http.Request) {
 	for _, server := range external {
 		imported = append(imported, choice{server.ID, server.Name})
 	}
-	writeJSON(w, http.StatusOK, map[string][]choice{"servers": servers, "external": imported})
+	writeJSON(w, http.StatusOK, map[string]any{"servers": servers, "external": imported, "apps": model.LayoutApps()})
 }
 
 func (rt *Router) saveSubSettings(w http.ResponseWriter, r *http.Request) {
@@ -499,6 +500,7 @@ func (rt *Router) saveSubSettings(w http.ResponseWriter, r *http.Request) {
 		WizardApps map[string]string `json:"sub_wizard_apps"`
 
 		ClashAutoGroups []model.ClashAutoGroup `json:"sub_clash_auto_groups"`
+		Layouts         []model.SubLayout      `json:"sub_layouts"`
 	}
 	if !decodeJSON(w, r, &req) {
 		return
@@ -574,6 +576,7 @@ func (rt *Router) saveSubSettings(w http.ResponseWriter, r *http.Request) {
 		SubOrderMode:       strings.TrimSpace(req.OrderMode),
 		SubHideOffline:     req.HideOffline,
 		SubClashAutoGroups: req.ClashAutoGroups,
+		SubLayouts:         req.Layouts,
 		SubSelfRotateHours: selfRotate,
 		SubPageEnabled:     pageEnabled,
 		SubPageURL:         req.PageURL,

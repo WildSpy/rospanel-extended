@@ -337,10 +337,6 @@ func clashYAML(u model.User, servers []Server, caps clashCaps, configured ...mod
 	}
 	local := servers[0].Set
 	proxies := clashProxiesAll(u, servers, caps)
-	names := make([]string, len(proxies))
-	for i, p := range proxies {
-		names[i] = p.name
-	}
 	hasTor := hasTorSource(proxies)
 	var b strings.Builder
 	// Encrypted DNS (DoH) to defeat DNS poisoning/blocking on plaintext UDP/53.
@@ -352,7 +348,6 @@ func clashYAML(u model.User, servers []Server, caps clashCaps, configured ...mod
 		b.WriteString("  respect-rules: true\n  proxy-server-nameserver: [\"https://1.1.1.1/dns-query\"]\n")
 	}
 	b.WriteString("proxies:\n")
-	quoted := clashQuotedNames(names)
 	for _, p := range proxies {
 		b.WriteString(p.line)
 		b.WriteByte('\n')
@@ -372,11 +367,11 @@ func clashYAML(u model.User, servers []Server, caps clashCaps, configured ...mod
 		configured = []model.ClashAutoGroup{{Name: group + " auto", All: true}}
 	}
 	groups := clashAutoGroups(configured, proxies, []string{group})
-	members := make([]string, 0, len(groups)+len(quoted))
+	var groupNames []string
 	for _, auto := range groups {
-		members = append(members, fmt.Sprintf("%q", auto.Name))
+		groupNames = append(groupNames, auto.Name)
 	}
-	members = append(members, quoted...)
+	members := clashQuotedNames(selectorChoices(servers[0].Layout, groupNames, proxies))
 	fmt.Fprintf(&b, "proxy-groups:\n  - {name: %q, type: select, proxies: [%s]}\n",
 		group, strings.Join(members, ", "))
 	for _, auto := range groups {

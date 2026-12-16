@@ -17,6 +17,14 @@ func (s *Settings) Clone() *Settings {
 	c := *s
 	c.ProxyAccounts = slices.Clone(s.ProxyAccounts)
 	c.SubRules = slices.Clone(s.SubRules)
+	c.SubLayouts = slices.Clone(s.SubLayouts)
+	for i := range c.SubLayouts {
+		items := slices.Clone(s.SubLayouts[i].Items)
+		for j := range items {
+			items[j].HideProtocols = slices.Clone(items[j].HideProtocols)
+		}
+		c.SubLayouts[i].Items = items
+	}
 	c.SubClashAutoGroups = slices.Clone(s.SubClashAutoGroups)
 	for i := range c.SubClashAutoGroups {
 		c.SubClashAutoGroups[i].ServerIDs = slices.Clone(s.SubClashAutoGroups[i].ServerIDs)

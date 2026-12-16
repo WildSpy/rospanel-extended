@@ -1,0 +1,121 @@
+package sub
+
+import (
+	"cmp"
+	"slices"
+	"strings"
+
+	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
+)
+
+// ApplyLayout only narrows the already ordered and authorized subscription.
+// A server label changes the display prefix, never the address or credentials.
+func ApplyLayout(servers []Server, groups []model.ClashAutoGroup, layout *model.SubLayout) ([]Server, []model.ClashAutoGroup) {
+	if layout == nil || len(servers) == 0 {
+		return servers, groups
+	}
+	type rule struct {
+		model.SubLayoutItem
+		rank int
+	}
+	nodes, external := map[int64]rule{}, map[int64]rule{}
+	auto := map[string]rule{}
+	for i, item := range layout.Items {
+		entry := rule{item, i + 1}
+		switch item.Kind {
+		case "server":
+			nodes[item.ID] = entry
+		case "external":
+			external[item.ID] = entry
+		case "auto":
+			auto[strings.TrimSpace(item.Group)] = entry
+		}
+	}
+	type part struct {
+		server Server
+		rank   int
+	}
+	parts := make([]part, 0, len(servers))
+	appendPart := func(s Server, r rule) {
+		s.Layout = layout
+		if r.rank == 0 {
+			r.rank = len(layout.Items) + 1
+		}
+		parts = append(parts, part{s, r.rank})
+	}
+	for _, srv := range servers {
+		id := srv.Set.ServerID
+		node := nodes[id]
+		if node.Hidden || layout.HideOffline && srv.Set.LinkOffline {
+			continue
+		}
+		srv.External = nil
+		if node.Label != "" {
+			set := *srv.Set
+			set.NodeLabel = node.Label
+			srv.Set = &set
+		}
+		if len(node.HideProtocols) > 0 {
+			off := Overrides{}
+			for _, k := range node.HideProtocols {
+				off[k] = model.SubProtoOff
+			}
+			srv = off.Apply([]Server{srv})[0]
+		}
+		relays := srv.Relays
+		srv.Relays = nil
+		appendPart(srv, node)
+		for _, e := range relays {
+			x := external[e.ID]
+			if x.Hidden || !srv.allowsExt(e.ID) {
+				continue
+			}
+			if x.Label != "" {
+				e.Name, e.CustomName = x.Label, x.Label
+			}
+			// Relays also require the original server's grant to the underlying lane.
+			i := len(parts) - 1
+			parts[i].server.Relays = append(parts[i].server.Relays, e)
+		}
+	}
+	for _, srv := range servers {
+		// Direct external entries travel on one arbitrary carrier. Its visibility
+		// must not affect them, nor may moving them expose the carrier's own lanes.
+		for _, e := range srv.External {
+			x := external[e.ID]
+			if x.Hidden || !e.Enabled || e.Relayed() || !srv.allowsExt(e.ID) {
+				continue
+			}
+			if x.Label != "" {
+				e.Name, e.CustomName = x.Label, x.Label
+			}
+			appendPart(Server{Set: srv.Set, Access: model.Access{Tokens: map[string]bool{model.ExtToken(e.ID): true}}, External: []model.ExtServer{e}}, x)
+		}
+	}
+	slices.SortStableFunc(parts, func(a, b part) int { return cmp.Compare(a.rank, b.rank) })
+	out := make([]Server, 0, len(parts))
+	for _, p := range parts {
+		out = append(out, p.server)
+	}
+	if len(out) == 0 {
+		// Page and profile builders still need settings, never a fallback grant.
+		out = []Server{{Set: servers[0].Set, Layout: layout}}
+	}
+	configured := make([]model.ClashAutoGroup, 0, len(groups))
+	for _, g := range groups {
+		a := auto[g.Name]
+		if a.Hidden {
+			continue
+		}
+		if a.Label != "" {
+			g.Name = a.Label
+		}
+		configured = append(configured, g)
+	}
+	// An empty configuration triggers the historical implicit AUTO group.
+	// An explicit choice to hide every group must not recreate it.
+	if len(groups) > 0 && len(configured) == 0 {
+		configured = append(configured, model.ClashAutoGroup{})
+	}
+	return out, configured
+}

@@ -43,6 +43,7 @@ import { SubDPICard } from "./SubDPICard";
 import { SubRulesEditor } from "./SubRulesEditor";
 import { SubTemplatesCard } from "./SubTemplatesCard";
 import { ClashAutoGroupsCard, validClashAutoGroups } from "./ClashAutoGroupsCard";
+import { SubLayoutsCard, validSubLayouts } from "./SubLayoutsCard";
 
 // The wizard's platforms, in its order; the OS names read the same in every language.
 const WIZARD_PLATFORMS: [string, string][] = [
@@ -75,6 +76,7 @@ const EMPTY_SUB: SubSettings = {
   sub_order_mode: "manual",
   sub_hide_offline: false,
   sub_clash_auto_groups: [],
+  sub_layouts: [],
   sub_self_rotate: 0,
   sub_page_enabled: true,
   sub_page_url: "",
@@ -153,6 +155,7 @@ export function SubscriptionsPanel() {
           sub_order_mode: d.sub_order_mode ?? "manual",
           sub_hide_offline: d.sub_hide_offline ?? false,
           sub_clash_auto_groups: d.sub_clash_auto_groups ?? [],
+          sub_layouts: d.sub_layouts ?? [],
           sub_self_rotate: d.sub_self_rotate ?? 0,
           sub_page_enabled: d.sub_page_enabled ?? true,
           sub_page_url: d.sub_page_url ?? "",
@@ -596,9 +599,29 @@ export function SubscriptionsPanel() {
         )}
       </Panel>
 
+      <SubLayoutsCard
+        layouts={s.sub_layouts ?? []}
+        groups={s.sub_clash_auto_groups ?? []}
+        onChange={(sub_layouts) => patch({ sub_layouts })}
+      />
       <ClashAutoGroupsCard
         value={s.sub_clash_auto_groups ?? []}
-        onChange={(groups) => patch({ sub_clash_auto_groups: groups })}
+        onChange={(groups) => {
+          const previous = s.sub_clash_auto_groups ?? [];
+          // Auto groups have names rather than persistent IDs. Follow edits in
+          // place, and remove a deleted group's rules before its name is reused.
+          const layouts = (s.sub_layouts ?? []).map((layout) => ({
+            ...layout,
+            items: layout.items.flatMap((item) => {
+              if (item.kind !== "auto") return [item];
+              const i = previous.findIndex((g) => g.name.trim() === item.group);
+              if (i < 0 || groups.length > previous.length) return [item];
+              if (groups.length < previous.length) return groups.includes(previous[i]) ? [item] : [];
+              return [{ ...item, group: groups[i].name.trim() }];
+            }),
+          }));
+          patch({ sub_clash_auto_groups: groups, sub_layouts: layouts });
+        }}
       />
       <SubDPICard value={dpi} onChange={setDpi} />
       <SubTemplatesCard value={tpl} onChange={setTpl} />
@@ -607,7 +630,8 @@ export function SubscriptionsPanel() {
       <SaveBar
         dirty={dirty || hwidDirty || dpiDirty || rulesDirty || tplDirty}
         busy={busy}
-        saveDisabled={!!pathErr || announceErr || !validClashAutoGroups(s.sub_clash_auto_groups ?? [])}
+        saveDisabled={!!pathErr || announceErr || !validClashAutoGroups(s.sub_clash_auto_groups ?? []) ||
+          !validSubLayouts(s.sub_layouts ?? [])}
         onSave={save}
         onCancel={() => {
           reset();

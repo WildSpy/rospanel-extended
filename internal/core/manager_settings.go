@@ -654,10 +654,90 @@ var reservedSubPaths = map[string]bool{
 	"well-known": true,
 }
 
-// SaveSubSettings validates and persists the subscription delivery settings. The
-// subscription path must be URL-safe and must not shadow the secret panel path
-// or any reserved panel/system segment.
-func (m *Manager) SaveSubSettings(st *model.Settings) error {
+func validSubLayouts(layouts []model.SubLayout) bool {
+	if len(layouts) > 100 {
+		return false
+	}
+	type scope struct {
+		plan   int64
+		client string
+	}
+	seen := make(map[scope]bool, len(layouts))
+	apps := model.LayoutApps()
+	for i := range layouts {
+		l := &layouts[i]
+		key := scope{l.PlanID, l.Client}
+		l.Name = strings.TrimSpace(l.Name)
+		if seen[key] || l.PlanID < 0 || l.Name == "" || strings.ContainsAny(l.Name, "\r\n") || len(l.Items) > 512 {
+			return false
+		}
+		switch l.Client {
+		case "", "clash", "singbox", "shadowrocket", "links", "xray":
+		default:
+			if apps[l.Client] == "" {
+				return false
+			}
+		}
+		seen[key] = true
+		if l.Items == nil {
+			l.Items = []model.SubLayoutItem{}
+		}
+		if !validSubLayoutItems(l.Items) {
+			return false
+		}
+	}
+	return true
+}
+
+func validSubLayoutItems(items []model.SubLayoutItem) bool {
+	type identity struct {
+		kind  string
+		id    int64
+		group string
+	}
+	seen := make(map[identity]bool, len(items))
+	for i := range items {
+		item := &items[i]
+		item.Group = strings.TrimSpace(item.Group)
+		item.Label = strings.TrimSpace(item.Label)
+		key := identity{item.Kind, item.ID, item.Group}
+		if seen[key] || strings.ContainsAny(item.Label, "\r\n") || strings.ContainsAny(item.Group, "\r\n") {
+			return false
+		}
+		seen[key] = true
+		switch item.Kind {
+		case "server":
+			if item.ID < 0 || item.Group != "" {
+				return false
+			}
+		case "external":
+			if item.ID <= 0 || item.Group != "" {
+				return false
+			}
+		case "auto":
+			if item.ID != 0 || item.Group == "" {
+				return false
+			}
+		default:
+			return false
+		}
+		if item.HideProtocols == nil {
+			item.HideProtocols = []string{}
+		}
+		for j, proto := range item.HideProtocols {
+			if item.Kind != "server" || !slices.Contains(model.SubProtoKeys, proto) || slices.Contains(item.HideProtocols[:j], proto) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// ValidateSubLayouts normalizes both preview drafts and saved layouts.
+func ValidateSubLayouts(st *model.Settings) error {
+	if !validSubLayouts(st.SubLayouts) {
+		return invalidCode("err.badValue", "недопустимое значение")
+	}
 	names := make(map[string]bool, len(st.SubClashAutoGroups))
 	for i := range st.SubClashAutoGroups {
 		group := &st.SubClashAutoGroups[i]
@@ -667,6 +747,16 @@ func (m *Manager) SaveSubSettings(st *model.Settings) error {
 			return invalidCode("err.badValue", "недопустимое значение")
 		}
 		names[group.Name] = true
+	}
+	return nil
+}
+
+// SaveSubSettings validates and persists the subscription delivery settings. The
+// subscription path must be URL-safe and must not shadow the secret panel path
+// or any reserved panel/system segment.
+func (m *Manager) SaveSubSettings(st *model.Settings) error {
+	if err := ValidateSubLayouts(st); err != nil {
+		return err
 	}
 	st.SubPath = strings.TrimSpace(st.SubPath)
 	if !subPathRe.MatchString(st.SubPath) {

@@ -228,7 +228,7 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps, configured ..
 		configured = []model.ClashAutoGroup{{Name: "auto", All: true}}
 	}
 	tests, choices := singBoxGroups(configured, sources, []string{group, "direct"})
-	choices = append(choices, tags...)
+	choices = selectorChoices(servers[0].Layout, choices, sources)
 	outbounds := []any{map[string]any{"type": "selector", "tag": group, "outbounds": choices, "default": choices[0]}}
 	hasTor := hasTorSource(sources)
 	addresses := []string{"172.19.0.1/30"}
