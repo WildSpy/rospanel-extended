@@ -1,5 +1,37 @@
 # Changelog
 
+## [5.20.0](https://github.com/WildSpy/rospanel-extended/compare/v5.19.0...v5.20.0) (2026-12-16)
+
+### Конструктор подписок
+
+* В разделе «Настройки → Подписки» создайте макеты для разных тарифов и приложений. Панель сначала ищет совпадение по тарифу, затем по приложению и формату выдачи.
+* Меняйте порядок серверов, внешних прокси и групп АВТО перетаскиванием или стрелками. Задавайте подписи, скрывайте отдельные протоколы и отключайте показ недоступных нод.
+* Выберите пользователя и приложение, чтобы проверить названия и порядок подключений до сохранения. Предпросмотр не регистрирует устройство и не выдаёт ключи. Пользовательские шаблоны и плагины могут изменить итоговый профиль.
+* Макеты учитывают права пользователя. Если подходящего макета нет, подписка работает по прежним правилам.
+* Исправлены ссылки на исходный код и инструкции по тестированию производительности.
+
+Перед обновлением сделайте резервную копию. Сначала обновите мастер, затем ноды. При переходе с 5.19.0.x-dev отключите обновления из ветки dev и сохраните настройки.
+
+### Subscription builder
+
+* Create layouts under Settings → Subscriptions. The panel prioritizes the user's plan, then the app and response format.
+* Reorder servers, external proxies and automatic selection groups by dragging or using the arrows. Set labels, hide individual protocols or omit offline nodes.
+* Preview names and ordering for a user and app before saving. The preview does not register a device or return credentials. Custom templates and plugins can change the final profile.
+* Layouts respect existing access grants. When no layout matches, subscriptions keep their previous behavior.
+* Updated the source code and benchmarking links.
+
+Back up the panel and upgrade the master before the nodes. To switch from 5.19.0.x-dev, disable dev updates and save settings.
+
+
+### Features
+
+* **sub:** добавить конструктор подписок по тарифам и приложениям ([f35de26](https://github.com/WildSpy/rospanel-extended/commit/f35de26a86429ce3ae1765370b6416765b9927e9))
+
+
+### Bug Fixes
+
+* **panel:** направить ссылки панели и документации в репозиторий WildSpy ([87ba61a](https://github.com/WildSpy/rospanel-extended/commit/87ba61a9e16cc56436b33d5dc23a5a498f98c67d))
+
 ## [5.19.0](https://github.com/WildSpy/rospanel-extended/compare/v5.18.0...v5.19.0) (2026-12-16)
 
 ### Что изменилось
