@@ -8,13 +8,13 @@
 
 ![Release](https://img.shields.io/github/v/release/WildSpy/rospanel-extended?label=release&sort=semver&color=2ea44f)
 ![Downloads](https://img.shields.io/github/downloads/WildSpy/rospanel-extended/total?label=downloads&color=6f42c1)
-![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-2b2b2b)
 ![React](https://img.shields.io/badge/UI-React%20%2B%20Vite%20%2B%20Tailwind-61DAFB?logo=react&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-single%20binary%20%7C%20Docker-2496ED?logo=docker&logoColor=white)
 
-[English](README.md) · [Русский](README-RU.md) · [简体中文](README-ZH.md) · [العربية](README-AR.md) · **فارسی** · [مستندات](https://appsganin.github.io/rospanel/fa/)
+[Русский](README.md) · [简体中文](README-ZH.md) · [العربية](README-AR.md) · **فارسی** · [مستندات](https://wildspy.github.io/rospanel-extended/fa/)
 
 [RosPanel چیست](#rospanel-چیست) · [سرور را از کجا تهیه کنیم](#️-سرور-را-از-کجا-تهیه-کنیم) · [شروع سریع](#-شروع-سریع) · [امکانات](#-امکانات) · [CLI](#️-cli) · [معماری](#-معماری) · [سلب مسئولیت](#️-سلب-مسئولیت) · [توسعه](#-توسعه) · [حمایت](#-حمایت-از-پروژه)
 
@@ -200,6 +200,18 @@ rospanel node status                  # وضعیت محلی
 > دستگاه باشد، `node install` آن را غیرفعال می‌کند.
 
 ---
+
+## تغییرات نسخهٔ 5.19
+
+پیش از به‌روزرسانی نسخهٔ پشتیبان بگیرید. ابتدا پنل اصلی و سپس عامل گره‌ها را در بخش سرورها به‌روز کنید. کانال پایدار پیش‌فرض است. برای انتقال از نسخه‌های 5.18.0.x-dev به 5.19.0، به‌روزرسانی از شاخهٔ dev را در تنظیمات عمومی خاموش کنید، تغییر را ذخیره و به‌روزرسانی را بررسی کنید. تغییر کانال نسخه را پایین نمی‌آورد. کانال dev نسخه‌های آزمایشی را برای پنل و گره‌های سازگار فراهم می‌کند. زمان‌بندی جداگانه تنظیم می‌شود. در Docker تصویر جدید را دریافت کرده و کانتینر را با همان فضای ذخیره‌سازی داده‌ها دوباره بسازید.
+
+وقتی سهمیهٔ GitHub API تمام شود، پنجرهٔ به‌روزرسانی گره‌ها زمان تلاش بعدی را به وقت پنل نشان می‌دهد. عامل حتی پس از بستن پنجره خودکار دوباره تلاش می‌کند.
+
+در تنظیمات اشتراک برای گروه انتخاب خودکار نام و سرورها را تعیین کنید. برنامه از میان اتصال‌های مجاز کاربر کمترین تأخیر را انتخاب می‌کند. گروه‌های خالی پنهان می‌شوند و انتخاب دستی در دسترس می‌ماند. Clash و sing-box گروه‌ها را در پروفایل دریافت می‌کنند. در Shadowrocket ابتدا اشتراک را اضافه و سپس پیوند پیکربندی صفحهٔ اشتراک را در **Config** وارد کنید. نام اتصال‌ها باید یکتا باشد.
+
+پیش‌فرض گروه‌ها فقط اتصال‌های عادی است. می‌توانید فقط Tor یا هر دو نوع را انتخاب کنید. گروه ترکیبی ممکن است خروجی عادی را انتخاب کند. پروفایل [VLESS → Tor](docs/TOR.md) پیش‌فرض خاموش است، فقط از TCP پشتیبانی می‌کند و هنگام قطع Tor به اتصال مستقیم برنمی‌گردد. در Debian و Ubuntu با systemd نصب Tor، عیب‌یابی و تعویض پل‌های WebTunnel از پنل ممکن است.
+
+با خاموش بودن VLESS Vision نیز XHTTP-TLS روی گره کار می‌کند. اگر درگاه اشغال باشد، پنل اتصال موجود را نگه می‌دارد و پیوند XHTTP متعارض را از اشتراک حذف می‌کند.
 
 ## ✨ امکانات
 
@@ -645,7 +657,7 @@ idempotent است و مبلغ با سفارش مقایسه می‌شود. **پر
 
 > [!WARNING]
 > **ارائه‌دهندگان پرداخت هنوز با حساب‌های واقعی بررسی نشده‌اند.** اگر یکی از آن‌ها را متصل کرده‌اید، لطفاً
-> [یک issue باز کنید](https://github.com/AppsGanin/rospanel/issues) و بگویید کار می‌کند یا نه (کدام
+> [یک issue باز کنید](https://github.com/WildSpy/rospanel-extended/issues) و بگویید کار می‌کند یا نه (کدام
 > ارائه‌دهنده، چه چیزی کار کرد، چه چیزی خراب شد). همین است که اجازه می‌دهد ارائه‌دهندگان بررسی‌شده علامت
 > بخورند و بقیه اصلاح شوند.
 
@@ -918,7 +930,7 @@ rospanel node uninstall [-y]            حذف سرویس نود (داده‌ه�
 تنها منبع حقیقت **SQLite** است؛ پیکربندی Xray همیشه از آن تولید و توسط ناظر اعمال می‌شود. پنل وب درون
 فایل اجرایی جاسازی شده است.
 
-**پشته:** Go 1.26 · Xray-core · SQLite (modernc، بدون CGO) · React + Vite + Tailwind.
+**پشته:** Go 1.27 · Xray-core · SQLite (modernc، بدون CGO) · React + Vite + Tailwind.
 
 ---
 

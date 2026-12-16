@@ -8,13 +8,13 @@
 
 ![Release](https://img.shields.io/github/v/release/WildSpy/rospanel-extended?label=release&sort=semver&color=2ea44f)
 ![Downloads](https://img.shields.io/github/downloads/WildSpy/rospanel-extended/total?label=downloads&color=6f42c1)
-![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-2b2b2b)
 ![React](https://img.shields.io/badge/UI-React%20%2B%20Vite%20%2B%20Tailwind-61DAFB?logo=react&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-single%20binary%20%7C%20Docker-2496ED?logo=docker&logoColor=white)
 
-[English](README.md) · [Русский](README-RU.md) · [简体中文](README-ZH.md) · **العربية** · [فارسی](README-FA.md) · [التوثيق](https://appsganin.github.io/rospanel/ar/)
+[Русский](README.md) · [简体中文](README-ZH.md) · **العربية** · [فارسی](README-FA.md) · [التوثيق](https://wildspy.github.io/rospanel-extended/ar/)
 
 [ما هو RosPanel](#ما-هو-rospanel) · [من أين تحصل على خادم](#️-من-أين-تحصل-على-خادم) · [البدء السريع](#-البدء-السريع) · [الميزات](#-الميزات) · [CLI](#️-cli) · [البنية](#-البنية) · [إخلاء المسؤولية](#️-إخلاء-المسؤولية) · [التطوير](#-التطوير) · [ادعم المشروع](#-ادعم-المشروع)
 
@@ -198,6 +198,18 @@ rospanel node status                  # الحالة المحلية
 > على الجهاز بالفعل، فسيعطّلها `node install`.
 
 ---
+
+## الجديد في 5.19
+
+أنشئ نسخة احتياطية قبل التحديث. حدّث اللوحة الرئيسية أولًا ثم وكلاء العقد من قسم الخوادم. القناة المستقرة هي الافتراضية. للانتقال من إصدارات 5.18.0.x-dev إلى 5.19.0 عطّل تحديثات فرع dev في الإعدادات العامة واحفظ التغيير ثم ابحث عن تحديثات. تغيير القناة لا يخفض الإصدار. توفر قناة dev إصدارات تجريبية للوحة والعقد المتوافقة، وللتحديث المجدول إعداد منفصل. في Docker اسحب الصورة الجديدة وأعد إنشاء الحاوية مع الاحتفاظ بوحدة تخزين البيانات.
+
+عند بلوغ حد طلبات GitHub API تعرض نافذة تحديث العقد موعد المحاولة التالية بتوقيت اللوحة. يعيد الوكيل المحاولة تلقائيًا حتى بعد إغلاق النافذة.
+
+في إعدادات الاشتراك، سمِّ مجموعة الاختيار التلقائي وحدد خوادمها. يختار التطبيق أقل الاتصالات المسموح بها زمنًا للاستجابة. تختفي المجموعات الفارغة ويبقى الاختيار اليدوي متاحًا. يتلقى Clash وsing-box المجموعات ضمن الملف. في Shadowrocket أضف الاشتراك ثم استورد رابط الإعدادات من صفحة الاشتراك في **Config**. استخدم أسماء فريدة للاتصالات.
+
+تضم المجموعات افتراضيًا الاتصالات العادية فقط. يمكن اختيار Tor فقط أو الجمع بين النوعين. قد تختار المجموعة المختلطة مخرجًا عاديًا. ملف [VLESS → Tor](docs/TOR.md) معطّل افتراضيًا ويعمل عبر TCP فقط ولا يعود إلى الاتصال المباشر عند تعطل Tor. تتيح اللوحة تثبيت Tor وتشخيص الاتصال واستبدال جسور WebTunnel على Debian وUbuntu مع systemd.
+
+يعمل XHTTP-TLS على العقد حتى عند تعطيل VLESS Vision. إذا كان المنفذ مشغولًا تحتفظ اللوحة بالاتصال الحالي وتستبعد رابط XHTTP المتعارض من الاشتراك.
 
 ## ✨ الميزات
 
@@ -616,7 +628,7 @@ SHA256. لكل خادم **سجلّه** الخاص: Xray والبرامج الم�
 
 > [!WARNING]
 > **لم يُتحقق بعد من مزوّدي الدفع على حسابات حقيقية.** إن ربطت أحدهم، فيُرجى
-> [فتح issue](https://github.com/AppsGanin/rospanel/issues) وذكر ما إذا كان يعمل (أي مزوّد، وما الذي
+> [فتح issue](https://github.com/WildSpy/rospanel-extended/issues) وذكر ما إذا كان يعمل (أي مزوّد، وما الذي
 > نجح، وما الذي تعطّل). هذا ما يسمح بوسم المزوّدين الذين تم التحقق منهم وإصلاح البقية.
 
 #### 👥 الوصول والأدوار والتدقيق
@@ -885,7 +897,7 @@ rospanel node uninstall [-y]            إزالة خدمة العقدة (تُح
 المصدر الوحيد للحقيقة هو **SQLite**؛ ويُولَّد إعداد Xray منه دائمًا ويطبّقه المشرف (supervisor). لوحة
 الويب مضمّنة في الملف التنفيذي.
 
-**التقنيات:** Go 1.26 · Xray-core · SQLite (modernc، بلا CGO) · React + Vite + Tailwind.
+**التقنيات:** Go 1.27 · Xray-core · SQLite (modernc، بلا CGO) · React + Vite + Tailwind.
 
 ---
 

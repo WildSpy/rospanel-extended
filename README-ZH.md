@@ -8,13 +8,13 @@
 
 ![Release](https://img.shields.io/github/v/release/WildSpy/rospanel-extended?label=版本&sort=semver&color=2ea44f)
 ![Downloads](https://img.shields.io/github/downloads/WildSpy/rospanel-extended/total?label=下载量&color=6f42c1)
-![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)
 ![Xray-core](https://img.shields.io/badge/Xray--core-v26.11.9-2b2b2b)
 ![React](https://img.shields.io/badge/UI-React%20%2B%20Vite%20%2B%20Tailwind-61DAFB?logo=react&logoColor=white)
 ![Platform](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-single%20binary%20%7C%20Docker-2496ED?logo=docker&logoColor=white)
 
-[English](README.md) · [Русский](README-RU.md) · **简体中文** · [العربية](README-AR.md) · [فارسی](README-FA.md) · [文档](https://appsganin.github.io/rospanel/zh/)
+[Русский](README.md) · **简体中文** · [العربية](README-AR.md) · [فارسی](README-FA.md) · [文档](https://wildspy.github.io/rospanel-extended/zh/)
 
 [简介](#简介) · [获取服务器](#️-获取服务器) · [快速开始](#-快速开始) · [功能](#-功能) · [CLI](#️-cli) · [架构](#-架构) · [免责声明](#️-免责声明) · [开发](#-开发) · [支持项目](#-支持项目)
 
@@ -183,6 +183,18 @@ rospanel node status                  # 本地状态
 > `node install` 会将其禁用。
 
 ---
+
+## 5.19 更新说明
+
+升级前请先备份。先更新主面板，再在「服务器」中更新各节点代理。默认使用稳定版。如果正在使用 5.18.0.x-dev，请在常规设置中关闭 dev 分支更新，保存后检查更新。切换渠道不会降级。dev 渠道为面板和兼容节点提供预发布版本，更新计划需单独设置。Docker 部署请拉取新镜像并保留原数据卷重建容器。
+
+达到 GitHub API 限额时，节点更新窗口会按面板时区显示下次尝试时间。关闭窗口后代理仍会自动重试。
+
+在订阅设置中为自动选择组命名并选择服务器。客户端在用户有权使用的连接中选择延迟最低的连接。空组会隐藏，仍可手动选择。Clash 和 sing-box 的配置包含这些组。Shadowrocket 需要先添加订阅，再将订阅页上的配置链接导入 **Config**。请使用唯一的连接名称。
+
+默认仅使用普通连接。也可以选择仅 Tor 或混合模式。混合模式可能使用普通出口。[VLESS → Tor](docs/TOR.md) 默认关闭，仅支持 TCP，Tor 不可用时不会回退到直连。在使用 systemd 的 Debian 和 Ubuntu 上，可在面板中安装 Tor、诊断连接及更换 WebTunnel 网桥。
+
+关闭 VLESS Vision 后，节点上的 XHTTP-TLS 仍可工作。如果端口已被占用，面板会保留原有监听并从订阅中排除冲突的 XHTTP 链接。
 
 ## ✨ 功能
 
@@ -512,7 +524,7 @@ DNS、伪装站点和入站：手动保存还原点，如果某次修改出了�
 
 > [!WARNING]
 > **支付服务商尚未在真实账户上验证**。如果你已经接入其中某一家，请
-> [提交 issue](https://github.com/AppsGanin/rospanel/issues) 告诉我们是否可用（哪家服务商、哪些正常、哪些出了问题）。
+> [提交 issue](https://github.com/WildSpy/rospanel-extended/issues) 告诉我们是否可用（哪家服务商、哪些正常、哪些出了问题）。
 > 这样才能将已验证的服务商标记出来，并修复其余的问题。
 
 #### 👥 访问、角色与审计
@@ -730,7 +742,7 @@ rospanel node uninstall [-y]            删除节点服务（保留数据）
 
 唯一的数据来源是 **SQLite**；Xray 配置始终由它生成，并由监管进程应用。Web 面板内嵌在二进制中。
 
-**技术栈**：Go 1.26 · Xray-core · SQLite（modernc，无需 CGO）· React + Vite + Tailwind。
+**技术栈**：Go 1.27 · Xray-core · SQLite（modernc，无需 CGO）· React + Vite + Tailwind。
 
 ---
 
