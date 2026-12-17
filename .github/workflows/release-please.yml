@@ -112,6 +112,19 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
 
+      # Hosted runners can carry expired Docker Hub credentials. Public pulls
+      # for binfmt, BuildKit and the base images work anonymously in that case.
+      - name: Check Docker Hub access before starting Buildx
+        shell: bash
+        run: |
+          image=moby/buildkit:buildx-stable-1
+          if ! docker pull "$image" > "$RUNNER_TEMP/buildkit-pull.log" 2>&1; then
+            cat "$RUNNER_TEMP/buildkit-pull.log"
+            grep -Eqi 'incorrect username or password|authentication required|unauthorized' "$RUNNER_TEMP/buildkit-pull.log" || exit 1
+            export DOCKER_CONFIG="$(mktemp -d "$RUNNER_TEMP/docker.XXXXXX")"
+            echo "DOCKER_CONFIG=$DOCKER_CONFIG" >> "$GITHUB_ENV"
+            docker pull "$image"
+          fi
       - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
 

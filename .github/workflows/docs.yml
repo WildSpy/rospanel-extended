@@ -26,7 +26,21 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages_enabled: ${{ steps.pages.outputs.enabled }}
     steps:
+      - name: Check whether Pages is enabled
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
+          case "$enabled" in
+            true) ;;
+            false) echo "::warning::Deployment skipped. Enable GitHub Actions in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages" ;;
+            *) exit 1 ;;
+          esac
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
@@ -53,6 +67,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.outputs.pages_enabled == 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
