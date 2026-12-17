@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.21.0](https://github.com/WildSpy/rospanel-extended/compare/v5.20.0...v5.21.0) (2026-12-17)
+
+
+### Features
+
+* **extsub:** import and deliver seven additional external protocols ([e137939](https://github.com/WildSpy/rospanel-extended/commit/e13793915a8d282f3f0d116289a5c2a5a251e037))
+
+
+### Bug Fixes
+
+* **ci:** retry Docker Hub authentication failures anonymously and check Pages availability ([7be2c89](https://github.com/WildSpy/rospanel-extended/commit/7be2c892622315bc4357ccb0c943c26ef429bb11))
+* **sub:** honor relay layout order and distinguish duplicate external remarks ([c4a8619](https://github.com/WildSpy/rospanel-extended/commit/c4a8619f889d6fd4af80feb3e261a29e90fd23ba))
+
 ## [5.20.0](https://github.com/WildSpy/rospanel-extended/compare/v5.19.0...v5.20.0) (2026-12-16)
 
 ### Конструктор подписок
