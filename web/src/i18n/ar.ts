@@ -5005,7 +5005,7 @@ const ar: Dict = {
     tcp: "وقت إنشاء اتصال TCP",
     mixed: "متوسط زمن ICMP وTCP",
     icmpError: "فشل قياس ICMP على الخادم الرئيسي",
-    icmpPermission: "تنقص الخادم الرئيسي صلاحية ICMP ‏(CAP_NET_RAW)",
+    icmpPermission: "رُفض ICMP على الخادم الرئيسي. تحقق من ping_group_range وCAP_NET_RAW",
     noEcho: "لا ردود ICMP",
     address: "يلزم عنوان IP عام",
     dnsError: "فشل استعلام DNS",

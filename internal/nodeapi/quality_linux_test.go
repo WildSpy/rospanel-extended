@@ -2,6 +2,7 @@ package nodeapi
 
 import (
 	"context"
+	"golang.org/x/net/icmp"
 	"net"
 	"net/netip"
 	"testing"
@@ -26,16 +27,23 @@ func TestLinuxQualitySockets(t *testing.T) {
 	}
 }
 func TestLinuxQualityEcho(t *testing.T) {
-	ctx, cancel := context.WithTimeout(t.Context(), LinkTimeout)
-	defer cancel()
-	conn, err := net.ListenPacket("ip4:icmp", "127.0.0.1")
-	if err != nil {
-		t.Skip("requires CAP_NET_RAW")
-	}
-	conn.Close()
-	// Exercise the raw socket only inside this host's loopback interface.
-	r := measureEcho(ctx, netip.MustParseAddr("127.0.0.1"), "test")
-	if r == nil || r.Loss != 0 || r.Latency < 0 {
-		t.Fatal(r)
+	for _, tc := range []struct{ ip, ping, raw string }{{"127.0.0.1", "udp4", "ip4:icmp"}, {"::1", "udp6", "ip6:ipv6-icmp"}} {
+		t.Run(tc.ping, func(t *testing.T) {
+			c, err := icmp.ListenPacket(tc.ping, tc.ip)
+			if err != nil {
+				t.Log("ping socket unavailable", err)
+				c, err = icmp.ListenPacket(tc.raw, tc.ip)
+				if err != nil {
+					t.Skip(err)
+				}
+			}
+			c.Close()
+			ctx, cancel := context.WithTimeout(t.Context(), LinkTimeout)
+			defer cancel()
+			r, issue := echoResult(ctx, netip.MustParseAddr(tc.ip), "test")
+			if r == nil || r.Loss != 0 || r.Latency < 0 || issue != "" {
+				t.Fatal(r, issue)
+			}
+		})
 	}
 }

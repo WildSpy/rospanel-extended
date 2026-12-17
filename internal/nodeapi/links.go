@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"runtime"
 	"time"
 
 	"golang.org/x/net/icmp"
@@ -82,13 +83,22 @@ func MasterEcho(ctx context.Context, address string) (*LinkReport, string) {
 }
 
 func echoResult(ctx context.Context, ip netip.Addr, ticket string) (*LinkReport, string) {
-	network, bind, proto := "ip4:icmp", "0.0.0.0", 1
+	network, ping, bind, proto := "ip4:icmp", "udp4", "0.0.0.0", 1
 	var echo, reply icmp.Type = ipv4.ICMPTypeEcho, ipv4.ICMPTypeEchoReply
 	if ip.Is6() {
-		network, bind, proto = "ip6:ipv6-icmp", "::", 58
+		network, ping, bind, proto = "ip6:ipv6-icmp", "udp6", "::", 58
 		echo, reply = ipv6.ICMPTypeEchoRequest, ipv6.ICMPTypeEchoReply
 	}
-	conn, err := icmp.ListenPacket(network, bind)
+	// Linux checks ping_group_range for datagram ICMP. Try the actual socket
+	// so group membership and network namespace policy are both respected.
+	var conn *icmp.PacketConn
+	var err error
+	if runtime.GOOS == "linux" {
+		conn, err = icmp.ListenPacket(ping, bind)
+	}
+	if runtime.GOOS != "linux" || err != nil {
+		conn, err = icmp.ListenPacket(network, bind)
+	}
 	if errors.Is(err, os.ErrPermission) {
 		return nil, "icmpPermission"
 	}
@@ -99,10 +109,16 @@ func echoResult(ctx context.Context, ip netip.Addr, ticket string) (*LinkReport,
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
 
-	dst := &net.IPAddr{IP: net.IP(ip.AsSlice())}
+	target := net.IP(ip.AsSlice())
+	var dst net.Addr = &net.IPAddr{IP: target}
 	var nonce [16]byte
 	rand.Read(nonce[:])
 	id := int(nonce[0])<<8 | int(nonce[1])
+	// Linux replaces the Echo ID with the bound ping socket port.
+	if local, ok := conn.LocalAddr().(*net.UDPAddr); ok {
+		id = local.Port
+		dst = &net.UDPAddr{IP: target}
+	}
 	var buf [512]byte
 	var times []float64
 	for seq := range 3 {
@@ -131,8 +147,14 @@ func echoResult(ctx context.Context, ip netip.Addr, ticket string) (*LinkReport,
 				}
 				return nil, "icmpError"
 			}
-			src, ok := peer.(*net.IPAddr)
-			if !ok || !src.IP.Equal(dst.IP) {
+			var src net.IP
+			switch addr := peer.(type) {
+			case *net.IPAddr:
+				src = addr.IP
+			case *net.UDPAddr:
+				src = addr.IP
+			}
+			if !src.Equal(target) {
 				continue
 			}
 			m, err := icmp.ParseMessage(proto, buf[:n])

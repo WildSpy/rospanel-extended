@@ -204,10 +204,15 @@ func masterMetrics(links []QualityLink) map[int64]NodeQuality {
 	out := map[int64]NodeQuality{}
 	var loss, latency float64
 	var count, replies int
-	var method string
+	var method, commonIssue string
 	for _, l := range links {
 		if l.From != model.LocalNodeID || l.To == model.LocalNodeID {
 			continue
+		}
+		if len(out) == 0 {
+			commonIssue = l.Issue
+		} else if commonIssue != l.Issue {
+			commonIssue = "noSamples"
 		}
 		q := NodeQuality{Method: l.Method, Issue: l.Issue, TCPFailed: l.TCPFailed}
 		if l.Loss >= 0 {
@@ -229,7 +234,7 @@ func masterMetrics(links []QualityLink) map[int64]NodeQuality {
 	}
 	q := NodeQuality{Method: method}
 	if count == 0 && len(out) > 0 {
-		q.Issue = "noSamples"
+		q.Issue = commonIssue
 	}
 	if count > 0 {
 		loss /= float64(count)

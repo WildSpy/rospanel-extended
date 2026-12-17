@@ -5095,7 +5095,7 @@ const zh: Dict = {
     tcp: "TCP 连接时间",
     mixed: "ICMP 和 TCP 平均延迟",
     icmpError: "主服务器 ICMP 测量失败",
-    icmpPermission: "主服务器缺少 ICMP 权限 (CAP_NET_RAW)",
+    icmpPermission: "主服务器无 ICMP 权限，请检查 ping_group_range 和 CAP_NET_RAW",
     noEcho: "无 ICMP 响应",
     address: "需要公网 IP",
     dnsError: "DNS 解析失败",

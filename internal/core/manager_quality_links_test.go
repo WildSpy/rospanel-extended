@@ -70,6 +70,9 @@ func TestMasterProbeFallback(t *testing.T) {
 	b := run(2, nil, "icmpPermission")
 	c := run(3, &nodeapi.LinkReport{Loss: 100, Latency: -1}, "")
 	d := masterProbe(t.Context(), 4, "127.0.0.1", 8443, nil, "", dial)
+	if masterMetrics([]QualityLink{b})[0].Issue != "icmpPermission" || masterMetrics([]QualityLink{b, d})[0].Issue != "noSamples" {
+		t.Fatal("incorrect master diagnostics")
+	}
 	m := masterMetrics([]QualityLink{a, b, c, d})
 	if calls != 2 || a.Method != "icmp" || b.Method != "tcp" || b.Issue != "icmpPermission" || m[2].Loss != nil || m[2].Latency == nil || *m[3].Loss != 100 || m[3].Latency == nil || d.Issue != "address" || *m[0].Loss != 50 || m[0].Method != "mixed" {
 		t.Fatal(a, b, c, d, m)

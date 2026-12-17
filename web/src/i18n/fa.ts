@@ -5126,7 +5126,7 @@ const fa: Dict = {
     tcp: "زمان برقراری اتصال TCP",
     mixed: "میانگین تأخیر ICMP و TCP",
     icmpError: "خطای سنجش ICMP در سرور اصلی",
-    icmpPermission: "سرور اصلی مجوز ICMP ندارد (CAP_NET_RAW)",
+    icmpPermission: "دسترسی ICMP در سرور اصلی رد شد. ping_group_range و CAP_NET_RAW را بررسی کنید",
     noEcho: "بدون پاسخ ICMP",
     address: "نشانی IP عمومی لازم است",
     dnsError: "خطای جستجوی DNS",

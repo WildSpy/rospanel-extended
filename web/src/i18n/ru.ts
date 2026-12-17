@@ -5126,7 +5126,7 @@ const ru = {
     tcp: "Время установки TCP-соединения",
     mixed: "Средняя задержка по ICMP и TCP",
     icmpError: "Ошибка измерения ICMP на мастере",
-    icmpPermission: "У мастера нет прав на ICMP (CAP_NET_RAW)",
+    icmpPermission: "Мастеру запрещён ICMP. Проверьте ping_group_range и CAP_NET_RAW",
     noEcho: "Нет ответов ICMP",
     address: "Нужен публичный IP-адрес",
     dnsError: "Не удалось разрешить имя через DNS",

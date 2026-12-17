@@ -5126,7 +5126,7 @@ const en: Dict = {
     tcp: "TCP connection time",
     mixed: "Average ICMP and TCP latency",
     icmpError: "ICMP measurement failed on the master",
-    icmpPermission: "Master lacks ICMP permission (CAP_NET_RAW)",
+    icmpPermission: "ICMP denied on master. Check ping_group_range and CAP_NET_RAW",
     noEcho: "No ICMP replies",
     address: "Public IP required",
     dnsError: "DNS lookup failed",
