@@ -43,6 +43,7 @@ func (m *Manager) bookLocalLanes(day string, lanes map[string]xray.Traffic) {
 		return
 	}
 	m.lanesUnsaved = nil
+	m.quality.noteTraffic(deltas)
 }
 
 // LaneTraffic is one lane of one server over a period, named for the screen.

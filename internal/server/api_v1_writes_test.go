@@ -92,6 +92,7 @@ func TestMCPFleetWritesReachTheStore(t *testing.T) {
 				"routing":             map[string]any{},
 				// Placement: the country is normalised to upper case on the way in.
 				"country": "nl", "sort_weight": float64(7), "capacity": float64(120),
+				"channel_mbps":   float64(1000),
 				"hide_when_full": true,
 				// The traffic cap: bytes, its window, and whether reaching it hides the
 				// server. All three normalise together, so all three are checked.
@@ -113,6 +114,7 @@ func TestMCPFleetWritesReachTheStore(t *testing.T) {
 					"opera_country": n.OperaCountry, "traffic_coefficient": n.TrafficCoefficient,
 					"country": strings.ToLower(n.Country), "sort_weight": float64(n.Weight),
 					"capacity": float64(n.Capacity), "hide_when_full": n.HideWhenFull,
+					"channel_mbps":  float64(n.ChannelMbps),
 					"traffic_limit": float64(n.TrafficLimit), "traffic_period": n.TrafficPeriod,
 					"hide_when_over": n.HideWhenOver, "traffic_reset_day": float64(n.TrafficResetDay),
 					"note": n.Note,

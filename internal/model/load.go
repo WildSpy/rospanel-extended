@@ -24,6 +24,8 @@ type LoadSample struct {
 	// Online is how many distinct users the server saw inside the online window.
 	// Counted whether or not the server reported stats: it is the panel's own view.
 	Online int
+	// Each quality metric can be missing independently of host stats.
+	Health, Loss, Latency *float64
 }
 
 // LoadPoint is one point of a chart: the stored rows of one step folded together.
@@ -50,6 +52,10 @@ type LoadPoint struct {
 	Stats     int     `json:"-"`
 	Up        int     `json:"-"`
 	Total     int     `json:"-"`
+
+	Health  *float64 `json:"health"`
+	Loss    *float64 `json:"loss"`
+	Latency *float64 `json:"latency"`
 }
 
 // Outage is one stretch a server was down. EndedAt is 0 while it lasts.

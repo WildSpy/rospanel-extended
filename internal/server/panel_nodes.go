@@ -511,6 +511,15 @@ func (rt *Router) nodeHealth(w http.ResponseWriter, _ *http.Request, id int64) {
 	writeJSON(w, http.StatusOK, rep)
 }
 
+func (rt *Router) nodeQuality(w http.ResponseWriter, _ *http.Request, id int64) {
+	report, err := rt.mgr.QualityReport(id)
+	if err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
+}
+
 // nodeLoad serves a server's load charts: ?range=24h|7d|30d.
 func (rt *Router) nodeLoad(w http.ResponseWriter, r *http.Request, id int64) {
 	rep, err := rt.mgr.ServerLoad(id, r.URL.Query().Get("range"))

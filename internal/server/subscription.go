@@ -143,7 +143,7 @@ func handleSub(rt *Router, w http.ResponseWriter, r *http.Request, rest string) 
 			rt.subUnavailable(w, u.ID, err)
 			return
 		}
-		allServers, groups := layoutServers(set, *u, overrides.Apply(allServers), layoutClient(format, r.UserAgent()), r.UserAgent())
+		allServers, groups := rt.layoutServers(set, *u, overrides.Apply(allServers), layoutClient(format, r.UserAgent()), r.UserAgent())
 		// A client that names its install gets an AmneziaWG key of its own, so two
 		// devices on the account do not take the tunnel from each other.
 		if hwid := model.CleanHWID(r.Header.Get(model.HeaderHWID)); hwid != "" &&
@@ -955,7 +955,7 @@ func (rt *Router) servePage(w http.ResponseWriter, u model.User, set *model.Sett
 	if err != nil {
 		return fmt.Errorf("%w: %w", errSubUnavailable, err)
 	}
-	servers, _ = layoutServers(set, u, servers, "", "")
+	servers, _ = rt.layoutServers(set, u, servers, "", "")
 	// The VK Turn Proxy link carries the user's tunnel key, which a user who has never
 	// downloaded a tunnel config does not have yet.
 	if hasTurnInbound(servers) {

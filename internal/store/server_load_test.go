@@ -1,10 +1,59 @@
 package store
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 )
+
+func TestLoadQualityHistory(t *testing.T) {
+	t.Parallel()
+	s := openTestStore(t)
+	const base = 1_800_000_000
+	if _, err := s.db.Exec(`INSERT INTO server_load (node_id, ts, up, total) VALUES (1, ?, 1, 1)`, base); err != nil {
+		t.Fatal(err)
+	}
+	zero, low, high := 0.0, 30.0, 90.0
+	for i, sample := range []model.LoadSample{
+		{NodeID: 1, Up: true, Health: &low, Loss: &zero},
+		{NodeID: 1, Up: true, Health: &high, Latency: &low},
+		{NodeID: 1, Health: &zero, Loss: &low},
+	} {
+		if err := s.RecordLoadTick(base+300+int64(i)*180, []model.LoadSample{sample}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	points, err := s.LoadSeries(1, base, model.LoadBucket)
+	if err != nil || len(points) != 3 {
+		t.Fatalf("buckets: %v, %v", points, err)
+	}
+	data, err := json.Marshal(points[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"health", "loss", "latency"} {
+		if string(fields[key]) != "null" {
+			t.Errorf("legacy %s should be null in %s", key, data)
+		}
+	}
+	if points[1].Loss == nil || *points[1].Loss != 0 || points[2].Latency != nil {
+		t.Fatal("measured zero or missing latency lost")
+	}
+	points, err = s.LoadSeries(1, base, 3600)
+	if err != nil || len(points) != 1 {
+		t.Fatalf("hourly: %v, %v", points, err)
+	}
+	p := points[0]
+	if p.Health == nil || *p.Health != 40 || p.Loss == nil || *p.Loss != 15 ||
+		p.Latency == nil || *p.Latency != 30 || p.Up != 3 || p.Total != 4 {
+		t.Fatalf("unexpected hourly quality or uptime: %+v", p)
+	}
+}
 
 // Samples fold into five-minute rows (averages stay exact through a coarser step),
 // and the outage log opens on the first down sample and closes on the next up one.

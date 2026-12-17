@@ -666,6 +666,9 @@ func validSubLayouts(layouts []model.SubLayout) bool {
 	apps := model.LayoutApps()
 	for i := range layouts {
 		l := &layouts[i]
+		if l.MinHealth < 0 || l.MinHealth > 100 {
+			return false
+		}
 		key := scope{l.PlanID, l.Client}
 		l.Name = strings.TrimSpace(l.Name)
 		if seen[key] || l.PlanID < 0 || l.Name == "" || strings.ContainsAny(l.Name, "\r\n") || len(l.Items) > 512 {

@@ -13,6 +13,7 @@ import (
 // effective (override-resolved) protocol toggles and today's traffic. The local
 // server appears as node 0 (IsLocal) so the UI lists every server uniformly.
 type NodeView struct {
+	Quality *NodeQuality `json:"quality,omitempty"`
 	TorState     string `json:"tor_state,omitempty"`
 	TorBootstrap *int   `json:"tor_bootstrap,omitempty"`
 	ID           int64  `json:"id"`
@@ -291,6 +292,9 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 	reach := m.reachSummaries(set.Reach.Threshold)
 	for i := range views {
 		views[i].Reach = reach[views[i].ID]
+		if views[i].Enabled && views[i].Joined {
+			views[i].Quality = m.NodeQuality(views[i].ID)
+		}
 	}
 	return views, nil
 }

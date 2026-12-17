@@ -19,6 +19,8 @@ type Placement struct {
 	// Weight is the operator's manual priority: higher sorts first among servers
 	// that are otherwise equal. 0 is the default.
 	Weight int `json:"sort_weight"`
+	// ChannelMbps is the rated speed per direction, zero if unspecified.
+	ChannelMbps int `json:"channel_mbps,omitempty"`
 	// Capacity is how many users the server is meant to carry at once; 0 = no
 	// stated capacity. Load is measured against it, and with HideWhenFull a server
 	// at or over it drops out of the subscription until it has room again.
@@ -118,7 +120,7 @@ func (p Placement) Validate() error {
 	if cc := strings.TrimSpace(p.Country); cc != "" && NormalizeCountry(cc) == "" {
 		return fieldErr("err.placementCountry", "страна: две латинские буквы (NL, DE) или пусто", nil)
 	}
-	if p.Capacity < 0 || p.Capacity > 1_000_000 {
+	if p.Capacity < 0 || p.Capacity > 1_000_000 || p.ChannelMbps < 0 || p.ChannelMbps > 1_000_000 {
 		return fieldErr("err.placementCapacity", "вместимость: от 0 (не задана) до 1 000 000", nil)
 	}
 	if p.Weight < -1000 || p.Weight > 1000 {

@@ -277,6 +277,8 @@ func (m *Manager) pollAWG(enforce bool) error {
 	}
 	if err := m.store.ApplyLaneTraffic([]store.LaneDelta{lane}); err != nil {
 		logErr("awg: lane traffic failed", "err", err)
+	} else {
+		m.quality.noteTraffic([]store.LaneDelta{lane})
 	}
 	if !enforce {
 		return nil

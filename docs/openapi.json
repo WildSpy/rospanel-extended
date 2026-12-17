@@ -1792,6 +1792,54 @@
         ],
         "type": "object"
       },
+      "NodeQuality": {
+        "properties": {
+          "at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "channel": {
+            "type": "number"
+          },
+          "deductions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object"
+          },
+          "health": {
+            "type": "integer"
+          },
+          "latency": {
+            "type": "number"
+          },
+          "loss": {
+            "type": "number"
+          },
+          "protocols": {
+            "items": {
+              "$ref": "#/components/schemas/ProtocolQuality"
+            },
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "at",
+          "health",
+          "reasons",
+          "protocols"
+        ],
+        "type": "object"
+      },
       "NodeTraffic": {
         "properties": {
           "down": {
@@ -1844,6 +1892,9 @@
           },
           "cert_self_signed": {
             "type": "boolean"
+          },
+          "channel_mbps": {
+            "type": "integer"
           },
           "components": {
             "items": {
@@ -1959,6 +2010,9 @@
           },
           "proxy": {
             "$ref": "#/components/schemas/SystemProxy"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/NodeQuality"
           },
           "reach": {
             "$ref": "#/components/schemas/ReachSummary"
@@ -2132,6 +2186,9 @@
       "Placement": {
         "properties": {
           "capacity": {
+            "type": "integer"
+          },
+          "channel_mbps": {
             "type": "integer"
           },
           "country": {
@@ -2442,6 +2499,29 @@
           "used_at",
           "amount_rub",
           "discount_rub"
+        ],
+        "type": "object"
+      },
+      "ProtocolQuality": {
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "traffic_at": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "detail"
         ],
         "type": "object"
       },
@@ -4515,6 +4595,9 @@
           "capacity": {
             "type": "integer"
           },
+          "channel_mbps": {
+            "type": "integer"
+          },
           "country": {
             "type": "string"
           },
@@ -4632,6 +4715,9 @@
       "apiPlacementReq": {
         "properties": {
           "capacity": {
+            "type": "integer"
+          },
+          "channel_mbps": {
             "type": "integer"
           },
           "country": {
@@ -10098,6 +10184,9 @@
                   "capacity": {
                     "type": "integer"
                   },
+                  "channel_mbps": {
+                    "type": "integer"
+                  },
                   "country": {
                     "type": "string"
                   },
@@ -10374,6 +10463,9 @@
               "schema": {
                 "properties": {
                   "capacity": {
+                    "type": "integer"
+                  },
+                  "channel_mbps": {
                     "type": "integer"
                   },
                   "country": {

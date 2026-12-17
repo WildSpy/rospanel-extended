@@ -16,6 +16,7 @@ export function placementOf(n: {
   country?: string
   sort_weight?: number
   capacity?: number
+  channel_mbps?: number
   hide_when_full?: boolean
   traffic_limit?: number
   traffic_period?: string
@@ -26,6 +27,7 @@ export function placementOf(n: {
     country: n.country ?? '',
     sort_weight: n.sort_weight ?? 0,
     capacity: n.capacity ?? 0,
+    channel_mbps: n.channel_mbps ?? 0,
     hide_when_full: n.hide_when_full ?? false,
     traffic_limit: n.traffic_limit ?? 0,
     traffic_period: n.traffic_period || 'month',
@@ -94,6 +96,10 @@ export function PlacementFields({
               onChange={(v) => patch({ sort_weight: num(v) })}
             />
           }
+        />
+        <SettingRow label={t('nodes.placement.channelMbps')}
+          field={<TextInput type="number" value={String(value.channel_mbps ?? 0)}
+            onChange={(v) => patch({ channel_mbps: Math.min(1000000, Math.max(0, num(v))) })} placeholder="0"/>}
         />
         <SettingRow
           label={t('nodes.placement.capacity')}

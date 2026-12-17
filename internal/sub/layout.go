@@ -11,6 +11,13 @@ import (
 // ApplyLayout only narrows the already ordered and authorized subscription.
 // A server label changes the display prefix, never the address or credentials.
 func ApplyLayout(servers []Server, groups []model.ClashAutoGroup, layout *model.SubLayout) ([]Server, []model.ClashAutoGroup) {
+	return ApplyLayoutWithQuality(servers, groups, layout, nil)
+}
+
+// LayoutQuality returns ok=false for missing or stale measurements.
+type LayoutQuality func(id int64) (health int, failed []string, ok bool)
+
+func ApplyLayoutWithQuality(servers []Server, groups []model.ClashAutoGroup, layout *model.SubLayout, quality LayoutQuality) ([]Server, []model.ClashAutoGroup) {
 	if layout == nil || len(servers) == 0 {
 		return servers, groups
 	}
@@ -49,14 +56,28 @@ func ApplyLayout(servers []Server, groups []model.ClashAutoGroup, layout *model.
 		if node.Hidden || layout.HideOffline && srv.Set.LinkOffline {
 			continue
 		}
+		var failed []string
+		if quality != nil && (layout.MinHealth > 0 || layout.HideFailedProtocols) {
+			if health, errors, ok := quality(id); ok {
+				if layout.MinHealth > 0 && health < min(layout.MinHealth, 100) {
+					continue
+				}
+				if layout.HideFailedProtocols {
+					failed = errors
+				}
+			}
+		}
 		srv.External = nil
 		if node.Label != "" {
 			set := *srv.Set
 			set.NodeLabel = node.Label
 			srv.Set = &set
 		}
-		if len(node.HideProtocols) > 0 {
+		if len(node.HideProtocols)+len(failed) > 0 {
 			off := Overrides{}
+			for _, k := range failed {
+				off[k] = model.SubProtoOff
+			}
 			for _, k := range node.HideProtocols {
 				off[k] = model.SubProtoOff
 			}

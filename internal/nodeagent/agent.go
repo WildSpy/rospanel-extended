@@ -116,10 +116,12 @@ func jitter(d time.Duration) time.Duration {
 // Agent is the running node: it owns the local Xray supervisor and the decoy
 // server, holds the long-poll to the panel, and reports traffic back.
 type Agent struct {
-	tor          torinstaller.Installer
-	torAck       string // owned by the sync loop
-	reverseGuard hostfw.ReverseGuard
-	dataDir      string
+	listenerCache nodeapi.ListenerCache
+	links         linkWorker
+	tor           torinstaller.Installer
+	torAck        string // owned by the sync loop
+	reverseGuard  hostfw.ReverseGuard
+	dataDir       string
 	// A self-update the operator asked for: tried again until updateUntil while the
 	// release is still without its binaries (they are uploaded a minute or two after it
 	// is published), at most once per updateRetry. updateErr is why the last attempt
@@ -521,7 +523,25 @@ func (a *Agent) hostStats() *nodeapi.HostStats {
 	}
 	st := a.sys.Read()
 	firewall := ipblock.CanEnforce()
+	var listeners *nodeapi.ListenerReport
+	if meta, ok := a.currentMeta(); ok {
+		rep := a.listenerCache.Read(meta.ConnGuardPorts, meta.HysteriaPort)
+		if a.mieru != nil && meta.Mieru != nil {
+			up := a.mieru.Listening().Port > 0
+			rep.Mieru = &up
+		}
+		if a.mtproto != nil && meta.MTProto != nil {
+			up := a.mtproto.Listening().Port > 0 || a.mtproto.WebHost() != ""
+			rep.Telegram = &up
+		}
+		if a.snell != nil && meta.Snell != nil && a.snell.Users() > 0 {
+			up := a.snell.Listening() > 0
+			rep.Snell = &up
+		}
+		listeners = &rep
+	}
 	return &nodeapi.HostStats{
+		Listeners:  listeners,
 		CPUPercent: st.CPUPercent,
 		CPUAvg:     st.CPUAvg,
 		NetUp:      st.NetUp,
@@ -954,6 +974,7 @@ func (a *Agent) syncLoop(ctx context.Context) {
 			a.clearSyncFails()
 		}
 
+		a.links.schedule(ctx, resp, time.Now())
 		if resp.Revoked {
 			if !a.revoked.Load() {
 				slog.Warn("node: revoked by panel — stopping Xray, will keep checking in")
@@ -1275,6 +1296,8 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 	torState := a.tor.Status()
 	details := nodeapi.ReadTorDetails(&a.tor, torState)
 	req := nodeapi.SyncRequest{
+		SupportsLinks:      true,
+		LinkReport:         a.links.result(),
 		TorDetails:         &details,
 		TorState:           torState,
 		TorAck:             a.torAck,

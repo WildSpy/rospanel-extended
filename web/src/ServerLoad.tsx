@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getNodeLoad, type LoadPoint, type LoadRange, type LoadReport } from "./api";
+import { getNodeLoad, type LoadPoint, type LoadRange, type LoadReport, type NodeView } from "./api";
+import { QualityDetails, QualityNetwork, QualityTrends } from "./NodeQuality";
 import { AMBER, cssVar, LoadArea, TEAL } from "./charts";
 import { fmtBytes, fmtDuration, fmtStamp } from "./format";
 import i18n, { locale } from "./i18n";
@@ -51,7 +52,11 @@ const users = (v: number) => String(Math.round(v));
 function barTitle(p: LoadPoint): string {
   const at = fmtStamp(p.t);
   if (p.up == null) return `${at} · ${i18n.t("serverLoad.noData")}`;
-  return `${at} · ${i18n.t("serverLoad.upShare", { pct: Math.round(p.up * 100) })}`;
+  const fields = [at, i18n.t("serverLoad.upShare", { pct: Math.round(p.up * 100) })];
+  if (p.health != null) fields.push(`${i18n.t("nodeQuality.health")} ${Math.round(p.health)}/100`);
+  if (p.loss != null) fields.push(`${i18n.t("nodeQuality.loss")} ${p.loss.toFixed(1)}%`);
+  if (p.latency != null) fields.push(`${i18n.t("nodeQuality.latency")} ${Math.round(p.latency)} ${i18n.t("nodeQuality.ms")}`);
+  return fields.join(" · ");
 }
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
@@ -64,10 +69,12 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: str
 }
 
 export function ServerLoadDialog({
+  server,
   nodeId,
   title,
   onClose,
 }: {
+  server: NodeView;
   nodeId: number;
   title: string;
   onClose: () => void;
@@ -116,6 +123,7 @@ export function ServerLoadDialog({
         />
       }
     >
+      <QualityDetails quality={server.quality} />
       {err && <p className="text-sm text-danger">{err}</p>}
       {!rep && !err && (
         <div className="flex flex-col gap-3">
@@ -142,6 +150,7 @@ export function ServerLoadDialog({
             <p className="text-sm text-ink-muted">{t("serverLoad.noHistory")}</p>
           ) : (
             <>
+              <QualityTrends points={rep.points} tick={tick} />
               <section className="flex flex-col gap-2">
                 <h3 className="text-sm font-medium text-ink">{t("serverLoad.loadTitle")}</h3>
                 <LoadArea
@@ -223,6 +232,7 @@ export function ServerLoadDialog({
           )}
         </div>
       )}
+      <QualityNetwork key={nodeId} nodeId={nodeId} />
     </Modal>
   );
 }

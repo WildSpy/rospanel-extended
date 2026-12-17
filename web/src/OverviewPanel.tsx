@@ -563,6 +563,7 @@ export function OverviewPanel() {
                   ))}
               {loadOf && (
                 <ServerLoadDialog
+                  server={nodes.find((n) => n.id === loadOf.id) ?? loadOf}
                   nodeId={loadOf.id}
                   title={t("serverLoad.titleOf", { name: serverName(loadOf) })}
                   onClose={() => setLoadOf(null)}

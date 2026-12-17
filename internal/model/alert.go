@@ -16,12 +16,17 @@ const (
 	AlertMetricNetUp    = "net_up_mbps"
 	AlertMetricNetDown  = "net_down_mbps"
 	AlertMetricOnlineUs = "online_users"
+	AlertMetricHealth   = "health"
+	AlertMetricLoss     = "loss_percent"
+	AlertMetricLatency  = "latency_ms"
+	AlertMetricFailures = "protocol_errors"
+	AlertMetricChannel  = "channel_percent"
 )
 
 // AlertMetricDef is one metric the rule form offers.
 type AlertMetricDef struct {
 	Key  string `json:"key"`
-	Unit string `json:"unit"` // "%", "Mbit/s", "users"
+	Unit string `json:"unit"` // "%", "Mbit/s", "users", "score", "ms", "count"
 }
 
 // AlertMetricCatalog lists the metrics in display order.
@@ -32,6 +37,11 @@ var AlertMetricCatalog = []AlertMetricDef{
 	{AlertMetricNetUp, "Mbit/s"},
 	{AlertMetricNetDown, "Mbit/s"},
 	{AlertMetricOnlineUs, "users"},
+	{AlertMetricHealth, "score"},
+	{AlertMetricLoss, "%"},
+	{AlertMetricLatency, "ms"},
+	{AlertMetricFailures, "count"},
+	{AlertMetricChannel, "%"},
 }
 
 // AlertMetricUnit is the unit of a metric, "" for an unknown key.

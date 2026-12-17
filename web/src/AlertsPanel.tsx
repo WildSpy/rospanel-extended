@@ -54,12 +54,17 @@ const SUGGESTED: { name: "alerts.suggestCpu" | "alerts.suggestMem" | "alerts.sug
 
 const metricLabel = (key: string) => td(`alerts.metric_${key}`);
 
+function unitLabel(unit: string): string {
+  if (unit === "Mbit/s") return i18n.t("alerts.unitMbps");
+  return unit === "%" || unit === "ms" ? unit : "";
+}
+
 // fmtVal is a reading with its unit: "90%", "12 Mbit/s", "40".
 function fmtVal(v: number, unit: string): string {
   const n = Number(v.toFixed(1));
   if (unit === "%") return `${n}%`;
-  if (unit === "users") return String(n);
-  return `${n} ${i18n.t("alerts.unitMbps")}`;
+  const label = unitLabel(unit);
+  return label ? `${n} ${label}` : String(n);
 }
 
 // fmtFor is a span held, in whole hours or minutes where it comes out even.
@@ -249,7 +254,7 @@ function RuleEditor({
                 ariaLabel={t("alerts.threshold")}
               />
               <span className="text-xs text-ink-muted" dir="auto">
-                {unit === "%" ? "%" : unit === "users" ? "" : t("alerts.unitMbps")}
+                {unitLabel(unit)}
               </span>
             </div>
           }

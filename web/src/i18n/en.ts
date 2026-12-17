@@ -1,8 +1,11 @@
-import type { Dict } from "./ru";
 import type { PluralComplete } from "./plural";
+import type { Dict } from "./ru";
 
 const en: Dict = {
   layouts: {
+    minHealth: "Minimum server health (0–100, 0 disables filtering)",
+    hideFailedProtocols: "Hide protocols that failed checks",
+    qualityHint: "Missing or outdated checks do not hide servers or protocols.",
     title: "Subscription layouts",
     hint: "An exact plan takes priority, then an exact app. Drag rows or use the arrows. New items appear at the end.",
     name: "Layout",
@@ -4854,6 +4857,7 @@ const en: Dict = {
       over: "over the limit",
     },
     placement: {
+      channelMbps: "Channel, Mbps (0 = unspecified)",
       title: "Place in subscriptions",
       hint: "Weight and capacity decide the server order in subscriptions.",
       online: "online {{count}}",
@@ -5080,6 +5084,11 @@ const en: Dict = {
     metric_net_up_mbps: "Upload speed",
     metric_net_down_mbps: "Download speed",
     metric_online_users: "Users online",
+    metric_health: "Health score (0–100)",
+    metric_loss_percent: "Packet loss",
+    metric_latency_ms: "Latency",
+    metric_protocol_errors: "Failed protocols",
+    metric_channel_percent: "Channel utilization",
     editNew: "New rule",
     editTitle: "Rule",
     name: "Name",
@@ -5099,6 +5108,37 @@ const en: Dict = {
     suggestCpu: "High CPU load",
     suggestMem: "Low free memory",
     suggestDisk: "Disk almost full",
+  },
+  nodeQuality: {
+    traffic: "Two-way traffic",
+    reverse: "Reverse",
+    applying: "Applying",
+    busy: "High channel usage",
+    title: "Connection quality",
+    channel: "Channel",
+    loss: "Packet loss",
+    latency: "Latency",
+    health: "Health",
+    ms: "ms",
+    hint: "ICMP measures round trips between the master and each node. The master shows aggregate results. A dash means no measurement. Blocked ICMP can affect results.",
+    reasons: "Health factors",
+    cpu: "High CPU usage",
+    mem: "Low memory",
+    offline: "Offline",
+    xray: "Xray failure",
+    protocol: "Protocol failure",
+    sync: "Sync issue",
+    protocols: "Protocol status",
+    component: "Component",
+    listener: "Listener",
+    service: "Service",
+    ok: "OK",
+    error: "Error",
+    unknown: "Unknown",
+    matrix: "Directed links",
+    direction: "Rows send, columns receive. Each cell shows latency, packet loss and jitter, in that order.",
+    jitter: "Jitter",
+    paths: "Multi-hop paths",
   },
 };
 

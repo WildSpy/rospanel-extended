@@ -65,6 +65,7 @@ func (m *Manager) sampleLoad(nodes []model.Node, now time.Time) {
 		}
 		samples = append(samples, s)
 	}
+	m.sampleQuality(nodes, now, samples)
 	if err := m.store.RecordLoadTick(unix, samples); err != nil {
 		logErr("load: sample failed", "err", err)
 	}
@@ -130,6 +131,10 @@ type LoadChartPoint struct {
 	Mem    *float64 `json:"mem"`
 	MemMax *float64 `json:"mem_max"`
 	Up     *float64 `json:"up"`
+
+	Health  *float64 `json:"health"`
+	Loss    *float64 `json:"loss"`
+	Latency *float64 `json:"latency"`
 	// Disk is percent in use; RX and TX bytes per second; Online users. Null on
 	// steps that did not measure them.
 	Disk      *float64 `json:"disk"`
@@ -198,6 +203,7 @@ func (m *Manager) ServerLoad(id int64, rangeKey string) (*LoadReport, error) {
 	for t := from; t <= last; t += step {
 		pt := LoadChartPoint{T: t}
 		if p, ok := byTS[t]; ok {
+			pt.Health, pt.Loss, pt.Latency = p.Health, p.Loss, p.Latency
 			if p.Total > 0 {
 				pt.Up = ptr(ratio(p.Up, p.Total))
 			}

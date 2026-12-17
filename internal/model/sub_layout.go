@@ -2,11 +2,13 @@ package model
 
 // SubLayout orders a subset of subscription entries. Unlisted entries follow.
 type SubLayout struct {
-	Name        string          `json:"name"`
-	PlanID      int64           `json:"plan_id"`
-	Client      string          `json:"client"`
-	HideOffline bool            `json:"hide_offline"`
-	Items       []SubLayoutItem `json:"items"`
+	Name                string          `json:"name"`
+	PlanID              int64           `json:"plan_id"`
+	Client              string          `json:"client"`
+	HideOffline         bool            `json:"hide_offline"`
+	MinHealth           int             `json:"min_health,omitempty"`
+	HideFailedProtocols bool            `json:"hide_failed_protocols,omitempty"`
+	Items               []SubLayoutItem `json:"items"`
 }
 
 type SubLayoutItem struct {

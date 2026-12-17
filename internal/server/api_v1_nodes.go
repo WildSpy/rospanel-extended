@@ -39,6 +39,7 @@ type (
 		Country      *string `json:"country,omitempty"`
 		SortWeight   *int    `json:"sort_weight,omitempty"`
 		Capacity     *int    `json:"capacity,omitempty"`
+		ChannelMbps  *int    `json:"channel_mbps,omitempty"`
 		HideWhenFull *bool   `json:"hide_when_full,omitempty"`
 		// Traffic cap: bytes per period, the period, and whether reaching it drops the
 		// server out of subscriptions. 0 clears the cap (and with it the other two).
@@ -52,6 +53,7 @@ type (
 	// apiPlacementReq is a partial edit of one server's placement: where it sits in
 	// subscriptions and its traffic cap. A nil field keeps the current value.
 	apiPlacementReq struct {
+		ChannelMbps     *int    `json:"channel_mbps,omitempty"`      // Mbps per direction, 0 if unspecified
 		Country         *string `json:"country,omitempty"`           // ISO-2, "" = detect from the host
 		SortWeight      *int    `json:"sort_weight,omitempty"`       // higher sorts first, -1000..1000
 		Capacity        *int    `json:"capacity,omitempty"`          // users the server is meant to carry, 0 = none stated
@@ -97,6 +99,9 @@ func (rt *Router) apiSetServerProxy(w http.ResponseWriter, r *http.Request, id i
 
 // applyTo overlays the fields the request carries onto a placement.
 func (r apiPlacementReq) applyTo(p *model.Placement) {
+	if r.ChannelMbps != nil {
+		p.ChannelMbps = *r.ChannelMbps
+	}
 	if r.Country != nil {
 		p.Country = *r.Country
 	}
@@ -186,7 +191,6 @@ func (rt *Router) apiSetServerPlacement(w http.ResponseWriter, r *http.Request, 
 	}
 	writeAPIErr(w, http.StatusNotFound, "not_found", "no such server")
 }
-
 
 func (rt *Router) apiListNodes(w http.ResponseWriter, _ *http.Request) {
 	views, err := rt.mgr.NodeViews()
@@ -319,6 +323,7 @@ func (rt *Router) apiPatchNode(w http.ResponseWriter, r *http.Request, id int64)
 	}
 	apiPlacementReq{
 		Country: req.Country, SortWeight: req.SortWeight, Capacity: req.Capacity,
+		ChannelMbps:  req.ChannelMbps,
 		HideWhenFull: req.HideWhenFull, TrafficLimit: req.TrafficLimit, TrafficPeriod: req.TrafficPeriod,
 		TrafficResetDay: req.TrafficResetDay, HideWhenOver: req.HideWhenOver,
 	}.applyTo(&edit.Placement)
@@ -427,6 +432,7 @@ func nodeFieldPerms(req apiPatchNodeReq) []fieldPerm {
 		{req.Country != nil, "country", sm},
 		{req.SortWeight != nil, "sort_weight", sm},
 		{req.Capacity != nil, "capacity", sm},
+		{req.ChannelMbps != nil, "channel_mbps", sm},
 		{req.HideWhenFull != nil, "hide_when_full", sm},
 		{req.TrafficLimit != nil, "traffic_limit", sm},
 		{req.TrafficPeriod != nil, "traffic_period", sm},

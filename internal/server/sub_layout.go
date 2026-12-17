@@ -27,12 +27,26 @@ func layoutClient(format, ua string) string {
 	return "links"
 }
 
-func layoutServers(set *model.Settings, u model.User, servers []sub.Server, client, ua string) ([]sub.Server, []model.ClashAutoGroup) {
+func (rt *Router) layoutServers(set *model.Settings, u model.User, servers []sub.Server, client, ua string) ([]sub.Server, []model.ClashAutoGroup) {
 	if len(set.SubLayouts) == 0 {
 		return servers, set.SubClashAutoGroups
 	}
 	layout := set.SubLayoutForApp(u.PlanID, client, model.ParseSubClient(ua, "").App)
-	return sub.ApplyLayout(servers, set.SubClashAutoGroups, layout)
+	return sub.ApplyLayoutWithQuality(servers, set.SubClashAutoGroups, layout, rt.layoutQuality)
+}
+
+func (rt *Router) layoutQuality(id int64) (int, []string, bool) {
+	q := rt.mgr.StableQuality(id)
+	if q == nil {
+		return 0, nil, false
+	}
+	var failed []string
+	for _, proto := range q.Protocols {
+		if proto.Status == "error" {
+			failed = append(failed, proto.Name)
+		}
+	}
+	return q.Health, failed, true
 }
 
 // Preview never executes the public subscription handler: it must neither claim a
@@ -97,7 +111,7 @@ func (rt *Router) previewSubLayout(w http.ResponseWriter, r *http.Request) {
 		writeManagerErr(w, err)
 		return
 	}
-	servers, groups := layoutServers(set, *u, overrides.Apply(servers), client, ua)
+	servers, groups := rt.layoutServers(set, *u, overrides.Apply(servers), client, ua)
 	names := sub.LayoutPreview(*u, servers, groups, client, ua, overrides, set)
 	writeJSON(w, http.StatusOK, map[string]any{"items": names})
 }

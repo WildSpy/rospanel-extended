@@ -1235,6 +1235,8 @@ export interface SubLayoutItem {
 }
 
 export interface SubLayout {
+  min_health?: number
+  hide_failed_protocols?: boolean
   name: string
   plan_id: number
   client: SubLayoutClient
@@ -2392,6 +2394,9 @@ export const getNodeHealth = (id: number) => api<HealthReport>(`api/nodes/${id}/
 // the window; null where nothing was sampled or nothing reported.
 export type LoadRange = '24h' | '7d' | '30d'
 export type LoadPoint = {
+  health: number | null
+  loss: number | null
+  latency: number | null
   t: number
   cpu: number | null
   cpu_max: number | null
@@ -3080,8 +3085,30 @@ export const testWebhook = (id: number) =>
 
 // --- Nodes (multi-node) -----------------------------------------------------
 
+export type NodeQuality = {
+  deductions?: Record<string,number>
+  capacity?: number
+  channel?: number
+  loss?: number
+  latency?: number
+  health: number
+  reasons: string[]
+  protocols: { name: string; status: string; detail: string; traffic_at?: number }[]
+  at: number
+}
+
+export type QualityReport = {
+  links: { from: number; to: number; loss: number; latency: number; jitter: number; at: number }[]
+  paths: { id: number; name: string; nodes: number[]; reverse?: boolean; applying?: boolean }[]
+  health: Record<string,number>
+  names: Record<string, string>
+}
+
+export const getNodeQuality = (id: number) => api<QualityReport>(`api/nodes/${id}/quality`)
+
 // NodeView is one row of the Nodes page. The local server is node 0 (is_local).
 export interface NodeView {
+  quality?: NodeQuality
   id: number
   name: string
   host: string
@@ -3142,6 +3169,7 @@ export interface NodeView {
   country: string
   sort_weight: number
   capacity: number
+  channel_mbps?: number
   hide_when_full: boolean
   // Traffic cap and what has been used against it in the current period.
   traffic_limit: number
@@ -3368,6 +3396,7 @@ export interface Placement {
   country: string
   sort_weight: number
   capacity: number
+  channel_mbps?: number
   hide_when_full: boolean
   // Bytes the server may carry per traffic_period ('month' | 'day'); 0 = no cap.
   // A monthly cap starts over on traffic_reset_day (1–31, 0 = the 1st; a shorter

@@ -8,6 +8,65 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 )
 
+func TestAlertQualityReadings(t *testing.T) {
+	t.Parallel()
+	loss, latency, channel := 0.0, 25.5, 75.0
+	s := alertSample{vals: map[string]float64{}}
+	s.addQuality(&NodeQuality{
+		Health: 0, Loss: &loss, Latency: &latency, Channel: &channel, Capacity: 200,
+		Protocols: []ProtocolQuality{{Status: "ok"}, {Status: "error"}, {Status: "unknown"}, {Status: "error"}},
+	})
+	for metric, want := range map[string]float64{
+		model.AlertMetricHealth: 0, model.AlertMetricLoss: 0, model.AlertMetricLatency: 25.5,
+		model.AlertMetricFailures: 2, model.AlertMetricChannel: 37.5,
+	} {
+		if got, ok := s.vals[metric]; !ok || got != want || model.AlertMetricUnit(metric) == "" {
+			t.Errorf("%s: got %v (present %t), want %v with a catalog unit", metric, got, ok, want)
+		}
+	}
+	for _, q := range []*NodeQuality{nil, {Channel: &channel}, {Capacity: 200, Protocols: []ProtocolQuality{{Status: "unknown"}}}} {
+		s := alertSample{vals: map[string]float64{}}
+		s.addQuality(q)
+		delete(s.vals, model.AlertMetricHealth)
+		if len(s.vals) != 0 {
+			t.Errorf("unexpected readings: %v", s.vals)
+		}
+	}
+}
+
+func TestAlertProtocolFailureRecovery(t *testing.T) {
+	t.Parallel()
+	m, _ := newNotifyManager(t)
+	_, err := m.SaveAlertRule(t.Context(), 0, model.AlertRuleInput{
+		Name: "Protocol failures", Enabled: true, Metric: model.AlertMetricFailures,
+		Op: model.AlertOpAbove, Threshold: 0, NodeID: model.AlertEveryServer,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := rulesOf(t, m)
+	now := time.Now()
+	for i, status := range []string{"error", "", "unknown", "ok"} {
+		s := alertSample{name: model.LocalNodeName, vals: map[string]float64{}}
+		if status != "" {
+			s.addQuality(&NodeQuality{Protocols: []ProtocolQuality{{Status: status}}})
+		} else {
+			s.addQuality(nil)
+		}
+		out := m.evalAlertRules(rules, map[int64]alertSample{model.LocalNodeID: s}, onlyMaster, now.Add(time.Duration(i)*time.Minute))
+		switch status {
+		case "error", "ok":
+			if len(out) != 1 || out[0].fired != (status == "error") || out[0].ev.Peak != 1 {
+				t.Fatalf("%q: unexpected notice %+v", status, out)
+			}
+		default:
+			if len(out) != 0 {
+				t.Fatalf("missing check changed incident: %+v", out)
+			}
+		}
+	}
+}
+
 func cpuRule(t *testing.T, m *Manager, forSecs int) model.AlertRule {
 	t.Helper()
 	r, err := m.SaveAlertRule(t.Context(), 0, model.AlertRuleInput{Name: "CPU high", Enabled: true,

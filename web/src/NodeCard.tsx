@@ -14,6 +14,7 @@ import {
 } from "./api";
 import { fmtBytes, fmtStamp } from "./format";
 import { HealthPanel } from "./HealthPanel";
+import { QualityStats } from "./NodeQuality";
 import { ServerLoadDialog } from "./ServerLoad";
 import { errMessage, notifyError, notifySuccess } from "./notify";
 import { EMPTY_STEP_UP, type StepUp, StepUpFields, stepUpReady, useTotpEnabled } from "./stepup";
@@ -386,6 +387,12 @@ export function NodeCard({
         </p>
       )}
 
+      {canServers && (
+        <div className="px-3.5 pt-3">
+          <QualityStats quality={node.quality} />
+        </div>
+      )}
+
       {/* On a phone this is three stacked lines — who and what it carried, how it is,
           then the load bars full width. On a wider screen the same three parts sit in
           one row; `lg:contents` dissolves the mobile pairing so ordering can put the
@@ -511,8 +518,9 @@ export function NodeCard({
       >
         <HealthPanel nodeId={node.id} />
       </Modal>
-      {showingLoad && (
+      {canServers && showingLoad && (
         <ServerLoadDialog
+          server={node}
           nodeId={node.id}
           title={t("serverLoad.titleOf", { name: serverName(node) })}
           onClose={() => setShowingLoad(false)}

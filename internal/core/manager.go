@@ -241,6 +241,8 @@ type Manager struct {
 	// loadBooted is whether the load history has had its first tick since boot
 	// (which first ends outages left open across a long gap). Watch loop only.
 	loadBooted bool
+	quality    qualityCache
+	links      qualityLinks
 
 	tmplMu    sync.Mutex
 	tmplCache map[string]routingTmpl // cached routing templates by URL

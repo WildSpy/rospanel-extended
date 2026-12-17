@@ -75,6 +75,52 @@ func TestLayoutAccessAndVisibility(t *testing.T) {
 	}
 }
 
+func TestLayoutQuality(t *testing.T) {
+	set := testSet("node.example.org")
+	set.ServerID = 7
+	u := tplUser()
+	for _, tc := range []struct {
+		name    string
+		minimum int
+		hide    bool
+		fresh   bool
+		denied  bool
+		want    int
+	}{
+		{"disabled", 0, false, true, false, 2},
+		{"below threshold", 61, false, true, false, 0},
+		{"at threshold", 60, false, true, false, 2},
+		{"failed protocol only", 0, true, true, false, 1},
+		{"both", 60, true, true, false, 1},
+		{"missing or stale", 61, true, false, false, 2},
+		{"no access", 60, true, true, true, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			servers := One(set)
+			servers[0].Hidden = map[string]bool{model.LaneReality: true}
+			if tc.denied {
+				servers[0].Access = model.Access{}
+			}
+			layout := &model.SubLayout{MinHealth: tc.minimum, HideFailedProtocols: tc.hide}
+			out, groups := ApplyLayoutWithQuality(servers, nil, layout, func(id int64) (int, []string, bool) {
+				if id != 7 || tc.minimum == 0 && !tc.hide {
+					t.Fatalf("unexpected quality lookup for %d", id)
+				}
+				return 60, []string{model.LaneHysteria}, tc.fresh
+			})
+			if got := len(ShareLinksRule(u, out, "v2rayNG", nil)); got != tc.want {
+				t.Errorf("links = %d, want %d", got, tc.want)
+			}
+			if got := len(LayoutPreview(u, out, groups, "links", "v2rayNG", nil, set)); got != tc.want {
+				t.Errorf("preview = %d, want %d", got, tc.want)
+			}
+			if len(servers[0].Hidden) != 1 {
+				t.Fatal("quality filter mutated source permissions")
+			}
+		})
+	}
+}
+
 func TestLayoutUnconfiguredPreservesOrder(t *testing.T) {
 	s := One(testSet("first.example.org"))
 	out, _ := ApplyLayout(s, nil, nil)

@@ -260,6 +260,9 @@ func (m *Manager) IngestNodeSync(n *model.Node, req nodeapi.SyncRequest) (*nodea
 		claimed := false
 		if err == nil {
 			claimed, err = m.store.ApplyNodeReport(n.ID, req.ReportID, deltas, lanes...)
+			if claimed && err == nil {
+				m.quality.noteTraffic(lanes)
+			}
 		}
 		switch {
 		case err != nil:
@@ -321,7 +324,8 @@ func (m *Manager) IngestNodeSync(n *model.Node, req nodeapi.SyncRequest) (*nodea
 
 	// The state the node should have is the caller's to add (NodeStatePush): it is held
 	// until the response is encoded, which only the caller can know.
-	return &nodeapi.SyncResponse{AckReport: ack, QuotaLeft: quotaLeft}, nil
+	probe := m.links.exchange(n.ID, req, time.Now())
+	return &nodeapi.SyncResponse{AckReport: ack, QuotaLeft: quotaLeft, LinkProbe: probe}, nil
 }
 
 // nodeQuotaUsersMax bounds how many users one node sync may ask the quota of.

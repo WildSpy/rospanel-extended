@@ -157,6 +157,13 @@ export function SubLayoutsCard({ layouts, groups, onChange }: {
         {!validSubLayouts(layouts) && <p role="alert" className="text-sm text-rose-500">{t("layouts.invalid")}</p>}
         <ToggleRow label={t("subs.hideOffline")} checked={row.hide_offline}
           onChange={(hide_offline) => patch({ hide_offline })} />
+        <TextInput label={t("layouts.minHealth")} inputMode="numeric" placeholder="0"
+          value={String(row.min_health || "")} onChange={(value) => {
+            if (/^\d*$/.test(value) && Number(value) <= 100) patch({ min_health: Number(value) });
+          }} />
+        <ToggleRow label={t("layouts.hideFailedProtocols")} checked={row.hide_failed_protocols ?? false}
+          onChange={(hide_failed_protocols) => patch({ hide_failed_protocols })} />
+        <p className="text-sm text-muted">{t("layouts.qualityHint")}</p>
         <div className="space-y-2">
           {items.map((item, i) => {
             const id = key(item);

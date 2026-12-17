@@ -107,7 +107,7 @@ func (m *Manager) validateAlertRule(in *model.AlertRuleInput) error {
 		return invalidCode("err.alertOp", "условие — больше или меньше")
 	}
 	max := alertMaxValue
-	if alertPercentMetric(in.Metric) {
+	if alertPercentMetric(in.Metric) || in.Metric == model.AlertMetricHealth {
 		max = 100
 	}
 	if !model.AlertFinite(in.Threshold) || in.Threshold < 0 || in.Threshold > max {
@@ -259,6 +259,37 @@ func (m *Manager) alertSamples(nodes []model.Node, local *sysstat.Stats, now tim
 	return samples, known
 }
 
+func (s alertSample) addQuality(q *NodeQuality) {
+	if q == nil {
+		return
+	}
+	s.vals[model.AlertMetricHealth] = float64(q.Health)
+	if q.Channel != nil && q.Capacity > 0 && *q.Channel >= 0 && model.AlertFinite(*q.Channel) {
+		s.vals[model.AlertMetricChannel] = *q.Channel / float64(q.Capacity) * 100
+	}
+	if q.Loss != nil && model.AlertFinite(*q.Loss) && *q.Loss >= 0 && *q.Loss <= 100 {
+		s.vals[model.AlertMetricLoss] = *q.Loss
+	}
+	if q.Latency != nil && model.AlertFinite(*q.Latency) && *q.Latency >= 0 {
+		s.vals[model.AlertMetricLatency] = *q.Latency
+	}
+	// No completed checks means no reading, even for an open incident.
+	var failures int
+	checked := false
+	for _, p := range q.Protocols {
+		switch p.Status {
+		case "error":
+			failures++
+			checked = true
+		case "ok":
+			checked = true
+		}
+	}
+	if checked {
+		s.vals[model.AlertMetricFailures] = float64(failures)
+	}
+}
+
 func mbps(bytesPerSec int64) float64 { return float64(bytesPerSec) * 8 / 1e6 }
 
 func pct(used, total int64) float64 { return float64(used) * 100 / float64(total) }
@@ -270,16 +301,40 @@ func (m *Manager) sweepAlertRules(nodes []model.Node, local *sysstat.Stats, now 
 		logErr("alerts: cannot list rules", "err", err)
 		return
 	}
-	var online, anyOn bool
+	var online, quality, anyOn bool
 	for _, r := range rules {
-		anyOn = anyOn || r.Enabled
-		online = online || (r.Enabled && r.Metric == model.AlertMetricOnlineUs)
+		if !r.Enabled {
+			continue
+		}
+		anyOn = true
+		switch r.Metric {
+		case model.AlertMetricOnlineUs:
+			online = true
+		case model.AlertMetricHealth, model.AlertMetricLoss, model.AlertMetricLatency,
+			model.AlertMetricFailures, model.AlertMetricChannel:
+			quality = true
+		}
 	}
 	// Figures are read only for rules that exist: counting who is online refreshes a
 	// cache other readers rely on, and a panel with no rules should not pay for it.
 	samples, known := map[int64]alertSample{}, map[int64]struct{}{}
 	if anyOn {
 		samples, known = m.alertSamples(nodes, local, now, online)
+		if quality {
+			// A missed heartbeat is itself a health reading (zero). Other
+			// host figures remain absent until the next successful sync.
+			for i := range nodes {
+				n := &nodes[i]
+				if _, watched := known[n.ID]; watched && !n.Online(now.Unix()) {
+					samples[n.ID] = alertSample{name: n.Name, host: n.Host, vals: map[string]float64{model.AlertMetricHealth: 0}}
+				}
+			}
+			for id, sample := range samples {
+				if _, offline := sample.vals[model.AlertMetricHealth]; !offline {
+					sample.addQuality(m.NodeQuality(id))
+				}
+			}
+		}
 	}
 	for _, n := range m.evalAlertRules(rules, samples, known, now) {
 		m.sendAlertNotice(n)
@@ -433,6 +488,16 @@ func alertMetricLabel(metric string, lang i18n.Lang) string {
 		return i18n.T(lang, "notify.alertMetric.net_down_mbps")
 	case model.AlertMetricOnlineUs:
 		return i18n.T(lang, "notify.alertMetric.online_users")
+	case model.AlertMetricHealth:
+		return i18n.T(lang, "notify.alertMetric.health")
+	case model.AlertMetricLoss:
+		return i18n.T(lang, "notify.alertMetric.loss_percent")
+	case model.AlertMetricLatency:
+		return i18n.T(lang, "notify.alertMetric.latency_ms")
+	case model.AlertMetricFailures:
+		return i18n.T(lang, "notify.alertMetric.failures")
+	case model.AlertMetricChannel:
+		return i18n.T(lang, "notify.alertMetric.channel")
 	}
 	return metric
 }
@@ -440,7 +505,12 @@ func alertMetricLabel(metric string, lang i18n.Lang) string {
 // formatAlertValue writes a figure with its unit, the way the message and the panel
 // read it.
 func formatAlertValue(metric string, v float64, lang i18n.Lang) string {
+	if metric == model.AlertMetricLoss || metric == model.AlertMetricChannel {
+		return fmt.Sprintf("%.1f%%", v)
+	}
 	switch model.AlertMetricUnit(metric) {
+	case "ms":
+		return fmt.Sprintf("%.1f ms", v)
 	case "%":
 		return fmt.Sprintf("%.0f%%", v)
 	case "Mbit/s":

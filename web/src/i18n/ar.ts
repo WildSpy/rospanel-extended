@@ -1,8 +1,11 @@
-import type { Dict } from "./ru";
 import type { PluralComplete } from "./plural";
+import type { Dict } from "./ru";
 
 const ar: Dict = {
   layouts: {
+    minHealth: "الحد الأدنى لصحة الخادم (0–100، 0 يعطّل التصفية)",
+    hideFailedProtocols: "إخفاء البروتوكولات التي فشلت في الفحص",
+    qualityHint: "لا تُخفى الخوادم أو البروتوكولات إذا كانت نتائج الفحص مفقودة أو قديمة.",
     title: "تخطيطات الاشتراك",
     hint: "تكون الأولوية لمطابقة الباقة ثم التطبيق. اسحب الصفوف أو استخدم الأسهم. تُضاف العناصر الجديدة في النهاية.",
     name: "اسم التخطيط",
@@ -4736,6 +4739,7 @@ const ar: Dict = {
       over: "تجاوز الحد",
     },
     placement: {
+      channelMbps: "سعة القناة، م.بت/ث (0 = غير محددة)",
       title: "الموضع في الاشتراكات",
       hint: "الوزن والسعة يحددان ترتيب الخوادم في الاشتراكات.",
       online: "متصل {{count}}",
@@ -4959,6 +4963,11 @@ const ar: Dict = {
     metric_net_up_mbps: "سرعة الرفع",
     metric_net_down_mbps: "سرعة التنزيل",
     metric_online_users: "المستخدمون المتصلون",
+    metric_health: "درجة الصحة (0–100)",
+    metric_loss_percent: "فقدان الحزم",
+    metric_latency_ms: "زمن الاستجابة",
+    metric_protocol_errors: "عدد البروتوكولات المعطلة",
+    metric_channel_percent: "استخدام القناة",
     editNew: "قاعدة جديدة",
     editTitle: "القاعدة",
     name: "الاسم",
@@ -4978,6 +4987,37 @@ const ar: Dict = {
     suggestCpu: "حمل مرتفع على المعالج",
     suggestMem: "ذاكرة حرة قليلة",
     suggestDisk: "القرص شبه ممتلئ",
+  },
+  nodeQuality: {
+    traffic: "حركة مرور ثنائية الاتجاه",
+    reverse: "عكسي",
+    applying: "جارٍ التطبيق",
+    busy: "استخدام مرتفع للقناة",
+    title: "جودة الاتصال",
+    channel: "سعة القناة",
+    loss: "فقد الحزم",
+    latency: "زمن الاستجابة",
+    health: "الصحة",
+    ms: "مللي ثانية",
+    hint: "يقيس ICMP زمن الذهاب والإياب بين الخادم الرئيسي وكل عقدة. يعرض الخادم الرئيسي النتائج المجمعة. تعني الشرطة غياب القياس. قد يؤثر حظر ICMP في النتائج.",
+    reasons: "عوامل الصحة",
+    cpu: "ارتفاع استهلاك المعالج",
+    mem: "نقص الذاكرة",
+    offline: "غير متصل",
+    xray: "عطل Xray",
+    protocol: "عطل البروتوكول",
+    sync: "مشكلة في المزامنة",
+    protocols: "حالة البروتوكولات",
+    component: "مكوّن",
+    listener: "مستمع",
+    service: "خدمة",
+    ok: "سليم",
+    error: "خطأ",
+    unknown: "غير معروف",
+    matrix: "الروابط الموجّهة",
+    direction: "الصف للمرسل والعمود للمستقبل. تعرض كل خلية زمن الاستجابة وفقد الحزم وتفاوت التأخير بالترتيب.",
+    jitter: "تفاوت التأخير",
+    paths: "مسارات متعددة القفزات",
   },
 };
 

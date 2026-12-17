@@ -1,8 +1,11 @@
-import type { Dict } from "./ru";
 import type { PluralComplete } from "./plural";
+import type { Dict } from "./ru";
 
 const zh: Dict = {
   layouts: {
+    minHealth: "服务器最低健康分（0–100，0 表示关闭筛选）",
+    hideFailedProtocols: "隐藏检测失败的协议",
+    qualityHint: "检测结果缺失或过期时，不会隐藏服务器或协议。",
     title: "订阅布局",
     hint: "优先匹配指定套餐，其次匹配指定应用。拖动行或使用箭头调整顺序。新项目会添加到末尾。",
     name: "布局名称",
@@ -4826,6 +4829,7 @@ const zh: Dict = {
       over: "已超限",
     },
     placement: {
+      channelMbps: "信道容量，Mbps（0 表示未指定）",
       title: "在订阅中的位置",
       hint: "权重和容量决定服务器在订阅中的顺序。",
       online: "在线 {{count}}",
@@ -5049,6 +5053,11 @@ const zh: Dict = {
     metric_net_up_mbps: "上传速度",
     metric_net_down_mbps: "下载速度",
     metric_online_users: "在线用户",
+    metric_health: "健康评分（0–100）",
+    metric_loss_percent: "丢包率",
+    metric_latency_ms: "延迟",
+    metric_protocol_errors: "失败的协议数",
+    metric_channel_percent: "带宽利用率",
     editNew: "新规则",
     editTitle: "规则",
     name: "名称",
@@ -5068,6 +5077,37 @@ const zh: Dict = {
     suggestCpu: "CPU 负载过高",
     suggestMem: "可用内存不足",
     suggestDisk: "磁盘将满",
+  },
+  nodeQuality: {
+    traffic: "双向流量",
+    reverse: "反向",
+    applying: "正在应用",
+    busy: "带宽占用过高",
+    title: "连接质量",
+    channel: "带宽",
+    loss: "丢包率",
+    latency: "延迟",
+    health: "健康度",
+    ms: "毫秒",
+    hint: "ICMP 测量主服务器与各节点之间的往返时间。主服务器显示汇总结果。横线表示无测量数据。屏蔽 ICMP 可能影响结果。",
+    reasons: "健康度影响因素",
+    cpu: "CPU 占用过高",
+    mem: "内存不足",
+    offline: "离线",
+    xray: "Xray 故障",
+    protocol: "协议故障",
+    sync: "同步异常",
+    protocols: "协议状态",
+    component: "组件",
+    listener: "监听器",
+    service: "服务",
+    ok: "正常",
+    error: "错误",
+    unknown: "未知",
+    matrix: "有向链路",
+    direction: "行表示发送方，列表示接收方。每格依次显示延迟、丢包率和抖动。",
+    jitter: "抖动",
+    paths: "多跳路径",
   },
 };
 

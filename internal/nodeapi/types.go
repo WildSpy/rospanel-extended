@@ -97,6 +97,8 @@ type TorCommand struct {
 // SyncRequest is the body of every long-poll. The node states what it currently
 // has applied (config_hash) and reports its health + accumulated traffic deltas.
 type SyncRequest struct {
+	SupportsLinks      bool        `json:"supports_links,omitempty"`
+	LinkReport         *LinkReport `json:"link_report,omitempty"`
 	SupportsDevUpdates bool        `json:"supports_dev_updates,omitempty"`
 	TorDetails         *TorDetails `json:"tor_details,omitempty"`
 	TorState           string      `json:"tor_state,omitempty"`
@@ -395,6 +397,7 @@ type PortProbeResult struct {
 
 // HostStats is a node's machine state as of its last sync.
 type HostStats struct {
+	Listeners *ListenerReport `json:"listeners,omitempty"`
 	// CPUPercent is the node's current CPU utilisation, and NetUp/NetDown its live
 	// interface throughput in bytes per second. Added after the first version of this
 	// struct, so an older agent simply reports zero — the panel shows those fields as
@@ -489,6 +492,7 @@ type UserLaneSample struct {
 // the node has (Changed=true), otherwise held up to HoldSec and returned with
 // Changed=false so the node loops again.
 type SyncResponse struct {
+	LinkProbe *LinkProbe `json:"link_probe,omitempty"`
 	// Never use TorInstall for a WebTunnel command. A legacy agent ignores
 	// TorWebTunnel entirely instead of silently installing direct Tor.
 	// Separate field: an agent without diagnostics must never interpret a

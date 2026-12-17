@@ -114,7 +114,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       device_count_mode, ip_fallback_limit,
 		       sub_show_configs, status_enabled, status_path, sub_rules, maintenance_mode,
 		       probe_detect, watchdog_enabled, probe_block, sub_dpi,
-		       sub_order_mode, master_country, master_sort_weight, master_capacity, master_hide_when_full,
+		       sub_order_mode, master_country, master_sort_weight, master_capacity, master_channel_mbps, master_hide_when_full,
 		       master_traffic_limit, master_traffic_period, master_hide_when_over, master_traffic_reset_day,
 		       sub_hide_offline, conn_policy, sub_happ_crypt,
 		       sub_tpl_clash, sub_tpl_singbox, sub_tpl_xray, sub_clash_auto_groups, sub_layouts,
@@ -179,7 +179,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&subShowConfigs, &statusEn, &st.StatusPath, &subRulesJSON, &maintenanceMode,
 		&probeDetect, &watchdogEnabled, &probeBlock, &subDPIJSON,
 		&st.SubOrderMode, &st.MasterPlacement.Country, &st.MasterPlacement.Weight,
-		&st.MasterPlacement.Capacity, &masterHideFull,
+		&st.MasterPlacement.Capacity, &st.MasterPlacement.ChannelMbps, &masterHideFull,
 		&st.MasterPlacement.TrafficLimit, &st.MasterPlacement.TrafficPeriod, &masterHideOver,
 		&st.MasterPlacement.TrafficResetDay,
 		&hideOffline, &connPolicyJSON, &subHappCrypt,
@@ -680,9 +680,9 @@ func (s *Store) SetMasterPlacement(p model.Placement) error {
 	defer s.invalidateSettingsCache()
 	p = p.Normalized()
 	_, err := s.db.Exec(`UPDATE settings SET master_country = ?, master_sort_weight = ?, master_capacity = ?,
-		master_hide_when_full = ?, master_traffic_limit = ?, master_traffic_period = ?,
+		master_channel_mbps = ?, master_hide_when_full = ?, master_traffic_limit = ?, master_traffic_period = ?,
 		master_hide_when_over = ?, master_traffic_reset_day = ?, updated_at = unixepoch() WHERE id = 1`,
-		p.Country, p.Weight, p.Capacity, boolToInt(p.HideWhenFull),
+		p.Country, p.Weight, p.Capacity, p.ChannelMbps, boolToInt(p.HideWhenFull),
 		p.TrafficLimit, p.TrafficPeriod, boolToInt(p.HideWhenOver), p.TrafficResetDay)
 	return err
 }

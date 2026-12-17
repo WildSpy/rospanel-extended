@@ -29,8 +29,10 @@ func (s *Store) RecordLoadTick(now int64, samples []model.LoadSample) error {
 			}
 			if _, err := tx.Exec(`
 				INSERT INTO server_load (node_id, ts, cpu_sum, cpu_max, mem_sum, mem_max, stats, up, total,
-				    ext, ext_stats, disk_sum, disk_max, rx_sum, rx_max, tx_sum, tx_max, online_sum, online_max)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				    ext, ext_stats, disk_sum, disk_max, rx_sum, rx_max, tx_sum, tx_max, online_sum, online_max,
+				    health_sum, health_count, loss_sum, loss_count, latency_sum, latency_count)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+				    COALESCE(?, 0), ?, COALESCE(?, 0), ?, COALESCE(?, 0), ?)
 				ON CONFLICT(node_id, ts) DO UPDATE SET
 				    cpu_sum    = cpu_sum + excluded.cpu_sum,
 				    cpu_max    = MAX(cpu_max, excluded.cpu_max),
@@ -48,9 +50,16 @@ func (s *Store) RecordLoadTick(now int64, samples []model.LoadSample) error {
 				    tx_sum     = tx_sum + excluded.tx_sum,
 				    tx_max     = MAX(tx_max, excluded.tx_max),
 				    online_sum = online_sum + excluded.online_sum,
-				    online_max = MAX(online_max, excluded.online_max)`,
+				    online_max = MAX(online_max, excluded.online_max),
+				    health_sum = health_sum + excluded.health_sum,
+				    health_count = health_count + excluded.health_count,
+				    loss_sum = loss_sum + excluded.loss_sum,
+				    loss_count = loss_count + excluded.loss_count,
+				    latency_sum = latency_sum + excluded.latency_sum,
+				    latency_count = latency_count + excluded.latency_count`,
 				sm.NodeID, bucket, cpu, cpu, mem, mem, stats, up,
 				stats, disk, disk, rx, rx, txr, txr, sm.Online, sm.Online,
+				sm.Health, sm.Health != nil, sm.Loss, sm.Loss != nil, sm.Latency, sm.Latency != nil,
 			); err != nil {
 				return err
 			}
@@ -103,7 +112,10 @@ func (s *Store) LoadSeries(nodeID, from, step int64) ([]model.LoadPoint, error) 
 		SELECT (ts / ?) * ? AS b, SUM(cpu_sum), MAX(cpu_max), SUM(mem_sum), MAX(mem_max),
 		       SUM(stats), SUM(up), SUM(total),
 		       SUM(ext), SUM(ext_stats), SUM(disk_sum), MAX(disk_max), SUM(rx_sum), MAX(rx_max),
-		       SUM(tx_sum), MAX(tx_max), SUM(online_sum), MAX(online_max)
+		       SUM(tx_sum), MAX(tx_max), SUM(online_sum), MAX(online_max),
+		       SUM(health_sum) / NULLIF(SUM(health_count), 0),
+		       SUM(loss_sum) / NULLIF(SUM(loss_count), 0),
+		       SUM(latency_sum) / NULLIF(SUM(latency_count), 0)
 		FROM server_load WHERE node_id = ? AND ts >= ?
 		GROUP BY b ORDER BY b`, step, step, nodeID, from)
 	if err != nil {
@@ -117,7 +129,7 @@ func (s *Store) LoadSeries(nodeID, from, step int64) ([]model.LoadPoint, error) 
 		var onlineSum int
 		if err := rows.Scan(&p.TS, &cpuSum, &p.CPUMax, &memSum, &p.MemMax, &p.Stats, &p.Up, &p.Total,
 			&p.Ext, &p.ExtStats, &diskSum, &p.DiskMax, &p.RXSum, &p.RXMax, &p.TXSum, &p.TXMax,
-			&onlineSum, &p.OnlineMax); err != nil {
+			&onlineSum, &p.OnlineMax, &p.Health, &p.Loss, &p.Latency); err != nil {
 			return nil, err
 		}
 		if p.Stats > 0 {
