@@ -48,7 +48,7 @@ type clashProxy struct {
 // voice UDP left untunneled and the censor dropped it. Xray-core clients have no such
 // flag and were never affected, and Hysteria2 escaped it only because mihomo hardcodes
 // UDP support for that protocol — hence "calls work only on the Hysteria lane".
-func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
+func clashProxies(u model.User, srv Server, caps clashCaps, relays []relayEntry) []clashProxy {
 	set := srv.Set
 	sv := "false" // skip-cert-verify: true only for a self-signed/IP cert
 	if set.TLSInsecure {
@@ -117,7 +117,7 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 			out = append(out, p)
 		}
 	}
-	for _, r := range srv.relayEntries(u) {
+	for _, r := range relays {
 		if r.lane == model.LaneReality {
 			if caps.reality {
 				out = append(out, clashProxy{name: r.name, externalID: r.externalID, line: clashRealityLine(r.name, r.user.UUID, set)})
@@ -317,8 +317,9 @@ func firstShortID(o model.InboundOpts) string {
 func clashProxiesAll(u model.User, servers []Server, caps clashCaps) []clashProxy {
 	var out []clashProxy
 	seen := map[string]int{}
-	for _, srv := range servers {
-		for _, p := range clashProxies(u, srv, caps) {
+	relays := namedRelays(u, servers)
+	for i, srv := range servers {
+		for _, p := range clashProxies(u, srv, caps, relays[i]) {
 			uniq := uniqueLabel(seen, p.name)
 			if uniq != p.name {
 				// The name is the first %q-quoted field of the line, so replacing its

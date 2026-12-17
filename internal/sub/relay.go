@@ -2,11 +2,56 @@ package sub
 
 import (
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/link"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 )
+
+// Shadowrocket binds groups to exact remarks. Resolve collisions across the
+// whole visible subscription, keeping direct links and unique labels intact.
+func namedRelays(u model.User, servers []Server) [][]relayEntry {
+	out := make([][]relayEntry, len(servers))
+	counts := make(map[string]int)
+	for i, s := range servers {
+		out[i] = s.relayEntries(u)
+		for _, r := range out[i] {
+			counts[r.name]++
+		}
+	}
+	if len(counts) == 0 {
+		return out
+	}
+	for _, s := range servers {
+		for _, e := range s.External {
+			if s.visibleExternal(e) {
+				counts[e.Name]++
+			}
+		}
+	}
+	next := make(map[string]int)
+	for _, entries := range out {
+		for i, r := range entries {
+			if counts[r.name] < 2 {
+				continue
+			}
+			proto := "TCP-TLS"
+			if r.lane == model.LaneReality {
+				proto = "REALITY"
+			}
+			base := r.name + " (" + proto + ")"
+			name := base
+			for counts[name] != 0 {
+				next[base]++
+				name = base + " " + strconv.Itoa(next[base]+1)
+			}
+			counts[name] = 1
+			entries[i].name = name
+		}
+	}
+	return out
+}
 
 // relayEntry is a relayed external server as one user reaches it: an entry of lane on
 // this server, under the external server's name, with the user's UUID carrying the
@@ -21,6 +66,9 @@ type relayEntry struct {
 // relayEntries lists the relayed servers this user reaches through this server: the
 // ones switched on and granted to them, on a lane that runs here and is theirs.
 func (s Server) relayEntries(u model.User) []relayEntry {
+	if s.relayAccess != nil {
+		s.Access = *s.relayAccess
+	}
 	var out []relayEntry
 	for _, e := range s.Relays {
 		if !e.Enabled || !s.allowsExt(e.ID) {

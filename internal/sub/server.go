@@ -32,6 +32,9 @@ type Server struct {
 	// Relays are the external servers relayed through this server (one of their relays
 	// names its ServerID): handed out as entries of its lanes (see relayEntries).
 	Relays []model.ExtServer
+	// Only set for a relay detached by ApplyLayout. Access stays empty for
+	// all other entries on this copy of the server.
+	relayAccess *model.Access
 	// Hidden are the protocols a response rule leaves out for the client that asked
 	// (Overrides.Apply): built-in lanes by key, the custom inbounds as model.SubProtoCustom.
 	Hidden map[string]bool
@@ -79,16 +82,17 @@ func (s Server) externalEndpoints() []extsub.Endpoint {
 	return out
 }
 
-func (s Server) externalEndpoint(e model.ExtServer) (extsub.Endpoint, bool) {
+func (s Server) visibleExternal(e model.ExtServer) bool {
 	proto := e.Protocol
 	if proto == "amneziawg" {
 		proto = model.LaneAWG
 	}
-	if s.Hidden[proto] {
-		return extsub.Endpoint{}, false
-	}
 	// Relayed servers and WireGuard credentials are never handed out directly.
-	if !e.Enabled || e.Relayed() || e.Protocol == model.ExtWireGuard || !s.allowsExt(e.ID) {
+	return !s.Hidden[proto] && e.Enabled && !e.Relayed() && e.Protocol != model.ExtWireGuard && s.allowsExt(e.ID)
+}
+
+func (s Server) externalEndpoint(e model.ExtServer) (extsub.Endpoint, bool) {
+	if !s.visibleExternal(e) {
 		return extsub.Endpoint{}, false
 	}
 	link := e.Link

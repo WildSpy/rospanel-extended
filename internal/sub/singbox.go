@@ -21,7 +21,7 @@ func SingBoxJSON(u model.User, set *model.Settings) string {
 // singboxProxies builds the protocol outbounds + their tags for one server. Tags
 // carry the node label (see Settings.ProtoLabel) so multi-node configs stay
 // unambiguous.
-func singboxProxies(u model.User, srv Server, caps SingBoxCaps) (proxies []any, tags []string, sources []clashProxy) {
+func singboxProxies(u model.User, srv Server, caps SingBoxCaps, relays []relayEntry) (proxies []any, tags []string, sources []clashProxy) {
 	set := srv.Set
 	nV := link.LabelFor(model.ProtoVLESS, u, set)
 	nH := link.LabelFor(model.ProtoHysteria, u, set)
@@ -73,7 +73,7 @@ func singboxProxies(u model.User, srv Server, caps SingBoxCaps) (proxies []any, 
 	}
 	// Relayed external servers ride the TCP-TLS lane only: sing-box has no XHTTP for
 	// the REALITY one.
-	for _, r := range srv.relayEntries(u) {
+	for _, r := range relays {
 		if r.lane == model.LaneVLESS {
 			proxies = append(proxies, singboxVLESS(r.name, r.user.UUID, set))
 			tags = append(tags, r.name)
@@ -528,8 +528,9 @@ func singboxProxiesAll(u model.User, servers []Server, sources *[]clashProxy, ca
 	var proxies []any
 	var tags []string
 	seen := map[string]int{}
-	for _, srv := range servers {
-		p, t, src := singboxProxies(u, srv, caps)
+	relays := namedRelays(u, servers)
+	for i, srv := range servers {
+		p, t, src := singboxProxies(u, srv, caps, relays[i])
 		for i := range p {
 			uniq := uniqueLabel(seen, t[i])
 			if uniq != t[i] {

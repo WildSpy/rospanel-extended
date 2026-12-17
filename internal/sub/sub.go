@@ -30,7 +30,7 @@ import (
 // enabled built-in lanes first, then each custom inbound in its display order.
 // Protocols switched off in the Connections panel are omitted.
 func ShareLinks(u model.User, srv Server) []string {
-	return shareLinks(u, srv, linkForms{naive: link.Naive, mieru: true, anytls: true, snell: true, trusttunnel: link.TrustTunnel, vlessEnc: true})
+	return shareLinks(u, srv, linkForms{naive: link.Naive, mieru: true, anytls: true, snell: true, trusttunnel: link.TrustTunnel, vlessEnc: true}, namedRelays(u, []Server{srv})[0])
 }
 
 // linkForms are the per-client link forms of the lanes not every client reads; a nil
@@ -54,7 +54,7 @@ type linkForms struct {
 }
 
 // shareLinks is ShareLinks with the given forms of the client-dependent lanes.
-func shareLinks(u model.User, srv Server, f linkForms) []string {
+func shareLinks(u model.User, srv Server, f linkForms, relays []relayEntry) []string {
 	set := srv.Set
 	links := make([]string, 0, 3+len(srv.Custom))
 	if set.VLESSEnabled && srv.allowsBuiltin(model.LaneVLESS) {
@@ -102,7 +102,7 @@ func shareLinks(u model.User, srv Server, f linkForms) []string {
 			links = append(links, l)
 		}
 	}
-	for _, r := range srv.relayEntries(u) {
+	for _, r := range relays {
 		links = append(links, r.link(set))
 	}
 	// External servers go last and as received: the link is theirs, the label is
@@ -149,8 +149,9 @@ func shareLinksRule(u model.User, servers []Server, userAgent string, o Override
 		anytls: AnyTLSLinkFor(userAgent), snell: SnellLinkFor(userAgent), trusttunnel: trustTunnelLinkFor(userAgent),
 		vlessEnc: VLESSEncLinkFor(userAgent), dropPinned: dropPinned})
 	var links []string
-	for _, srv := range servers {
-		links = append(links, shareLinks(u, srv, f)...)
+	relays := namedRelays(u, servers)
+	for i, srv := range servers {
+		links = append(links, shareLinks(u, srv, f, relays[i])...)
 	}
 	return links
 }

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -464,8 +465,19 @@ func (rt *Router) subServerChoices(w http.ResponseWriter, _ *http.Request) {
 		servers = append(servers, choice{node.ID, node.Name})
 	}
 	imported := make([]choice, 0, len(external))
+	counts := make(map[string]int)
 	for _, server := range external {
-		imported = append(imported, choice{server.ID, server.Name})
+		counts[server.Name]++
+	}
+	for _, server := range external {
+		name := server.Name
+		if counts[name] > 1 {
+			if server.Relayed() {
+				name += " (relay)"
+			}
+			name = fmt.Sprintf("%s · #%d", name, server.ID)
+		}
+		imported = append(imported, choice{server.ID, name})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"servers": servers, "external": imported, "apps": model.LayoutApps()})
 }

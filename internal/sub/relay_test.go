@@ -89,8 +89,8 @@ func TestRelayedServerNeedsAllOfIt(t *testing.T) {
 	}
 }
 
-// Relayed through both lanes here, the server is two entries, both named after the
-// partner's server alone; a WireGuard config is never handed out as it is, and
+// Both lanes must remain individually selectable by their remarks.
+// A WireGuard config is never handed out as it is, and
 // rides only the first of our servers its subscription names.
 func TestRelayedThroughSeveralLanes(t *testing.T) {
 	srv := relayServer(model.LaneVLESS, true)
@@ -102,7 +102,7 @@ func TestRelayedThroughSeveralLanes(t *testing.T) {
 			names = append(names, u.Fragment)
 		}
 	}
-	if len(names) != 2 || names[0] != "Partner NL" || names[1] != "Partner NL" {
+	if len(names) != 2 || names[0] != "Partner NL (TCP-TLS)" || names[1] != "Partner NL (REALITY)" {
 		t.Fatalf("relayed entries %q", names)
 	}
 

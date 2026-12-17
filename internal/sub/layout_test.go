@@ -7,6 +7,39 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 )
 
+func TestLayoutOrderMasterRelay(t *testing.T) {
+	srv := relayServer(model.LaneVLESS, true)
+	direct := srv.External[0]
+	direct.ID, direct.Relays = 6, nil
+	srv.External = append(srv.External, direct)
+	srv.Access.Tokens[model.ExtToken(6)] = true
+	via := model.SubLayoutItem{Kind: "external", ID: 5, Label: "ViaMaster"}
+	plain := model.SubLayoutItem{Kind: "external", ID: 6, Label: "DirectCopy"}
+	master := model.SubLayoutItem{Kind: "server", ID: model.LocalNodeID}
+	for _, items := range [][]model.SubLayoutItem{{via, plain, master}, {plain, via, master}, {master, plain, via}} {
+		out, _ := ApplyLayout([]Server{srv}, nil, &model.SubLayout{Items: items})
+		links := ShareLinksFor(relayUser, out, "Shadowrocket")
+		page, err := buildPageData(relayUser, srv.Set, out, Billing{}, Devices{}, true, "ru")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(links) != 4 || len(page.Links) != 4 {
+			t.Fatalf("links %d page %d", len(links), len(page.Links))
+		}
+		pos := 0
+		for _, item := range items {
+			if item.Kind == "server" {
+				pos += 2
+				continue
+			}
+			if !strings.HasSuffix(links[pos], "#"+item.Label) || page.Links[pos].Proto != item.Label {
+				t.Errorf("expected %s at %d, page shows %s", item.Label, pos, page.Links[pos].Proto)
+			}
+			pos++
+		}
+	}
+}
+
 func TestLayoutAccessAndVisibility(t *testing.T) {
 	a, b := testSet("first.example.org"), testSet("second.example.org")
 	b.ServerID = 2

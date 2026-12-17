@@ -64,6 +64,7 @@ func ApplyLayout(servers []Server, groups []model.ClashAutoGroup, layout *model.
 		}
 		relays := srv.Relays
 		srv.Relays = nil
+		nodeIndex := len(parts)
 		appendPart(srv, node)
 		for _, e := range relays {
 			x := external[e.ID]
@@ -73,9 +74,15 @@ func ApplyLayout(servers []Server, groups []model.ClashAutoGroup, layout *model.
 			if x.Label != "" {
 				e.Name, e.CustomName = x.Label, x.Label
 			}
-			// Relays also require the original server's grant to the underlying lane.
-			i := len(parts) - 1
-			parts[i].server.Relays = append(parts[i].server.Relays, e)
+			if x.rank == 0 {
+				// Unlisted relays retain their position after the node's lanes.
+				parts[nodeIndex].server.Relays = append(parts[nodeIndex].server.Relays, e)
+				continue
+			}
+			// Sort this entry independently. Only the relay may use the
+			// original grants, otherwise the node's direct lanes repeat.
+			access := srv.Access
+			appendPart(Server{Set: srv.Set, Hidden: srv.Hidden, relayAccess: &access, Relays: []model.ExtServer{e}}, x)
 		}
 	}
 	for _, srv := range servers {

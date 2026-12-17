@@ -909,7 +909,8 @@ func buildPageData(u model.User, local *model.Settings, servers []Server, billin
 	var turnCards []turnCard
 	var wgCards []awgCard
 	var tgCards []tgProxyCard
-	for _, srv := range servers {
+	relays := namedRelays(u, servers)
+	for i, srv := range servers {
 		s := srv.Set
 		if link.MTProtoOn(s) && srv.allowsBuiltin(model.LaneMTProto) {
 			tgCards = append(tgCards, tgProxyCard{
@@ -970,15 +971,17 @@ func buildPageData(u model.User, local *model.Settings, servers []Server, billin
 				protoLinks = append(protoLinks, protoLink{link.CustomLabelFor(in, u, s), l})
 			}
 		}
-		for _, r := range srv.relayEntries(u) {
+		for _, r := range relays[i] {
 			protoLinks = append(protoLinks, protoLink{r.name, r.link(s)})
 		}
-		// External servers are not ours: the link is theirs and so is the label. They
-		// hang off whichever entry carries them for the whole subscription, so they are
-		// gathered here and appended once the servers are done — last, and in the order
-		// the link list has them.
+		// ApplyLayout already positioned direct entries. Without a layout
+		// keep them at the end, independent of which node carries them.
 		for _, e := range srv.externalEndpoints() {
-			extLinks = append(extLinks, protoLink{e.Name, e.Link})
+			if srv.Layout != nil {
+				protoLinks = append(protoLinks, protoLink{e.Name, e.Link})
+			} else {
+				extLinks = append(extLinks, protoLink{e.Name, e.Link})
+			}
 		}
 	}
 	protoLinks = append(protoLinks, extLinks...)

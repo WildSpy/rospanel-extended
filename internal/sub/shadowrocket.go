@@ -28,7 +28,8 @@ func ShadowrocketConfig(u model.User, servers []Server, ua string, o Overrides, 
 		counts[name]++
 		sources = append(sources, clashProxy{name: name, serverID: id, externalID: ext, tor: tor})
 	}
-	for _, srv := range servers {
+	relays := namedRelays(u, servers)
+	for i, srv := range servers {
 		base := srv
 		base.External = nil
 		base.Relays = nil
@@ -41,7 +42,7 @@ func ShadowrocketConfig(u model.User, servers []Server, ua string, o Overrides, 
 		for _, raw := range ShareLinksRule(u, []Server{base}, ua, o) {
 			add(raw, srv.Set.ServerID, 0, torLinks[raw])
 		}
-		for _, r := range srv.relayEntries(u) {
+		for _, r := range relays[i] {
 			add(r.link(srv.Set), srv.Set.ServerID, r.externalID, false)
 		}
 		for _, ext := range srv.External {
