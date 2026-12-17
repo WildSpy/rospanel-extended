@@ -1813,11 +1813,17 @@
           "health": {
             "type": "integer"
           },
+          "issue": {
+            "type": "string"
+          },
           "latency": {
             "type": "number"
           },
           "loss": {
             "type": "number"
+          },
+          "method": {
+            "type": "string"
           },
           "protocols": {
             "items": {
@@ -1830,6 +1836,15 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "rx_mbps": {
+            "type": "number"
+          },
+          "tcp_failed": {
+            "type": "boolean"
+          },
+          "tx_mbps": {
+            "type": "number"
           }
         },
         "required": [

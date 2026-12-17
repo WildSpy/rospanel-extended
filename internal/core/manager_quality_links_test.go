@@ -1,6 +1,8 @@
 package core
 
 import (
+	"context"
+	"net"
 	"testing"
 	"time"
 
@@ -32,7 +34,7 @@ func TestQualityLinkExchange(t *testing.T) {
 	q.exchange(1, req, now)
 	q.exchange(1, req, now.Add(time.Second))
 	got := m.qualityLinks(now)
-	if len(got) != 1 || got[0] != (QualityLink{1, 2, 100, -1, 0, now.Unix()}) {
+	if len(got) != 1 || got[0] != (QualityLink{From: 1, To: 2, Loss: 100, Latency: -1, At: now.Unix()}) {
 		t.Fatal(got)
 	}
 	if len(m.qualityLinks(now.Add(linkTTL))) != 0 {
@@ -47,5 +49,33 @@ func TestQualityLinkExchange(t *testing.T) {
 	q.exchange(1, req, now.Add(nodeapi.LinkInterval))
 	if len(m.qualityLinks(now)) != 0 {
 		t.Fatal("retained removed target or accepted changed address")
+	}
+}
+
+func TestMasterProbeFallback(t *testing.T) {
+	calls := 0
+	dial := func(_ context.Context, network, addr string) (net.Conn, error) {
+		calls++
+		if network != "tcp" || addr != "8.8.8.8:8443" {
+			t.Fatal(addr)
+		}
+		a, b := net.Pipe()
+		b.Close()
+		return a, nil
+	}
+	run := func(id int64, echo *nodeapi.LinkReport, issue string) QualityLink {
+		return masterProbe(t.Context(), id, "8.8.8.8", 8443, echo, issue, dial)
+	}
+	a := run(1, &nodeapi.LinkReport{Latency: 20}, "")
+	b := run(2, nil, "icmpPermission")
+	c := run(3, &nodeapi.LinkReport{Loss: 100, Latency: -1}, "")
+	d := masterProbe(t.Context(), 4, "127.0.0.1", 8443, nil, "", dial)
+	m := masterMetrics([]QualityLink{a, b, c, d})
+	if calls != 2 || a.Method != "icmp" || b.Method != "tcp" || b.Issue != "icmpPermission" || m[2].Loss != nil || m[2].Latency == nil || *m[3].Loss != 100 || m[3].Latency == nil || d.Issue != "address" || *m[0].Loss != 50 || m[0].Method != "mixed" {
+		t.Fatal(a, b, c, d, m)
+	}
+	failed := masterProbe(t.Context(), 5, "8.8.8.8", 443, nil, "icmpError", func(context.Context, string, string) (net.Conn, error) { return nil, context.DeadlineExceeded })
+	if !failed.TCPFailed || failed.Loss >= 0 || failed.Latency >= 0 {
+		t.Fatal(failed)
 	}
 }

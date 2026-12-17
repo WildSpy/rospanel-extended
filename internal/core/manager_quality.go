@@ -12,6 +12,11 @@ import (
 
 // NodeQuality is an immutable minute snapshot. A missing measurement is never a zero.
 type NodeQuality struct {
+	RXMbps     *float64          `json:"rx_mbps,omitempty"`
+	TXMbps     *float64          `json:"tx_mbps,omitempty"`
+	Method     string            `json:"method,omitempty"`
+	Issue      string            `json:"issue,omitempty"`
+	TCPFailed  bool              `json:"tcp_failed,omitempty"`
 	At         int64             `json:"at"`
 	Health     int               `json:"health"`
 	Channel    *float64          `json:"channel,omitempty"`
@@ -163,7 +168,8 @@ func (q *NodeQuality) score(s model.LoadSample, live bool, syncFails int) {
 		q.penalize("xray", 80)
 	}
 	if s.HasStats {
-		rate := max(s.RX, s.TX) * 8 / 1e6
+		q.RXMbps, q.TXMbps = ptr(s.RX*8/1e6), ptr(s.TX*8/1e6)
+		rate := max(*q.RXMbps, *q.TXMbps)
 		q.Channel = &rate
 		if q.Capacity > 0 {
 			q.penalize("channel", penalty(rate/float64(q.Capacity), .7, 1, 15))
@@ -198,21 +204,33 @@ func masterMetrics(links []QualityLink) map[int64]NodeQuality {
 	out := map[int64]NodeQuality{}
 	var loss, latency float64
 	var count, replies int
+	var method string
 	for _, l := range links {
 		if l.From != model.LocalNodeID || l.To == model.LocalNodeID {
 			continue
 		}
-		q := NodeQuality{Loss: &l.Loss}
-		count++
-		loss += l.Loss
+		q := NodeQuality{Method: l.Method, Issue: l.Issue, TCPFailed: l.TCPFailed}
+		if l.Loss >= 0 {
+			q.Loss = &l.Loss
+			count++
+			loss += l.Loss
+		}
 		if l.Latency >= 0 {
+			if method == "" {
+				method = l.Method
+			} else if method != l.Method {
+				method = "mixed"
+			}
 			q.Latency = &l.Latency
 			replies++
 			latency += l.Latency
 		}
 		out[l.To] = q
 	}
-	var q NodeQuality
+	q := NodeQuality{Method: method}
+	if count == 0 && len(out) > 0 {
+		q.Issue = "noSamples"
+	}
 	if count > 0 {
 		loss /= float64(count)
 		q.Loss = &loss
@@ -231,7 +249,7 @@ func (m *Manager) sampleQuality(nodes []model.Node, now time.Time, samples []mod
 		logErr("quality: settings", "err", err)
 		return
 	}
-	m.sampleLinks(nodes, set.Host, now)
+	m.sampleLinks(nodes, set, now)
 	// A stale echo must not count as another failed measurement.
 	links := m.qualityLinks(now)
 	metrics := masterMetrics(slices.DeleteFunc(links, func(l QualityLink) bool {

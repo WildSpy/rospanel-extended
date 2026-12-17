@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"errors"
 	"math"
 	"net"
 	"net/netip"
+	"os"
 	"time"
 
 	"golang.org/x/net/icmp"
@@ -66,6 +68,20 @@ func MeasureLink(ctx context.Context, job LinkProbe) *LinkReport {
 }
 
 func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport {
+	r, _ := echoResult(ctx, ip, ticket)
+	return r
+}
+
+// MasterEcho keeps diagnostic codes local to the panel.
+func MasterEcho(ctx context.Context, address string) (*LinkReport, string) {
+	ip := LinkIP(address)
+	if !ip.IsValid() || ctx.Err() != nil {
+		return nil, "address"
+	}
+	return echoResult(ctx, ip, "")
+}
+
+func echoResult(ctx context.Context, ip netip.Addr, ticket string) (*LinkReport, string) {
 	network, bind, proto := "ip4:icmp", "0.0.0.0", 1
 	var echo, reply icmp.Type = ipv4.ICMPTypeEcho, ipv4.ICMPTypeEchoReply
 	if ip.Is6() {
@@ -73,8 +89,11 @@ func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport 
 		echo, reply = ipv6.ICMPTypeEchoRequest, ipv6.ICMPTypeEchoReply
 	}
 	conn, err := icmp.ListenPacket(network, bind)
+	if errors.Is(err, os.ErrPermission) {
+		return nil, "icmpPermission"
+	}
 	if err != nil {
-		return nil
+		return nil, "icmpError"
 	}
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
@@ -90,7 +109,7 @@ func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport 
 		if seq > 0 {
 			select {
 			case <-ctx.Done():
-				return nil
+				return nil, "icmpError"
 			case <-time.After(250 * time.Millisecond):
 			}
 		}
@@ -99,10 +118,10 @@ func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport 
 		start := time.Now()
 		end := start.Add(time.Second)
 		if err != nil || ctx.Err() != nil || conn.SetDeadline(end) != nil {
-			return nil
+			return nil, "icmpError"
 		}
 		if _, err := conn.WriteTo(packet, dst); err != nil {
-			return nil
+			return nil, "icmpError"
 		}
 		for time.Now().Before(end) {
 			n, peer, err := conn.ReadFrom(buf[:])
@@ -110,7 +129,7 @@ func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport 
 				if e, ok := err.(net.Error); ok && e.Timeout() {
 					break
 				}
-				return nil
+				return nil, "icmpError"
 			}
 			src, ok := peer.(*net.IPAddr)
 			if !ok || !src.IP.Equal(dst.IP) {
@@ -128,9 +147,9 @@ func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport 
 		}
 	}
 	if ctx.Err() != nil {
-		return nil
+		return nil, "icmpError"
 	}
-	return linkStats(ticket, times)
+	return linkStats(ticket, times), ""
 }
 
 // Percentage lost, mean RTT and mean absolute successive RTT difference in ms.

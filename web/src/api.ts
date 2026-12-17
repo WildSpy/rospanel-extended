@@ -3085,7 +3085,15 @@ export const testWebhook = (id: number) =>
 
 // --- Nodes (multi-node) -----------------------------------------------------
 
-export type NodeQuality = {
+type NetworkProbe = {
+  method?: "icmp" | "tcp" | "mixed"
+  issue?: string
+  tcp_failed?: boolean
+}
+
+export type NodeQuality = NetworkProbe & {
+  rx_mbps?: number
+  tx_mbps?: number
   deductions?: Record<string,number>
   capacity?: number
   channel?: number
@@ -3098,7 +3106,7 @@ export type NodeQuality = {
 }
 
 export type QualityReport = {
-  links: { from: number; to: number; loss: number; latency: number; jitter: number; at: number }[]
+  links: (NetworkProbe & { from: number; to: number; loss: number; latency: number; jitter: number; at: number })[]
   paths: { id: number; name: string; nodes: number[]; reverse?: boolean; applying?: boolean }[]
   health: Record<string,number>
   names: Record<string, string>

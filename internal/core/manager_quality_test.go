@@ -72,7 +72,7 @@ func TestQualityMetrics(t *testing.T) {
 	q := NodeQuality{Capacity: 100}
 	sample := model.LoadSample{Up: true, HasStats: true, RX: 12500000, TX: 9000000}
 	q.score(sample, true, 0)
-	if q.Health != 85 || *q.Channel != 100 || q.Reasons[0] != "channel" {
+	if q.Health != 85 || *q.Channel != 100 || *q.RXMbps != 100 || *q.TXMbps != 72 || q.Reasons[0] != "channel" {
 		t.Fatal(q)
 	}
 	q = NodeQuality{}

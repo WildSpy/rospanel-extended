@@ -13,20 +13,44 @@ function measure(value?: number | null, unit = "") {
 
 type Snapshot = { quality?: NodeQuality };
 
+function useProbeHint() {
+  const { t } = useTranslation();
+  return (q?: Pick<NodeQuality, "method" | "issue" | "tcp_failed">) => [
+    q?.method && t(`nodeQuality.${q.method}`),
+    q?.issue && t(`nodeQuality.${q.issue}`, { defaultValue: t("serverLoad.noData") }),
+    q?.tcp_failed && t("nodeQuality.tcpFailed"),
+  ].filter(Boolean).join(" · ") || t("serverLoad.noData");
+}
+
 export function QualityStats({ quality: q }: Snapshot) {
   const { t } = useTranslation();
-  const total = q?.capacity && q.capacity > 0 ? " / " + measure(q.capacity) : "";
+  const hint = useProbeHint()(q);
+  const load = q?.capacity && q.capacity > 0 && q.channel != null ? 100 * q.channel / q.capacity : null;
+  const rate = (v?: number) => v == null ? "—" : t("serverLoad.rate.m", { n: measure(v) });
   const tone = !q || q.health === 0 ? "text-ink-muted" : q.health >= 90 ? "text-emerald-600" : q.health >= 70 ? "text-amber-600" : q.health >= 50 ? "text-orange-600" : "text-danger";
   const stats = [
-    ["channel", q?.channel == null && !total ? "—" : t("serverLoad.rate.m", { n: measure(q?.channel) + total })],
     ["loss", measure(q?.loss, "%")],
     ["latency", measure(q?.latency, " " + t("nodeQuality.ms"))],
     ["health", measure(q?.health, "/100")],
   ] as const;
   return (
-    <dl className="grid grid-cols-2 gap-2 rounded-xl bg-gray-50 px-3 py-2 text-xs sm:grid-cols-[2fr_1fr_1fr_1fr]">
+    <dl className="grid grid-cols-3 gap-3 rounded-xl bg-gray-50 px-3 py-2 text-xs sm:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="col-span-3 min-w-0 sm:col-span-1" title={t("nodeQuality.minute")}>
+        <dt className="flex justify-between gap-1 text-ink-muted">
+          {t("nodeQuality.channel")}
+          {load != null && <bdi dir="ltr" className="font-medium tabular-nums text-ink">{measure(load, "%")}</bdi>}
+        </dt>
+        <dd className="flex flex-wrap gap-x-2 font-medium tabular-nums text-ink">
+          <bdi dir="ltr">↓ {rate(q?.rx_mbps)}</bdi>
+          <bdi dir="ltr">↑ {rate(q?.tx_mbps)}</bdi>
+        </dd>
+        {load != null && <dd className="my-1 h-1 overflow-hidden rounded-full bg-gray-200">
+          <div className={`h-full rounded-full ${load >= 90 ? "bg-red-500" : load >= 70 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: Math.min(100, load) + "%" }} />
+        </dd>}
+        {!!q?.capacity && <dd className="text-ink-muted">{t("nodeQuality.limit")} <bdi dir="ltr">{rate(q.capacity)}</bdi></dd>}
+      </div>
       {stats.map(([key, value]) => (
-        <div key={key} className="min-w-0 break-words">
+        <div key={key} title={key === "health" ? undefined : hint} className="min-w-0 break-words">
           <dt className="text-ink-muted">{t(`nodeQuality.${key}`)}</dt>
           <dd className={`font-medium tabular-nums ${key === "health" ? tone : "text-ink"}`}><bdi dir="ltr">{value}</bdi></dd>
         </div>
@@ -36,12 +60,14 @@ export function QualityStats({ quality: q }: Snapshot) {
 }
 
 export function QualityDetails({ quality: q }: Snapshot) {
+  const probeHint = useProbeHint();
   const { t } = useTranslation();
   return (
     <section className="mb-5 grid gap-2 text-xs text-ink">
       <h3 className="text-sm font-medium">{t("nodeQuality.title")} · {q?.at ? fmtStamp(q.at) : t("serverLoad.noData")}</h3>
       <QualityStats quality={q} />
       <p className="text-ink-muted">{t("nodeQuality.hint")}</p>
+      <p>{probeHint(q)}</p>
       {!!q?.reasons?.length && (
         <div>
           <h4 className="font-medium">{t("nodeQuality.reasons")}</h4>
@@ -79,17 +105,17 @@ export function QualityTrends({ points, tick }: { points: LoadPoint[]; tick: (v:
     t, health, loss, latency: latency != null && latency >= 0 ? latency : null,
   }));
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2">
       {(["health", "loss", "latency"] as const).map((key) => {
         const label = t(`nodeQuality.${key}`);
         const unit = key === "loss" ? "%" : key === "latency" ? " " + t("nodeQuality.ms") : "";
         const values = data.flatMap((p) => p[key] == null ? [] : [p[key]]);
         return (
-          <section key={key} className="min-w-0">
+          <section key={key} className={key === "health" ? "col-span-full min-w-0" : "min-w-0"}>
             <h3 className="text-sm font-medium text-ink">{label}</h3>
             {values.length ? (
               <>
-                <p className="text-xs tabular-nums text-ink-muted">
+                <p className="mb-3 text-xs tabular-nums text-ink-muted">
                   <bdi dir="ltr">{measure(Math.min(...values), unit)} – {measure(Math.max(...values), unit)}</bdi>
                 </p>
                 <LoadArea data={data} height={150} tick={tick} stamp={fmtStamp}
@@ -107,6 +133,7 @@ export function QualityTrends({ points, tick }: { points: LoadPoint[]; tick: (v:
 }
 
 export const QualityNetwork = memo(function QualityNetwork({ nodeId }: { nodeId: number }) {
+  const probeHint = useProbeHint();
   const { t } = useTranslation();
   const [report, setReport] = useState<QualityReport>();
   const [start, setStart] = useState(0);
@@ -154,7 +181,7 @@ export const QualityNetwork = memo(function QualityNetwork({ nodeId }: { nodeId:
     const link = pairs.get(`${from}:${to}`);
     if (!link) return "—";
     return (
-      <div className="tabular-nums">
+      <div className="tabular-nums" title={probeHint(link.method || link.issue ? link : { method: "icmp" })}>
         <bdi dir="ltr" className="whitespace-nowrap">
           {measure(link.latency, ms)} · {measure(link.loss, "%")} · {measure(link.jitter, ms)}
         </bdi>

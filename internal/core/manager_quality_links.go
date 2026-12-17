@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"net"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -18,12 +19,15 @@ import (
 // QualityLink is directed. Server zero is the master. Loss is a percentage,
 // latency and jitter are milliseconds and At is panel receipt time.
 type QualityLink struct {
-	From    int64   `json:"from"`
-	To      int64   `json:"to"`
-	Loss    float64 `json:"loss"`
-	Latency float64 `json:"latency"`
-	Jitter  float64 `json:"jitter"`
-	At      int64   `json:"at"`
+	Method    string  `json:"method,omitempty"`
+	Issue     string  `json:"issue,omitempty"`
+	TCPFailed bool    `json:"tcp_failed,omitempty"`
+	From      int64   `json:"from"`
+	To        int64   `json:"to"`
+	Loss      float64 `json:"loss"`
+	Latency   float64 `json:"latency"`
+	Jitter    float64 `json:"jitter"`
+	At        int64   `json:"at"`
 }
 
 const linkTTL = 10 * time.Minute
@@ -45,7 +49,7 @@ type qualityLinks struct {
 	samples map[[2]int64]QualityLink
 }
 
-func (m *Manager) sampleLinks(nodes []model.Node, master string, now time.Time) {
+func (m *Manager) sampleLinks(nodes []model.Node, set *model.Settings, now time.Time) {
 	q := &m.links
 	q.mu.Lock()
 	if q.running || m.stopped() {
@@ -57,12 +61,23 @@ func (m *Manager) sampleLinks(nodes []model.Node, master string, now time.Time) 
 
 	// Only the addresses administrators advertised. Never disclose a node's
 	// observed sync source IP to other agents (NAT, reverse routes, CDN).
-	hosts := map[int64]string{0: master}
+	hosts := map[int64]string{0: set.Host}
+	ports := map[int64]int{}
 	for _, n := range nodes {
 		if !n.Enabled || !n.Joined() || n.ID <= 0 {
 			continue
 		}
 		hosts[n.ID] = n.Host
+		cfg := nodeSettings(set, &n)
+		switch {
+		case cfg.VLESSEnabled:
+			ports[n.ID] = cfg.VLESSPort
+		case cfg.RealityEnabled:
+			ports[n.ID] = cfg.RealityPort
+		}
+		if ports[n.ID] <= 0 || ports[n.ID] > 65535 {
+			ports[n.ID] = 443
+		}
 	}
 	m.runAsync(func() {
 		defer func() {
@@ -72,41 +87,90 @@ func (m *Manager) sampleLinks(nodes []model.Node, master string, now time.Time) 
 		}()
 		ctx, cancel := m.untilClose(45 * time.Second)
 		defer cancel()
+		issues := map[int64]string{}
 		for id, host := range hosts {
-			hosts[id] = qualityAddress(ctx, host)
+			hosts[id], issues[id] = qualityAddress(ctx, host)
 		}
 		if ctx.Err() != nil {
 			return
 		}
 		q.refresh(hosts, now)
-		q.measureMaster(ctx)
+		for id, ip := range hosts {
+			if id == 0 {
+				continue
+			}
+			if ip != "" && ip == hosts[0] {
+				issues[id] = "sameAddress"
+			}
+			if issues[id] != "" {
+				q.recordMaster(QualityLink{To: id, Issue: issues[id], Loss: -1, Latency: -1, Jitter: -1})
+			}
+		}
+		q.measureMaster(ctx, ports)
 	})
 }
 
-func qualityAddress(parent context.Context, host string) string {
+func qualityAddress(parent context.Context, host string) (string, string) {
 	if ip := nodeapi.LinkIP(host); ip.IsValid() {
-		return ip.String()
+		return ip.String(), ""
 	}
 	if !model.ValidServerHost(host) || net.ParseIP(host) != nil || !strings.Contains(host, ".") {
-		return ""
+		return "", "address"
 	}
 	ctx, cancel := context.WithTimeout(parent, time.Second)
 	defer cancel()
 	ips, err := net.DefaultResolver.LookupNetIP(ctx, "ip", strings.TrimSuffix(host, ".")+".")
 	if err != nil {
-		return ""
+		return "", "dnsError"
 	}
 	for _, addr := range ips {
 		if ip := nodeapi.LinkIP(addr.Unmap().String()); ip.IsValid() {
-			return ip.String()
+			return ip.String(), ""
 		}
 	}
-	return ""
+	return "", "address"
+}
+
+func (q *qualityLinks) recordMaster(l QualityLink) {
+	l.At = time.Now().Unix()
+	q.mu.Lock()
+	q.samples[[2]int64{0, l.To}] = l
+	q.mu.Unlock()
+}
+
+func masterProbe(ctx context.Context, id int64, ip string, port int, echo *nodeapi.LinkReport, issue string, dial func(context.Context, string, string) (net.Conn, error)) QualityLink {
+	l := QualityLink{To: id, Loss: -1, Latency: -1, Jitter: -1, Issue: issue}
+	if echo != nil {
+		l.Loss = echo.Loss
+		if echo.Latency >= 0 {
+			l.Method = "icmp"
+			l.Latency = echo.Latency
+			l.Jitter = echo.Jitter
+			return l
+		}
+		l.Issue = "noEcho"
+	}
+	// Use only the already validated literal IP. Never resolve again at dial time.
+	if !nodeapi.LinkIP(ip).IsValid() {
+		l.Issue = "address"
+		return l
+	}
+	addr := net.JoinHostPort(ip, strconv.Itoa(port))
+	start := time.Now()
+	conn, err := dial(ctx, "tcp", addr)
+	if err != nil {
+		l.TCPFailed = true
+		return l
+	}
+	l.Latency = float64(time.Since(start)) / float64(time.Millisecond)
+	l.Method = "tcp"
+	conn.Close()
+	return l
 }
 
 // Keep measurements used for cards independent of the slower peer rotation.
 // Up to four concurrent destinations, with a round-robin cap for large fleets.
-func (q *qualityLinks) measureMaster(ctx context.Context) {
+func (q *qualityLinks) measureMaster(ctx context.Context, ports map[int64]int) {
 	q.mu.Lock()
 	ids := slices.Clone(q.targets)
 	if len(ids) > 32 {
@@ -128,13 +192,12 @@ func (q *qualityLinks) measureMaster(ctx context.Context) {
 		sem <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-sem }()
-			r := nodeapi.MeasureLink(ctx, nodeapi.LinkProbe{IP: hosts[id]})
-			if r == nil {
-				return
+			echo, issue := nodeapi.MasterEcho(ctx, hosts[id])
+			dialer := net.Dialer{Timeout: time.Second}
+			l := masterProbe(ctx, id, hosts[id], ports[id], echo, issue, dialer.DialContext)
+			if ctx.Err() == nil {
+				q.recordMaster(l)
 			}
-			q.mu.Lock()
-			q.samples[[2]int64{0, id}] = QualityLink{From: 0, To: id, Loss: r.Loss, Latency: r.Latency, Jitter: r.Jitter, At: time.Now().Unix()}
-			q.mu.Unlock()
 		})
 	}
 	wg.Wait()
@@ -190,7 +253,7 @@ func (q *qualityLinks) exchange(id int64, req nodeapi.SyncRequest, now time.Time
 		now.Before(o.next.Add(nodeapi.LinkInterval)) && r.Jitter >= 0 && r.Jitter <= 2000 &&
 		((r.Loss == 100 && r.Latency == -1 && r.Jitter == 0) ||
 			(r.Loss >= 0 && r.Loss < 100 && r.Latency >= 0 && r.Latency <= 2000)) {
-		q.samples[[2]int64{id, o.last}] = QualityLink{id, o.last, r.Loss, r.Latency, r.Jitter, now.Unix()}
+		q.samples[[2]int64{id, o.last}] = QualityLink{From: id, To: o.last, Loss: r.Loss, Latency: r.Latency, Jitter: r.Jitter, At: now.Unix()}
 		o.job, o.fresh = nil, false
 	}
 	if !req.SupportsLinks || now.Before(o.next) {
