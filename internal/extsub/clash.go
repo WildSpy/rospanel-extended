@@ -23,6 +23,8 @@ import (
 func ClashProxy(ep Endpoint) (name, line string, ok bool) {
 	name = ep.Name
 	switch ep.Protocol {
+	case "mieru", "anytls", "snell", "trusttunnel", "amneziawg":
+		return clashExtended(ep)
 	case "vmess":
 		return name, clashVMess(ep, name), true
 	case "ss":

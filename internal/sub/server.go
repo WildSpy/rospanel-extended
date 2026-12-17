@@ -80,6 +80,13 @@ func (s Server) externalEndpoints() []extsub.Endpoint {
 }
 
 func (s Server) externalEndpoint(e model.ExtServer) (extsub.Endpoint, bool) {
+	proto := e.Protocol
+	if proto == "amneziawg" {
+		proto = model.LaneAWG
+	}
+	if s.Hidden[proto] {
+		return extsub.Endpoint{}, false
+	}
 	// Relayed servers and WireGuard credentials are never handed out directly.
 	if !e.Enabled || e.Relayed() || e.Protocol == model.ExtWireGuard || !s.allowsExt(e.ID) {
 		return extsub.Endpoint{}, false

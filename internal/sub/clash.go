@@ -2,6 +2,7 @@ package sub
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/branding"
@@ -129,13 +130,37 @@ func clashProxies(u model.User, srv Server, caps clashCaps) []clashProxy {
 		out[i].serverID = srv.Set.ServerID
 	}
 	for _, e := range srv.External {
-		if endpoint, ok := srv.externalEndpoint(e); ok {
+		if endpoint, ok := srv.externalEndpoint(e); ok && caps.external(endpoint) {
 			if name, line, ok := extsub.ClashProxy(endpoint); ok {
 				out = append(out, clashProxy{name: name, line: line, serverID: -1, externalID: e.ID})
 			}
 		}
 	}
 	return out
+}
+
+// An unsupported proxy type makes Mihomo reject the entire profile, including
+// the user's working local connections. Apply the same gates to imported links.
+func (c clashCaps) external(e extsub.Endpoint) bool {
+	switch e.Protocol {
+	case "amneziawg":
+		return c.awg
+	case model.LaneMieru:
+		return c.mieru
+	case model.LaneAnyTLS:
+		return c.anytls
+	case model.LaneTrustTunnel:
+		return c.trusttunnel
+	case model.LaneSnell:
+		_, _, q, ok := extsub.ExtendedCredentials(e)
+		if !ok {
+			return false
+		}
+		v, err := strconv.Atoi(q.Get("version"))
+		return err == nil && (v == model.SnellV5 || v == model.SnellV6) && c.snell(v)
+	default:
+		return true
+	}
 }
 
 // clashVLESSLine is the TCP-TLS lane (VLESS-Vision) as a Clash proxy named n, for uuid.

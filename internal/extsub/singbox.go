@@ -9,6 +9,9 @@ import (
 // tag. False for what sing-box cannot express: XHTTP, the HTTP-header masquerade,
 // a Trojan without TLS.
 func SingBoxOutbound(ep Endpoint, tag string) (map[string]any, bool) {
+	if ep.Protocol == "anytls" || ep.Protocol == "naive" {
+		return singBoxExtended(ep, tag)
+	}
 	if ep.Protocol == "vmess" {
 		return singboxVMess(ep, tag)
 	}

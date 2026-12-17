@@ -80,7 +80,15 @@ func DerivedHWID(source string) string {
 // decoded in place (a pasted happ:// link, a base64 blob, a list of links).
 func IsURL(source string) bool {
 	s := strings.ToLower(strings.TrimSpace(source))
+	if isTelegramProxy(s) {
+		return false
+	}
 	return strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://")
+}
+
+// These HTTPS links contain proxy credentials. Never fetch them as subscriptions.
+func isTelegramProxy(s string) bool {
+	return strings.HasPrefix(s, "https://t.me/proxy?") || strings.HasPrefix(s, "https://t.me/webproxy?")
 }
 
 // ValidateSource checks a source before it is stored: a URL must pass the same

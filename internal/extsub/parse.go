@@ -15,7 +15,7 @@ import (
 // Endpoint is one server from a subscription: the link as it will be handed on,
 // and what the panel needs to know about it without parsing the link again.
 type Endpoint struct {
-	Protocol string // vless | vmess | trojan | ss | hysteria2 | wireguard
+	Protocol string // canonical protocol, independent of the client's URI scheme
 	Host     string
 	Port     int
 	Name     string // the link's label (#fragment / vmess "ps"), or a made-up one
@@ -34,6 +34,9 @@ func (e Endpoint) Key() string {
 // credential is the part of the link that authenticates: the UUID, password or
 // Shadowsocks userinfo.
 func (e Endpoint) credential() string {
+	if user, pass, _, ok := ExtendedCredentials(e); ok {
+		return user + "\x00" + pass
+	}
 	if e.Protocol == "vmess" {
 		if cfg, ok := vmessConfig(e.Link); ok {
 			return cfg.ID
@@ -50,6 +53,9 @@ func (e Endpoint) credential() string {
 // understands — or is one with no usable host and port — reports false.
 func Parse(raw string) (Endpoint, bool) {
 	raw = strings.TrimSpace(raw)
+	if isTelegramProxy(strings.ToLower(raw)) {
+		raw = "tg://" + raw[len("https://t.me/"):]
+	}
 	scheme, _, ok := strings.Cut(raw, "://")
 	if !ok {
 		return Endpoint{}, false
@@ -61,10 +67,15 @@ func Parse(raw string) (Endpoint, bool) {
 		return parseShadowsocks(raw)
 	case "vless", "trojan", "hysteria2", "hysteria", "hy2":
 		return parseURLLink(raw)
-	case "wireguard", "wg":
+	case "wg":
+		if ep, ok := parseExtended(raw); ok {
+			return ep, true
+		}
+		fallthrough
+	case "wireguard":
 		return parseWireGuard(raw)
 	}
-	return Endpoint{}, false
+	return parseExtended(raw)
 }
 
 // ParseAll reads a list of links, keeping the first of any duplicates.
@@ -231,6 +242,9 @@ func anyInt(v any) int {
 // that cannot be read keeps its own label.
 func WithName(raw, name string) string {
 	raw = strings.TrimSpace(raw)
+	if ep, ok := parseExtended(raw); ok {
+		return renameExtended(ep, name)
+	}
 	if strings.HasPrefix(strings.ToLower(raw), "vmess://") {
 		body := strings.TrimPrefix(raw, raw[:len("vmess://")])
 		if i := strings.IndexByte(body, '#'); i >= 0 {

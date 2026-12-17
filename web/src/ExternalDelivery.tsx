@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { canRelay } from "./externalProtocols";
 import {
   type ExtRelayVia,
   type ExtRouting,
@@ -72,6 +73,8 @@ export function ExternalDeliveryDialog({
   const onlyWG = servers.length > 0 && servers.every((s) => s.protocol === "wireguard");
 
   const [relays, setRelays] = useState<ExtRelayVia[]>(sub.relays ?? []);
+  const hasDirectOnly = servers.some((s) => !canRelay(s.protocol));
+  const relayable = servers.some((s) => canRelay(s.protocol));
   const [mode, setMode] = useState<"direct" | "via">(relays.length > 0 || onlyWG ? "via" : "direct");
   const [rules, setRules] = useState<ExtRule[]>(sub.routing?.rules ?? []);
   // The geo databases' categories, for the chips a rule picks from (as the server's
@@ -169,7 +172,7 @@ export function ExternalDeliveryDialog({
       onSaved();
     }).catch((e) => notifyError(errMessage(e)));
 
-  const canSave = mode === "direct" ? !onlyWG : relays.length > 0;
+  const canSave = mode === "direct" ? !onlyWG : relayable && relays.length > 0;
 
   return (
     <Modal
@@ -190,7 +193,8 @@ export function ExternalDeliveryDialog({
       }
     >
       <div className="flex flex-col gap-6">
-        {!onlyWG && (
+        {hasDirectOnly && <p className="text-xs text-warning">{t("external.directOnly")}</p>}
+        {!onlyWG && relayable && (
         <section className="flex flex-col gap-2">
           <SegmentedControl
             fullWidth
@@ -210,7 +214,12 @@ export function ExternalDeliveryDialog({
         )}
         {onlyWG && <p className="text-xs leading-relaxed text-ink-muted">{t("extRoute.viaHintWG")}</p>}
 
-        {mode === "via" && (
+        {!relayable && relays.length > 0 && (
+          <Button variant="light" onClick={() => setMode("direct")} disabled={mode === "direct"}>
+            {t("extRoute.modeDirect")}
+          </Button>
+        )}
+        {mode === "via" && relayable && (
           <>
             <section className="flex flex-col gap-2">
               <Heading n={1} title={t("extRoute.servers")} hint={t(wg ? "extRoute.serversHintWG" : "extRoute.serversHint")} />

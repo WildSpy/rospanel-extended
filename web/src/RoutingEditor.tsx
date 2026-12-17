@@ -4,6 +4,8 @@ import i18n, { locale } from "./i18n";
 import { inPanelTz } from "./tz";
 import { listGroups, type EgressLane, type GeoFile, type GroupRef, type RoutingConfig } from "./api";
 import { fmtBytes } from "./format";
+import { containsDirectLink } from "./externalProtocols";
+import { notifyError } from "./notify";
 import {
   Button,
   Checkbox,
@@ -971,14 +973,24 @@ export function RoutingEditor({
                   <TagsInput
                     label={t("route.proxiesManual")}
                     value={lane.manual}
-                    onChange={(v) => patchLane(lane.id, { manual: v })}
+                    onChange={(v) => {
+                      if (v.some((item) => !lane.manual.includes(item) && containsDirectLink(item))) {
+                        return notifyError(t("external.directOnly"));
+                      }
+                      patchLane(lane.id, { manual: v });
+                    }}
                     placeholder={t("route.proxyPlaceholder")}
                   />
                 ) : (
                   <TagsInput
                     label={t("route.proxyUrlLists")}
                     value={lane.urls}
-                    onChange={(v) => patchLane(lane.id, { urls: v })}
+                    onChange={(v) => {
+                      if (v.some((item) => !lane.urls.includes(item) && containsDirectLink(item))) {
+                        return notifyError(t("external.directOnly"));
+                      }
+                      patchLane(lane.id, { urls: v });
+                    }}
                     placeholder={t("route.proxyUrlPlaceholder")}
                   />
                 )}

@@ -198,6 +198,13 @@ const ExtWireGuard = "wireguard"
 // WireGuard server rides only the first of our servers its subscription names — two of
 // ours dialling one config would take its peer from each other.
 func (e ExtServer) RelayVias() []ExtRelayVia {
+	// A subscription can mix client-only links and Xray outbounds. Only
+	// advertise a relay for a protocol the relay server can actually dial.
+	switch e.Protocol {
+	case "vless", "vmess", "trojan", "ss", "hysteria2", ExtWireGuard:
+	default:
+		return nil
+	}
 	if e.Protocol != ExtWireGuard || len(e.Relays) == 0 {
 		return e.Relays
 	}

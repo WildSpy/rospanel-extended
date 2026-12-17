@@ -33,6 +33,9 @@ func Parse(lines []string) []model.ProxyEndpoint {
 		// A share link is an upstream too: kept whole, since the outbound is built
 		// from it, and identified the way a subscription identifies it.
 		if ep, ok := extsub.Parse(ln); ok {
+			if _, supported := extsub.ServerOutbound(ep.Link, "check"); !supported {
+				continue
+			}
 			key := "link:" + ep.Key()
 			if _, dup := seen[key]; dup {
 				continue

@@ -18,6 +18,7 @@ import {
   updateExternalSource,
 } from "./api";
 import { ExternalDeliveryDialog } from "./ExternalDelivery";
+import { canRelay, externalLabel, isTelegramProxy, validExternalSource } from "./externalProtocols";
 import { useAction, useShowMore } from "./hooks";
 import i18n, { locale } from "./i18n";
 import { errMessage, notifyError, notifySuccess } from "./notify";
@@ -58,6 +59,7 @@ function fmtWhen(unix: number): string {
 // pasted payload of any length.
 function sourceKind(source: string): "url" | "happ" | "text" {
   const s = source.trim().toLowerCase();
+  if (isTelegramProxy(s) || /[\r\n]/.test(s)) return "text";
   if (s.startsWith("https://") || s.startsWith("http://")) return "url";
   if (s.startsWith("happ://crypt")) return "happ";
   return "text";
@@ -272,7 +274,9 @@ function ExtSubCard({
   // WireGuard servers are never handed out as they are, so with no server of ours
   // chosen a WireGuard-only subscription reaches no one.
   const relays = sub.relays ?? [];
-  const undelivered = relays.length === 0 && servers.length > 0 && servers.every((x) => x.protocol === "wireguard");
+  const undelivered = servers.length > 0 && servers.every((x) =>
+    relays.length ? !canRelay(x.protocol) : x.protocol === "wireguard",
+  );
   const relayServer = relays.length ? nodes.find((n) => n.id === relays[0].server_id) : undefined;
   const delivery =
     undelivered
@@ -363,6 +367,9 @@ function ExtSubCard({
           {" · "}
           {t("external.lastRead", { when: fmtWhen(sub.last_fetch_at) })}
         </span>
+        {servers.some((s) => s.protocol === "amneziawg") && (
+          <span className="basis-full text-xs text-warning">{t("external.awgWarning")}</span>
+        )}
         {sub.last_error && <span className="basis-full text-xs text-warning">{sub.last_error}</span>}
       </div>
       {open && <ServerList sub={sub} servers={servers} busy={busy} onToggle={onToggle} onRenamed={onRenamed} />}
@@ -421,7 +428,7 @@ function ServerList({
                 <IconPencil size={13} />
               </IconButton>
               <Badge color="gray" size="xs">
-                {x.protocol}
+                {externalLabel(x.protocol)}
               </Badge>
               <span className="truncate font-mono text-xs text-ink-muted">
                 {x.host}:{x.port}
@@ -524,8 +531,7 @@ function IdentityFields({
 // so it is deliberately not computed here for a source that is not a URL, where no
 // fetch happens and no device is ever presented.
 function derivedHWIDPlaceholder(source: string): string {
-  const s = source.trim();
-  return /^https?:\/\//i.test(s) ? i18n.t("external.hwidAuto") : "—";
+  return sourceKind(source) === "url" ? i18n.t("external.hwidAuto") : "—";
 }
 
 // EditExternalDialog changes where a subscription is read from and who the panel says
@@ -544,6 +550,7 @@ function EditExternalDialog({
   const { t } = useTranslation();
   const [name, setName] = useState(sub.name);
   const [source, setSource] = useState(sub.source);
+  const valid = useMemo(() => validExternalSource(source), [source]);
   const [identity, setIdentity] = useState<ExtIdentity>({ ...EMPTY_EXT_IDENTITY, ...sub.identity });
   const { busy, run } = useAction();
 
@@ -559,6 +566,8 @@ function EditExternalDialog({
       <div className="flex flex-col gap-4">
         <TextInput label={t("external.name")} value={name} onChange={setName} placeholder={t("external.namePlaceholder")} />
         <Textarea label={t("external.source")} value={source} onChange={setSource} rows={4} />
+        <p className="text-xs text-ink-muted">{t("external.addHint")}</p>
+        {source.trim() && !valid && <p className="text-xs text-danger">{t("external.invalidSource")}</p>}
         {/* Only a source the panel fetches is asked who is calling: a pasted list or
             WireGuard configs are read in place. */}
         {sourceKind(source) === "url" && <IdentityFields source={source} value={identity} onChange={setIdentity} />}
@@ -566,7 +575,7 @@ function EditExternalDialog({
           <Button variant="light" color="gray" onClick={onClose} disabled={busy}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={submit} loading={busy} disabled={!source.trim()}>
+          <Button onClick={submit} loading={busy} disabled={!valid}>
             {t("common.save")}
           </Button>
         </div>
@@ -581,6 +590,7 @@ function AddExternalDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
   const { t } = useTranslation();
   const [name, setName] = useState("");
   const [source, setSource] = useState("");
+  const valid = useMemo(() => validExternalSource(source), [source]);
   const [identity, setIdentity] = useState<ExtIdentity>(EMPTY_EXT_IDENTITY);
   const { busy, run } = useAction();
 
@@ -601,8 +611,9 @@ function AddExternalDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
           value={source}
           onChange={setSource}
           rows={5}
-          placeholder={"https://provider.example/sub/…\nhapp://crypt5/…\nvless://…\n[Interface] … (WireGuard .conf)"}
+          placeholder={"https://provider.example/sub/…\nhapp://crypt5/…\nmierus://…\ntg://webproxy?…\n[Interface] … (WireGuard .conf)"}
         />
+        {source.trim() && !valid && <p className="text-xs text-danger">{t("external.invalidSource")}</p>}
         {/* Only a source the panel fetches is asked who is calling: a pasted list or
             WireGuard configs are read in place. */}
         {sourceKind(source) === "url" && <IdentityFields source={source} value={identity} onChange={setIdentity} />}
@@ -610,7 +621,7 @@ function AddExternalDialog({ onClose, onAdded }: { onClose: () => void; onAdded:
           <Button variant="light" color="gray" onClick={onClose} disabled={busy}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={submit} loading={busy} disabled={!source.trim()}>
+          <Button onClick={submit} loading={busy} disabled={!valid}>
             {t("external.import")}
           </Button>
         </div>

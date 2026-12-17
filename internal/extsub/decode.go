@@ -49,7 +49,7 @@ func Decode(body []byte) []string {
 	if IsWireGuardConf(s) {
 		out := WireGuardConfLinks(s)
 		for _, l := range Lines(s) {
-			if scheme, _, ok := strings.Cut(l, "://"); ok && knownScheme(strings.ToLower(scheme)) {
+			if shareScheme(l) {
 				out = append(out, l)
 			}
 		}
@@ -76,11 +76,16 @@ func Lines(s string) []string {
 // hasShareLink reports whether any line carries a scheme this package parses.
 func hasShareLink(lines []string) bool {
 	for _, l := range lines {
-		if scheme, _, ok := strings.Cut(l, "://"); ok && knownScheme(strings.ToLower(scheme)) {
+		if shareScheme(l) {
 			return true
 		}
 	}
 	return false
+}
+
+func shareScheme(line string) bool {
+	scheme, _, ok := strings.Cut(line, "://")
+	return ok && (knownScheme(strings.ToLower(scheme)) || isTelegramProxy(strings.ToLower(line)))
 }
 
 func knownScheme(s string) bool {
@@ -88,5 +93,5 @@ func knownScheme(s string) bool {
 	case "vless", "vmess", "trojan", "ss", "hysteria2", "hysteria", "hy2", "wireguard", "wg":
 		return true
 	}
-	return false
+	return extendedProtocol(s) != ""
 }

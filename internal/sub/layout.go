@@ -89,7 +89,7 @@ func ApplyLayout(servers []Server, groups []model.ClashAutoGroup, layout *model.
 			if x.Label != "" {
 				e.Name, e.CustomName = x.Label, x.Label
 			}
-			appendPart(Server{Set: srv.Set, Access: model.Access{Tokens: map[string]bool{model.ExtToken(e.ID): true}}, External: []model.ExtServer{e}}, x)
+			appendPart(Server{Set: srv.Set, Hidden: srv.Hidden, Access: model.Access{Tokens: map[string]bool{model.ExtToken(e.ID): true}}, External: []model.ExtServer{e}}, x)
 		}
 	}
 	slices.SortStableFunc(parts, func(a, b part) int { return cmp.Compare(a.rank, b.rank) })

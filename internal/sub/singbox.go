@@ -21,7 +21,7 @@ func SingBoxJSON(u model.User, set *model.Settings) string {
 // singboxProxies builds the protocol outbounds + their tags for one server. Tags
 // carry the node label (see Settings.ProtoLabel) so multi-node configs stay
 // unambiguous.
-func singboxProxies(u model.User, srv Server) (proxies []any, tags []string, sources []clashProxy) {
+func singboxProxies(u model.User, srv Server, caps SingBoxCaps) (proxies []any, tags []string, sources []clashProxy) {
 	set := srv.Set
 	nV := link.LabelFor(model.ProtoVLESS, u, set)
 	nH := link.LabelFor(model.ProtoHysteria, u, set)
@@ -81,6 +81,9 @@ func singboxProxies(u model.User, srv Server) (proxies []any, tags []string, sou
 		}
 	}
 	for _, ext := range srv.External {
+		if (ext.Protocol == model.LaneAnyTLS && !caps.AnyTLS) || (ext.Protocol == model.LaneNaive && !caps.Naive) {
+			continue
+		}
 		e, ok := srv.externalEndpoint(ext)
 		if !ok {
 			continue
@@ -198,7 +201,7 @@ func singboxJSON(u model.User, servers []Server, caps SingBoxCaps, configured ..
 	local := servers[0].Set
 
 	var sources []clashProxy
-	proxies, tags := singboxProxiesAll(u, servers, &sources)
+	proxies, tags := singboxProxiesAll(u, servers, &sources, caps)
 	if caps.Naive {
 		naiveOut, naiveTags := singboxNaiveAll(u, servers, tags, &sources)
 		proxies, tags = append(proxies, naiveOut...), append(tags, naiveTags...)
@@ -339,8 +342,10 @@ func SingBoxWithTemplate(u model.User, servers []Server, template string, caps S
 		return singboxJSON(u, servers, caps, configured...), err
 	}
 	var sources []clashProxy
-	proxies, tags := singboxProxiesAll(u, servers, &sources)
-	if caps.Naive && naiveResolvable(template) {
+	templateCaps := caps
+	templateCaps.Naive = caps.Naive && naiveResolvable(template)
+	proxies, tags := singboxProxiesAll(u, servers, &sources, templateCaps)
+	if templateCaps.Naive {
 		naiveOut, naiveTags := singboxNaiveAll(u, servers, tags, &sources)
 		proxies, tags = append(proxies, naiveOut...), append(tags, naiveTags...)
 	}
@@ -519,12 +524,12 @@ var singboxAppUA = regexp.MustCompile(`^SF[AIMT] \(sing-box (\d+)\.(\d+)`)
 // outbound shares. A duplicate tag is fatal in sing-box — the selector would name it
 // twice and the profile is refused — so the de-duplication is not cosmetic; see
 // uniqueLabel for how two differently-named lanes end up asking for the same tag.
-func singboxProxiesAll(u model.User, servers []Server, sources *[]clashProxy) ([]any, []string) {
+func singboxProxiesAll(u model.User, servers []Server, sources *[]clashProxy, caps SingBoxCaps) ([]any, []string) {
 	var proxies []any
 	var tags []string
 	seen := map[string]int{}
 	for _, srv := range servers {
-		p, t, src := singboxProxies(u, srv)
+		p, t, src := singboxProxies(u, srv, caps)
 		for i := range p {
 			uniq := uniqueLabel(seen, t[i])
 			if uniq != t[i] {
