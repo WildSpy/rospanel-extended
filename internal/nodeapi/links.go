@@ -69,20 +69,20 @@ func MeasureLink(ctx context.Context, job LinkProbe) *LinkReport {
 }
 
 func measureEcho(ctx context.Context, ip netip.Addr, ticket string) *LinkReport {
-	r, _ := echoResult(ctx, ip, ticket)
+	r, _ := echoResult(ctx, ip, ticket, false)
 	return r
 }
 
 // MasterEcho keeps diagnostic codes local to the panel.
-func MasterEcho(ctx context.Context, address string) (*LinkReport, string) {
+func MasterEcho(ctx context.Context, address string, auto bool) (*LinkReport, string) {
 	ip := LinkIP(address)
 	if !ip.IsValid() || ctx.Err() != nil {
 		return nil, "address"
 	}
-	return echoResult(ctx, ip, "")
+	return echoResult(ctx, ip, "", auto)
 }
 
-func echoResult(ctx context.Context, ip netip.Addr, ticket string) (*LinkReport, string) {
+func echoResult(ctx context.Context, ip netip.Addr, ticket string, auto bool) (*LinkReport, string) {
 	network, ping, bind, proto := "ip4:icmp", "udp4", "0.0.0.0", 1
 	var echo, reply icmp.Type = ipv4.ICMPTypeEcho, ipv4.ICMPTypeEchoReply
 	if ip.Is6() {
@@ -91,16 +91,24 @@ func echoResult(ctx context.Context, ip netip.Addr, ticket string) (*LinkReport,
 	}
 	// Linux checks ping_group_range for datagram ICMP. Try the actual socket
 	// so group membership and network namespace policy are both respected.
+	permissionIssue := "icmpPermission"
 	var conn *icmp.PacketConn
 	var err error
 	if runtime.GOOS == "linux" {
 		conn, err = icmp.ListenPacket(ping, bind)
+		if auto && errors.Is(err, os.ErrPermission) && os.Getegid() == 0 {
+			permissionIssue = "pingSetupFailed"
+			conn, err = temporaryPing("/proc/sys/net/ipv4/ping_group_range", func() (*icmp.PacketConn, error) { return icmp.ListenPacket(ping, bind) })
+			if errors.Is(err, errRestoreRange) {
+				return nil, "restoreRange"
+			}
+		}
 	}
 	if runtime.GOOS != "linux" || err != nil {
 		conn, err = icmp.ListenPacket(network, bind)
 	}
 	if errors.Is(err, os.ErrPermission) {
-		return nil, "icmpPermission"
+		return nil, permissionIssue
 	}
 	if err != nil {
 		return nil, "icmpError"

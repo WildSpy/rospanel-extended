@@ -502,6 +502,8 @@ func (rt *Router) panelMux() http.Handler {
 	canSettingsManage("POST /api/settings/maintenance", rt.saveMaintenance)
 	canSecurityManage("POST /api/settings/probe-detect", rt.saveProbeDetect)
 	canSecurityManage("POST /api/settings/probe-block", rt.saveProbeBlock)
+	authedOwner("GET /api/settings/network-monitor", rt.networkMonitor)
+	authedOwner("POST /api/settings/network-monitor", rt.networkMonitor)
 	canSettingsManage("POST /api/settings/watchdog", rt.saveWatchdog)
 	canSecurityView("GET /api/security/probes", rt.listProbes)
 	// Where clients may connect from (panel_connpolicy.go).

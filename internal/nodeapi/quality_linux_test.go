@@ -40,7 +40,7 @@ func TestLinuxQualityEcho(t *testing.T) {
 			c.Close()
 			ctx, cancel := context.WithTimeout(t.Context(), LinkTimeout)
 			defer cancel()
-			r, issue := echoResult(ctx, netip.MustParseAddr(tc.ip), "test")
+			r, issue := echoResult(ctx, netip.MustParseAddr(tc.ip), "test", false)
 			if r == nil || r.Loss != 0 || r.Latency < 0 || issue != "" {
 				t.Fatal(r, issue)
 			}

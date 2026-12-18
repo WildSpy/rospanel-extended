@@ -1220,7 +1220,8 @@ type Settings struct {
 	// requests the decoy site doesn't have). Detection never changes the reply.
 	ProbeDetect bool `json:"-"`
 	// WatchdogEnabled turns the wedged-process auto-recovery on/off (default on).
-	WatchdogEnabled bool `json:"-"`
+	WatchdogEnabled bool           `json:"-"`
+	NetworkMonitor  NetworkMonitor `json:"-"`
 	// ProbeBlock drops a flagged scanner's IP at the firewall (default off). The daily
 	// scanner digest has no setting of its own — it rides the AdminEventProbe alert
 	// category, like every other admin notification.

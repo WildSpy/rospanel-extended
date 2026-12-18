@@ -19,7 +19,8 @@ import { errMessage, notifyError } from "./notify";
 import { Button, CenterLoader, Code, Modal, ReadOnly, Spinner, useConfirm } from "./ui";
 import { type NodeUpdateRun, NodeUpdateProgress, runSettled } from "./NodeUpdateProgress";
 import { reloadOnVersion } from "./update";
-import { useCan } from "./role";
+import { NetworkMonitorDialog } from "./NetworkMonitorDialog";
+import { useIsOwner, useCan } from "./role";
 import { AddNodeDialog, InstallCommandModal } from "./AddNodeDialog";
 import { NodeCard } from "./NodeCard";
 import { MultiHopDialog } from "./MultiHopDialog";
@@ -29,6 +30,8 @@ import { agentSkew, cmpVersion, serverName } from "./NodeStatus";
 
 export function NodesPanel() {
   const { t } = useTranslation();
+  const owner = useIsOwner();
+  const [monitorOpen, setMonitorOpen] = useState(false);
   const canServers = useCan("servers.view");
   const canRouting = useCan("routing.view");
   const canManage = useCan("servers.manage");
@@ -203,6 +206,12 @@ export function NodesPanel() {
             {t("nodes.addNode")}
           </Button>
         )}
+        {owner && (
+          <Button size="sm" variant="outline" color="gray" onClick={() => setMonitorOpen(true)}>
+            {t("networkMonitor.title")}
+          </Button>
+        )}
+        {owner && monitorOpen && <NetworkMonitorDialog onClose={() => setMonitorOpen(false)} />}
         {canServers && (
           <Button size="sm" variant="outline" color="gray" onClick={() => setMultiHopOpen(true)}>
             {t("inb.multiHop")}

@@ -42,6 +42,8 @@ type linkOrigin struct {
 type qualityLinks struct {
 	mu      sync.Mutex
 	running bool
+	config  model.NetworkMonitor
+	next    time.Time
 	cursor  int
 	hosts   map[int64]string
 	targets []int64
@@ -56,6 +58,20 @@ func (m *Manager) sampleLinks(nodes []model.Node, set *model.Settings, now time.
 		q.mu.Unlock()
 		return
 	}
+	cfg := set.NetworkMonitor
+	if cfg != q.config {
+		q.config = cfg
+		q.next = time.Time{}
+		q.origins = nil
+		q.samples = nil
+		q.hosts = nil
+		q.targets = nil
+	}
+	if cfg.Mode == "off" || !cfg.Valid() || now.Add(time.Second).Before(q.next) {
+		q.mu.Unlock()
+		return
+	}
+	q.next = now.Add(time.Duration(cfg.Interval) * time.Second)
 	q.running = true
 	q.mu.Unlock()
 
@@ -106,7 +122,7 @@ func (m *Manager) sampleLinks(nodes []model.Node, set *model.Settings, now time.
 				q.recordMaster(QualityLink{To: id, Issue: issues[id], Loss: -1, Latency: -1, Jitter: -1})
 			}
 		}
-		q.measureMaster(ctx, ports)
+		q.measureMaster(ctx, ports, cfg)
 	})
 }
 
@@ -150,6 +166,9 @@ func masterProbe(ctx context.Context, id int64, ip string, port int, echo *nodea
 		}
 		l.Issue = "noEcho"
 	}
+	if dial == nil {
+		return l
+	}
 	// Use only the already validated literal IP. Never resolve again at dial time.
 	if !nodeapi.LinkIP(ip).IsValid() {
 		l.Issue = "address"
@@ -170,7 +189,7 @@ func masterProbe(ctx context.Context, id int64, ip string, port int, echo *nodea
 
 // Keep measurements used for cards independent of the slower peer rotation.
 // Up to four concurrent destinations, with a round-robin cap for large fleets.
-func (q *qualityLinks) measureMaster(ctx context.Context, ports map[int64]int) {
+func (q *qualityLinks) measureMaster(ctx context.Context, ports map[int64]int, cfg model.NetworkMonitor) {
 	q.mu.Lock()
 	ids := slices.Clone(q.targets)
 	if len(ids) > 32 {
@@ -192,15 +211,27 @@ func (q *qualityLinks) measureMaster(ctx context.Context, ports map[int64]int) {
 		sem <- struct{}{}
 		wg.Go(func() {
 			defer func() { <-sem }()
-			echo, issue := nodeapi.MasterEcho(ctx, hosts[id])
+			var echo *nodeapi.LinkReport
+			var issue string
+			if cfg.Mode != "tcp" {
+				echo, issue = nodeapi.MasterEcho(ctx, hosts[id], cfg.AutoPing)
+			}
 			dialer := net.Dialer{Timeout: time.Second}
-			l := masterProbe(ctx, id, hosts[id], ports[id], echo, issue, dialer.DialContext)
+			dial := dialer.DialContext
+			if cfg.Mode == "icmp" {
+				dial = nil
+			}
+			l := masterProbe(ctx, id, hosts[id], ports[id], echo, issue, dial)
 			if ctx.Err() == nil {
 				q.recordMaster(l)
 			}
 		})
 	}
 	wg.Wait()
+}
+
+func (q *qualityLinks) ttlSeconds() int64 {
+	return max(int64(linkTTL/time.Second), int64(q.config.Interval)+int64(nodeWatchInterval/time.Second))
 }
 
 func (q *qualityLinks) refresh(hosts map[int64]string, now time.Time) {
@@ -222,7 +253,7 @@ func (q *qualityLinks) refresh(hosts map[int64]string, now time.Time) {
 		}
 	}
 	for k, s := range q.samples {
-		if changed(k[0]) || changed(k[1]) || now.Unix()-s.At >= int64(linkTTL/time.Second) {
+		if changed(k[0]) || changed(k[1]) || now.Unix()-s.At >= q.ttlSeconds() {
 			delete(q.samples, k)
 		}
 	}
@@ -240,6 +271,9 @@ func (q *qualityLinks) refresh(hosts map[int64]string, now time.Time) {
 func (q *qualityLinks) exchange(id int64, req nodeapi.SyncRequest, now time.Time) *nodeapi.LinkProbe {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	if !q.config.Peers {
+		return nil
+	}
 	host, ok := q.hosts[id]
 	if !ok {
 		return nil
@@ -272,7 +306,7 @@ func (q *qualityLinks) exchange(id int64, req nodeapi.SyncRequest, now time.Time
 		}
 		var ticket [16]byte
 		rand.Read(ticket[:])
-		o.last, o.next, o.fresh = to, now.Add(nodeapi.LinkInterval), id != 0
+		o.last, o.next, o.fresh = to, now.Add(time.Duration(q.config.Interval)*time.Second), id != 0
 		o.job = &nodeapi.LinkProbe{Ticket: hex.EncodeToString(ticket[:]), IP: q.hosts[to]}
 		return o.job
 	}
@@ -296,7 +330,7 @@ func (m *Manager) qualityLinks(now time.Time) []QualityLink {
 	q.mu.Lock()
 	out := make([]QualityLink, 0, len(q.samples))
 	for _, s := range q.samples {
-		if now.Unix()-s.At < int64(linkTTL/time.Second) {
+		if now.Unix()-s.At < q.ttlSeconds() {
 			out = append(out, s)
 		}
 	}

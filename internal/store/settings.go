@@ -63,7 +63,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	var subShowConfigs, statusEn, maintenanceMode, probeDetect, watchdogEnabled int
 	var probeBlock int
 	var routingCfg, subRulesJSON, subDPIJSON, clashAutoGroupsJSON string
-	var layoutsJSON string
+	var layoutsJSON, monitorJSON string
 	var reachCountries string
 	var mtprotoEn, mtprotoWeb, mtprotoWebOnly int
 	var snellEn int
@@ -113,7 +113,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       hwid_enabled, hwid_require, hwid_fallback_limit, hwid_ttl_days,
 		       device_count_mode, ip_fallback_limit,
 		       sub_show_configs, status_enabled, status_path, sub_rules, maintenance_mode,
-		       probe_detect, watchdog_enabled, probe_block, sub_dpi,
+		       probe_detect, watchdog_enabled, network_monitor, probe_block, sub_dpi,
 		       sub_order_mode, master_country, master_sort_weight, master_capacity, master_channel_mbps, master_hide_when_full,
 		       master_traffic_limit, master_traffic_period, master_hide_when_over, master_traffic_reset_day,
 		       sub_hide_offline, conn_policy, sub_happ_crypt,
@@ -177,7 +177,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&hwidEn, &hwidRequire, &st.HWIDFallbackLimit, &st.HWIDTTLDays,
 		&st.DeviceCountMode, &st.IPFallbackLimit,
 		&subShowConfigs, &statusEn, &st.StatusPath, &subRulesJSON, &maintenanceMode,
-		&probeDetect, &watchdogEnabled, &probeBlock, &subDPIJSON,
+		&probeDetect, &watchdogEnabled, &monitorJSON, &probeBlock, &subDPIJSON,
 		&st.SubOrderMode, &st.MasterPlacement.Country, &st.MasterPlacement.Weight,
 		&st.MasterPlacement.Capacity, &st.MasterPlacement.ChannelMbps, &masterHideFull,
 		&st.MasterPlacement.TrafficLimit, &st.MasterPlacement.TrafficPeriod, &masterHideOver,
@@ -317,6 +317,9 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	st.MaintenanceMode = maintenanceMode != 0
 	st.ProbeDetect = probeDetect != 0
 	st.WatchdogEnabled = watchdogEnabled != 0
+	if json.Unmarshal([]byte(monitorJSON), &st.NetworkMonitor) != nil || !st.NetworkMonitor.Valid() {
+		st.NetworkMonitor = model.NetworkMonitor{Mode: "off", Interval: 60}
+	}
 	st.ProbeBlock = probeBlock != 0
 	// Decrypt at-rest secret fields (legacy plaintext rows pass through).
 	st.TGBotToken = decField(st.TGBotToken)
@@ -1118,4 +1121,15 @@ func (s *Store) EnsureXHTTPPath(gen func() (string, error)) error {
 func (s *Store) EnsureMiniAppPath(gen func() string) error {
 	_, err := s.db.Exec(`UPDATE settings SET miniapp_path = ? WHERE id = 1 AND miniapp_path = ''`, gen())
 	return err
+}
+
+func (s *Store) SetNetworkMonitor(c model.NetworkMonitor) error {
+	if !c.Valid() {
+		return fmt.Errorf("invalid network monitor settings")
+	}
+	b, err := json.Marshal(c)
+	if err != nil {
+		return err
+	}
+	return s.setSetting("network_monitor", string(b))
 }

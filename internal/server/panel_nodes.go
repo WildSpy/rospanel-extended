@@ -609,3 +609,28 @@ func (rt *Router) regenNodeJoin(w http.ResponseWriter, r *http.Request, id int64
 		"offline_install_command": rt.nodeOfflineInstallCommand(r, nodePath, token),
 	})
 }
+
+func (rt *Router) networkMonitor(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		st, err := rt.mgr.Store().GetSettings()
+		if err != nil {
+			writeManagerErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, st.NetworkMonitor)
+		return
+	}
+	var c model.NetworkMonitor
+	if !decodeJSON(w, r, &c) {
+		return
+	}
+	if !c.Valid() {
+		writeErrCode(w, http.StatusBadRequest, "err.badRequestBody", "неверное тело запроса")
+		return
+	}
+	if err := rt.mgr.Store().SetNetworkMonitor(c); err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	writeOK(w)
+}

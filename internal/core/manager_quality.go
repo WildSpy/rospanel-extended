@@ -12,6 +12,7 @@ import (
 
 // NodeQuality is an immutable minute snapshot. A missing measurement is never a zero.
 type NodeQuality struct {
+	measuredAt int64
 	RXMbps     *float64          `json:"rx_mbps,omitempty"`
 	TXMbps     *float64          `json:"tx_mbps,omitempty"`
 	Method     string            `json:"method,omitempty"`
@@ -205,6 +206,7 @@ func masterMetrics(links []QualityLink) map[int64]NodeQuality {
 	var loss, latency float64
 	var count, replies int
 	var method, commonIssue string
+	var latest int64
 	for _, l := range links {
 		if l.From != model.LocalNodeID || l.To == model.LocalNodeID {
 			continue
@@ -214,7 +216,8 @@ func masterMetrics(links []QualityLink) map[int64]NodeQuality {
 		} else if commonIssue != l.Issue {
 			commonIssue = "noSamples"
 		}
-		q := NodeQuality{Method: l.Method, Issue: l.Issue, TCPFailed: l.TCPFailed}
+		latest = max(latest, l.At)
+		q := NodeQuality{measuredAt: l.At, Method: l.Method, Issue: l.Issue, TCPFailed: l.TCPFailed}
 		if l.Loss >= 0 {
 			q.Loss = &l.Loss
 			count++
@@ -232,7 +235,7 @@ func masterMetrics(links []QualityLink) map[int64]NodeQuality {
 		}
 		out[l.To] = q
 	}
-	q := NodeQuality{Method: method}
+	q := NodeQuality{Method: method, measuredAt: latest}
 	if count == 0 && len(out) > 0 {
 		q.Issue = commonIssue
 	}
@@ -255,10 +258,10 @@ func (m *Manager) sampleQuality(nodes []model.Node, now time.Time, samples []mod
 		return
 	}
 	m.sampleLinks(nodes, set, now)
-	// A stale echo must not count as another failed measurement.
+	// Keep the last reading until the next scheduled probe plus one watch tick.
 	links := m.qualityLinks(now)
 	metrics := masterMetrics(slices.DeleteFunc(links, func(l QualityLink) bool {
-		return now.Unix()-l.At >= qualityTTL
+		return now.Unix()-l.At >= int64(set.NetworkMonitor.Interval)+int64(nodeWatchInterval/time.Second)
 	}))
 	byID := make(map[int64]*model.Node, len(nodes))
 	for i := range nodes {
@@ -270,6 +273,12 @@ func (m *Manager) sampleQuality(nodes []model.Node, now time.Time, samples []mod
 		n := byID[s.NodeID]
 		cfg, live := set, true
 		q := metrics[s.NodeID]
+		if set.NetworkMonitor.Mode == "off" {
+			q.Issue = "monitorOff"
+		}
+		if set.NetworkMonitor.Mode == "tcp" && q.Issue == "" {
+			q.Issue = "tcpOnly"
+		}
 		q.At = now.Unix()
 		q.Capacity = set.MasterPlacement.ChannelMbps
 		if n != nil {
@@ -281,10 +290,14 @@ func (m *Manager) sampleQuality(nodes []model.Node, now time.Time, samples []mod
 		m.quality.attachTraffic(s.NodeID, q.Protocols, q.At)
 		q.score(*s, live, m.NodeSyncFails(s.NodeID))
 		health := float64(q.Health)
-		s.Health, s.Loss, s.Latency = &health, q.Loss, q.Latency
+		s.Health = &health
 		m.quality.mu.RLock()
 		old := m.quality.byID[s.NodeID]
 		m.quality.mu.RUnlock()
+		// A slower network probe is displayed between ticks but counted only once.
+		if prev := old.current(q.At); prev == nil || prev.measuredAt != q.measuredAt {
+			s.Loss, s.Latency = q.Loss, q.Latency
+		}
 		next[s.NodeID] = old.add(&q)
 	}
 	m.quality.mu.Lock()

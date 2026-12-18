@@ -48,6 +48,8 @@ func TestCustomRoleGatesBySection(t *testing.T) {
 		{"GET", "/api/events", 200},
 		{"GET", "/api/settings", 200},
 		{"GET", "/api/billing", 200}, // the user card's plan list rides on users.view
+		{"GET", "/api/settings/network-monitor", 403},
+		{"POST", "/api/settings/network-monitor", 403},
 		{"POST", "/api/settings/maintenance", 403},
 		{"POST", "/api/users", 403},
 		{"DELETE", "/api/users/1", 403},
@@ -409,8 +411,9 @@ func TestEveryPanelRouteHasAPermission(t *testing.T) {
 			unguarded[p] = true // master migration and pprof are the owner's
 		}
 	}
-	// Backups, restore and the factory reset are the owner's too.
-	for _, p := range []string{"POST /api/settings/local-backup", "GET /api/backup", "GET /api/backup/info",
+	// Network monitoring, backups, restore and the factory reset are the owner's too.
+	for _, p := range []string{"GET /api/settings/network-monitor", "POST /api/settings/network-monitor",
+		"POST /api/settings/local-backup", "GET /api/backup", "GET /api/backup/info",
 		"POST /api/backup/inspect", "POST /api/restore", "POST /api/reset"} {
 		unguarded[p] = true
 	}

@@ -184,3 +184,26 @@ func TestLoadSeriesExtraFigures(t *testing.T) {
 		t.Fatalf("old row = %+v", rows[0])
 	}
 }
+
+func TestNetworkMonitor(t *testing.T) {
+	s := openTestStore(t)
+	st, err := s.GetSettings()
+	if err != nil || st.NetworkMonitor != (model.NetworkMonitor{Mode: "auto", Interval: 60}) {
+		t.Fatal(st.NetworkMonitor, err)
+	}
+	for _, mode := range []string{"tcp", "icmp", "off", "auto"} {
+		c := model.NetworkMonitor{Mode: mode, Interval: 300, Peers: mode == "icmp", AutoPing: mode == "auto"}
+		if err := s.SetNetworkMonitor(c); err != nil {
+			t.Fatal(err)
+		}
+		st, err = s.GetSettings()
+		if err != nil || st.NetworkMonitor != c {
+			t.Fatal(err)
+		}
+	}
+	for _, c := range []model.NetworkMonitor{{Mode: "tcp", AutoPing: true, Interval: 60}, {Mode: "off", Peers: true, Interval: 60}, {Mode: "bad", Interval: 60}, {Mode: "icmp", Interval: 1}} {
+		if s.SetNetworkMonitor(c) == nil {
+			t.Fatal(c)
+		}
+	}
+}

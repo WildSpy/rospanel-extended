@@ -4712,3 +4712,13 @@ export const getUserPluginFields = (userId: number) =>
   api<{ plugins: PluginFieldsBlock[] }>(
     `api/users/${userId}/plugin-fields?lang=${currentLang()}`,
   )
+
+export type NetworkMonitor = {
+  mode: "auto" | "icmp" | "tcp" | "off"
+  interval: number
+  auto_ping: boolean
+  peers: boolean
+}
+export const getNetworkMonitor = () => api<NetworkMonitor>("api/settings/network-monitor")
+export const saveNetworkMonitor = (config: NetworkMonitor) =>
+  api<{ ok: boolean }>("api/settings/network-monitor", { method: "POST", body: JSON.stringify(config) })
