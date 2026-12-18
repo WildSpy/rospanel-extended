@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.22.0](https://github.com/WildSpy/rospanel-extended/compare/v5.21.0...v5.22.0) (2026-12-18)
+
+
+### Features
+
+* **monitoring:** добавить выбор метода и интервала сетевых проверок и настройку ICMP ([cef9e13](https://github.com/WildSpy/rospanel-extended/commit/cef9e132cbb9dca68e2d14339c4703a545ae5c13))
+* **monitoring:** добавить здоровье серверов и контроль качества связи ([faf6987](https://github.com/WildSpy/rospanel-extended/commit/faf6987c72b2185da3710f2fc4573030426298b4))
+
+
+### Bug Fixes
+
+* **monitoring:** добавить резервный замер TCP и исправить отображение канала и графиков ([df306ad](https://github.com/WildSpy/rospanel-extended/commit/df306ad511b6dae8bfa213f1a06d04ec5c561798))
+* **monitoring:** использовать непривилегированный ICMP в Linux и уточнить диагностику мастера ([b6384c4](https://github.com/WildSpy/rospanel-extended/commit/b6384c4a0e0d2bae3d352a9d8b23428aab688cdc))
+
 ## [5.21.0](https://github.com/WildSpy/rospanel-extended/compare/v5.20.0...v5.21.0) (2026-12-17)
 
 
