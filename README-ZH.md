@@ -111,6 +111,8 @@ sudo mv -f /usr/local/bin/rospanel.prev /usr/local/bin/rospanel && sudo systemct
 
 ### 连接说明
 
+自定义入站连接还支持 Trojan、Shadowsocks-2022、TURN-VK 和 WireGuard。面板内置了伪装网站（12 种模板）。
+
 - NaiveProxy 和 Mieru 默认关闭。前者共用 VLESS 的 TLS 端口，需要可信证书，后者使用独立端口。
 - Snell 为每位用户分配独立的 TCP 端口，以 UUID 为密钥。Shadowrocket 支持 `snell://`。Clash 配置中的 v5 需要 mihomo 1.19.26+，v6 需要 1.19.34+。
 - Telegram 支持独立端口上的 MTProto fake TLS 和通过 TCP 443 上的 WebSocket 连接的 WEB 代理。后者需要自有域名和可信证书。仅启用 WEB 时不会开放 fake TLS 端口。链接位于订阅页。

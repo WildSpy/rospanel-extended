@@ -137,6 +137,8 @@ sudo mv -f /usr/local/bin/rospanel.prev /usr/local/bin/rospanel && sudo systemct
 
 ### إعدادات الاتصال
 
+تدعم الاتصالات الواردة المخصصة أيضًا Trojan وShadowsocks-2022 وTURN-VK وWireGuard. يمكنك اختيار تصميم موقع التمويه من القوالب المدمجة (12 قالبًا).
+
 - يُعطّل NaiveProxy وMieru افتراضيًا. يشارك الأول منفذ TLS مع VLESS ويتطلب شهادة موثوقة، ويستخدم الثاني منفذًا مستقلًا.
 - يخصص Snell منفذ TCP لكل مستخدم ويستخدم UUID مفتاحًا. يدعم Shadowrocket روابط `snell://`. تتطلب ملفات Clash نواة mihomo بإصدار 1.19.26 أو أحدث لـ v5 و1.19.34 أو أحدث لـ v6.
 - يدعم Telegram وكيل MTProto مع fake TLS على منفذ مستقل ووكيل WEB عبر WebSocket على منفذ TCP 443. يتطلب WEB نطاقًا خاصًا وشهادة موثوقة. يبقى منفذ fake TLS مغلقًا في وضع WEB فقط. الروابط متاحة في صفحة الاشتراك.
