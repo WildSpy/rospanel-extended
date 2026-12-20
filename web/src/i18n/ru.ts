@@ -64,6 +64,8 @@ const ru = {
     menu: "Меню",
     language: "Язык",
     theme: "Тема",
+    interfaceStyle: "Стиль интерфейса",
+    classicStyle: "Классический",
     themeAuto: "Как в системе",
     themeLight: "Светлая",
     themeDark: "Тёмная",

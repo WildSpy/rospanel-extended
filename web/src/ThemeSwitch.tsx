@@ -2,6 +2,7 @@
 // A globe-like trigger in the desktop's top bar and a row in the phone's account
 // sheet, the same two shapes as the language picker.
 import { useTranslation } from "react-i18next";
+import { StylePicker } from "./extended/StylePicker";
 import { useBrand, type ThemeMode } from "./brand";
 import { cn, Dropdown, DropdownItem, IconCheck, IconMoon, IconSun } from "./ui";
 
@@ -25,7 +26,7 @@ export function ThemeMenu() {
   return (
     <Dropdown
       align="end"
-      width={180}
+      width={212}
       trigger={
         <span
           title={t("common.theme")}
@@ -44,6 +45,7 @@ export function ThemeMenu() {
           </span>
         </DropdownItem>
       ))}
+      <StylePicker />
     </Dropdown>
   );
 }

@@ -486,13 +486,14 @@ export function Button({
   );
   if (href) {
     return (
-      <a className={cls} href={href} target={target} title={title} rel="noreferrer">
+      <a data-rp-button={variant} className={cls} href={href} target={target} title={title} rel="noreferrer">
         {children}
       </a>
     );
   }
   return (
     <button
+      data-rp-button={variant}
       className={cls}
       disabled={disabled || loading || ro}
       onClick={onClick}
@@ -628,7 +629,7 @@ export function TableShell({
         className,
       )}
     >
-      <table className="w-full text-sm">{children}</table>
+      <table data-rp-ui="table" className="w-full text-sm">{children}</table>
     </div>
   );
 }
@@ -705,6 +706,7 @@ export function Card({
 }) {
   return (
     <div
+      data-rp-ui="card"
       className={cn(
         "rounded-2xl border border-brand-600/6 bg-white shadow-sm transition",
         "hover:shadow-lg flex flex-col",
@@ -1898,6 +1900,7 @@ export function Badge({
 }) {
   return (
     <span
+      data-rp-ui="badge"
       title={title}
       className={cn(
         "inline-flex items-center rounded-md font-medium whitespace-nowrap",
@@ -2090,6 +2093,7 @@ export function Panel({
 }) {
   return (
     <section
+      data-rp-ui="panel"
       className={cn(
         "flex min-w-0 flex-col rounded-xl border border-brand-600/10 bg-white",
         className,
@@ -2172,7 +2176,7 @@ export function KpiTile({
   tone?: Tone;
 }) {
   return (
-    <div className="rounded-xl border border-brand-600/10 bg-white p-3.5">
+    <div data-rp-ui="kpi" className="rounded-xl border border-brand-600/10 bg-white p-3.5">
       <p className={MICRO}>{label}</p>
       <p
         className={cn(
@@ -2214,6 +2218,7 @@ export function MiniBar({
       </span>
       <span className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-gray-200">
         <span
+          data-rp-ui="bar"
           className={cn("block h-full rounded-full", loadColor(p))}
           style={{ width: `${p}%` }}
         />
@@ -2309,6 +2314,7 @@ export function SegmentedControl({
   const xs = size === "xs";
   return (
     <div
+      data-rp-ui="segments"
       className={cn(
         "inline-flex rounded-lg bg-gray-100 p-0.5",
         fullWidth && "flex w-full",
@@ -2433,6 +2439,7 @@ export function Modal({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the backdrop is a mouse
           affordance; a keyboard dismisses the dialog with Escape (useEscape above). */}
       <div
+        data-rp-ui="backdrop"
         className="absolute inset-0 animate-fade-in bg-black/40"
         onClick={dismissible ? onClose : undefined}
       />
@@ -2440,6 +2447,7 @@ export function Modal({
           rounding only where it meets the page, and carries a handle — the shape a
           thumb expects to be able to push back down. Above 640px it is a dialog. */}
       <div
+        data-rp-ui="modal"
         className={cn(
           "relative z-10 flex w-full flex-col overflow-clip bg-white shadow-xl",
           "max-h-[92dvh] rounded-t-2xl animate-slide-in-up",
@@ -2486,6 +2494,7 @@ export function Modal({
         </div>
         {footer && (
           <div
+            data-rp-ui="footer"
             className="shrink-0 border-t border-gray-100 px-5 py-3.5"
             style={{
               paddingBottom: "calc(0.875rem + env(safe-area-inset-bottom))",

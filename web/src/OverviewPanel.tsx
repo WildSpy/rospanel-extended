@@ -15,6 +15,7 @@ import {
 } from "./api";
 import { ABUSE_WINDOW_DAYS } from "./AbuseList";
 import { type Bar, DayBars } from "./charts";
+import { Trend } from "./extended/Trend";
 import { actionMeta, eventDetails } from "./events";
 import { fmtBytes, fmtDuration, fmtStamp, localDay } from "./format";
 import { useAction } from "./hooks";
@@ -482,7 +483,10 @@ export function OverviewPanel() {
           tone={s.online_users > 0 ? "success" : "default"}
         />
         <KpiTile
-          label={t("overview.trafficToday")}
+          label={<span data-rp-ui="traffic-label">
+            {t("overview.trafficToday")}
+            <Trend points={sparkDays} />
+          </span>}
           value={fmtBytes(s.traffic_today)}
           note={
             trend === null

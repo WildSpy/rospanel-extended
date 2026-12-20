@@ -65,6 +65,8 @@ const fa: Dict = {
     menu: "منو",
     language: "زبان",
     theme: "پوسته",
+    interfaceStyle: "سبک رابط کاربری",
+    classicStyle: "کلاسیک",
     themeAuto: "مطابق سیستم",
     themeLight: "روشن",
     themeDark: "تیره",

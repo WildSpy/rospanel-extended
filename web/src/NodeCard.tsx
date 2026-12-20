@@ -228,6 +228,7 @@ export function NodeCard({
 
   return (
     <section
+      data-rp-ui="card"
       className={cn(
         "rounded-xl border border-brand-600/10 bg-white",
         !node.enabled && !node.is_local && "opacity-55",

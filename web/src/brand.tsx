@@ -18,6 +18,7 @@ import {
   type ReactNode,
 } from 'react'
 import { getBranding, type BrandingInfo, type ThemeColors } from './api'
+import { aurora, isExtended, useExtended } from './extended/style'
 
 const DEFAULT_NAME = 'РосПанель'
 const DEFAULT_THEME: ThemeColors = {
@@ -85,9 +86,11 @@ function wantsDark(mode: ThemeMode, sysDark: boolean): boolean {
 // paint applies whichever theme should show now. The stock light theme is what
 // the compiled CSS already has, so its defaults clear the overrides; the dark one
 // has no compiled twin and sets every variable.
-function paint(info: BrandingInfo, mode: ThemeMode, sysDark: boolean) {
-  if (wantsDark(mode, sysDark)) applyTheme(info.theme_dark, null)
-  else applyTheme(info.theme ?? DEFAULT_THEME, info.default_theme ?? DEFAULT_THEME)
+function paint(info: BrandingInfo, mode: ThemeMode, sysDark: boolean, extended = isExtended()) {
+  const dark = wantsDark(mode, sysDark)
+  const theme = dark ? info.theme_dark : info.theme ?? DEFAULT_THEME
+  const defaults = dark ? { ...DEFAULT_DARK, accent: DEFAULT_THEME.accent } : DEFAULT_THEME
+  applyTheme(extended ? aurora(theme, defaults, dark) : theme, dark ? null : info.default_theme ?? DEFAULT_THEME)
 }
 
 const BrandCtx = createContext<BrandState | null>(null)
@@ -257,6 +260,7 @@ function cachedInfo(): BrandingInfo | null {
 }
 paint(cachedInfo() ?? FALLBACK, readMode(), darkQuery()?.matches ?? false)
 export function BrandProvider({ children }: { children: ReactNode }) {
+  const extended = useExtended()
   const [info, setInfo] = useState<BrandingInfo | null>(null)
   const [logoBust, setLogoBust] = useState(0)
   const [mode, setModeState] = useState<ThemeMode>(readMode)
@@ -293,14 +297,14 @@ export function BrandProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!info) return
-    paint(info, mode, sysDark)
+    paint(info, mode, sysDark, extended)
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify(info))
     } catch {
       /* no cache: the first paint is the stock theme */
     }
     document.title = info.panel_name || DEFAULT_NAME
-  }, [info, mode, sysDark])
+  }, [info, mode, sysDark, extended])
 
   const value = useMemo<BrandState>(() => {
     const i = info ?? FALLBACK

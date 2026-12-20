@@ -65,6 +65,8 @@ const en: Dict = {
     menu: "Menu",
     language: "Language",
     theme: "Theme",
+    interfaceStyle: "Interface style",
+    classicStyle: "Classic",
     themeAuto: "System",
     themeLight: "Light",
     themeDark: "Dark",

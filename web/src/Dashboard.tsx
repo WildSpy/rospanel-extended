@@ -7,6 +7,9 @@ import { Credentials } from "./Credentials";
 import { ChangelogModal } from "./ChangelogModal";
 import { LangMenu, LangRow } from "./LangSwitch";
 import { ThemeMenu, ThemeRow } from "./ThemeSwitch";
+import { StylePicker } from "./extended/StylePicker";
+import { useExtended } from "./extended/style";
+import { useBrand } from "./brand";
 import { type MessageHooks, MessageHooksContext } from "./messageHooks";
 import { BrandLogo } from "./Logo";
 import { OverviewPanel } from "./OverviewPanel";
@@ -161,6 +164,8 @@ export function Dashboard({
   // cannot use is not rendered at all rather than rendered disabled. If someone
   // navigates to /settings by hand without the permissions for it, `tab` falls back
   // to the dashboard rather than showing a page whose every request would 403.
+  const extended = useExtended();
+  const brand = useBrand();
   const NAV: { value: Tab; label: string; icon: ReactNode }[] = [
     ...(canOverview
       ? [{ value: "overview" as Tab, label: t("nav.overview"), icon: <IconPulse size={18} /> }]
@@ -245,10 +250,13 @@ export function Dashboard({
     // scrolls. body carries the safe-area insets (index.css), so they come off
     // the available height here rather than being padded a second time.
     <div className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-hidden">
-      <aside className="hidden w-56 shrink-0 flex-col border-e border-brand-600/6 bg-gray-50 sm:flex">
+      <aside data-rp-ui="sidebar" className="hidden w-56 shrink-0 flex-col border-e border-brand-600/6 bg-gray-50 sm:flex">
         <div className="flex h-13 shrink-0 items-center gap-2.5 border-b border-brand-600/6 px-4">
           <BrandLogo size={22} />
-          {version && (
+          {extended && !brand.has_custom_logo && brand.panel_name === brand.default_name && (
+            <span data-rp-ui="edition">Extended</span>
+          )}
+          {!extended && version && (
             <Mono className="ms-auto shrink-0 text-[11px] text-ink-muted">
               {version}
             </Mono>
@@ -260,6 +268,7 @@ export function Dashboard({
             <NavItem
               key={n.value}
               label={n.label}
+              icon={extended ? n.icon : null}
               active={tab === n.value}
               onClick={() => go(n.value)}
             />
@@ -270,6 +279,7 @@ export function Dashboard({
             Xray version used to be chrome; they belong to the Overview and to the
             server's Domain tab, where they can be acted on. */}
         <div className="mt-auto border-t border-brand-600/6 p-3">
+          {extended && version && <Mono className="mb-1 block px-2 text-[11px] text-ink-muted">{version}</Mono>}
           <Dropdown
             up
             align="start"
@@ -376,6 +386,7 @@ export function Dashboard({
                 ))}
                 <LangRow />
                 <ThemeRow />
+                <StylePicker mobile />
                 <MoreRow
                   item={{ label: t("nav.logout"), onClick: doLogout, danger: true }}
                   onDone={() => setMoreOpen(false)}
@@ -390,13 +401,14 @@ export function Dashboard({
             Named rather than "the first four": the roster sits above Settings in the
             sidebar, and a thumb reaching for Settings must not find it missing.
             Rows are 44px tall: the whole strip is a touch target, not a dense one. */}
-        <nav className="relative z-40 flex shrink-0 border-t border-brand-600/6 bg-gray-50 px-1 py-1.5 sm:hidden">
+        <nav data-rp-ui="dock" className="relative z-40 flex shrink-0 border-t border-brand-600/6 bg-gray-50 px-1 py-1.5 sm:hidden">
           {NAV.slice(0, BOTTOM_TABS).map((n) => {
             const active = !moreOpen && tab === n.value;
             return (
               <button
                 type="button"
                 key={n.value}
+                aria-current={active ? "page" : undefined}
                 onClick={() => {
                   setMoreOpen(false);
                   go(n.value);
@@ -442,10 +454,12 @@ export function Dashboard({
 // carries "you are here" in the console theme, where the active row is a tint
 // rather than a border.
 function NavItem({
+  icon,
   label,
   active,
   onClick,
 }: {
+  icon: ReactNode;
   label: string;
   active: boolean;
   onClick: () => void;
@@ -460,12 +474,12 @@ function NavItem({
         active ? "accent-tint text-ink" : "text-ink-muted hover:bg-gray-100",
       )}
     >
-      <span
+      {icon ?? <span
         className={cn(
           "size-1.5 shrink-0 rounded-full",
           active ? "bg-brand-600" : "bg-gray-400",
         )}
-      />
+      />}
       <span className="truncate">{label}</span>
     </button>
   );

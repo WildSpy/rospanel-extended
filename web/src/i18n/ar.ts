@@ -65,6 +65,8 @@ const ar: Dict = {
     menu: "القائمة",
     language: "اللغة",
     theme: "السمة",
+    interfaceStyle: "نمط الواجهة",
+    classicStyle: "كلاسيكي",
     themeAuto: "حسب النظام",
     themeLight: "فاتحة",
     themeDark: "داكنة",

@@ -65,6 +65,8 @@ const zh: Dict = {
     menu: "菜单",
     language: "语言",
     theme: "主题",
+    interfaceStyle: "界面风格",
+    classicStyle: "经典",
     themeAuto: "跟随系统",
     themeLight: "浅色",
     themeDark: "深色",
