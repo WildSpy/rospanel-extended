@@ -5,11 +5,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"io"
 	"net"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -334,6 +336,24 @@ func TestApplyChangesUsersLive(t *testing.T) {
 	}
 }
 
+// Mux.Close cancels the context, but a separate goroutine closes the TCP listener.
+func requireTCPPortReleased(t *testing.T, port int) {
+	t.Helper()
+	addr := ":" + strconv.Itoa(port)
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		ln, err := net.Listen("tcp", addr)
+		if err == nil {
+			ln.Close()
+			return
+		}
+		if !errors.Is(err, syscall.EADDRINUSE) || !time.Now().Before(deadline) {
+			t.Fatalf("cannot rebind TCP port %d: %v", port, err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestPortChangeMovesTheListener(t *testing.T) {
 	s, _, l := startLane(t, TCP)
 	moved := Listen{Port: freePort(t, TCP), Transport: TCP}
@@ -349,21 +369,13 @@ func TestPortChangeMovesTheListener(t *testing.T) {
 	}
 	defer conn.Close()
 	echoes(t, conn, []byte("moved"))
-	if ln, err := net.Listen("tcp", ":"+strconv.Itoa(l.Port)); err != nil {
-		t.Fatalf("the old port is still held: %v", err)
-	} else {
-		ln.Close()
-	}
+	requireTCPPortReleased(t, l.Port)
 
 	// Off: nothing listens.
 	if err := s.Apply(Listen{}, "", nil); err != nil {
 		t.Fatal(err)
 	}
-	if ln, err := net.Listen("tcp", ":"+strconv.Itoa(moved.Port)); err != nil {
-		t.Fatalf("still listening after switching off: %v", err)
-	} else {
-		ln.Close()
-	}
+	requireTCPPortReleased(t, moved.Port)
 }
 
 // With no users the lane still runs (mieru refuses an empty table) and lets nobody in.
