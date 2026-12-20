@@ -221,6 +221,12 @@ func TestAgainstRealXrayAndNaive(t *testing.T) {
 	}
 	// The same transfers over VLESS-Vision through the same Xray, for scale.
 	vlessSocks := freePort(t)
+	// The control client may use a different trust store than Go or Chromium.
+	// Keep certificate validation enabled and scope the lab CA to this outbound.
+	clientTLS := map[string]any{"serverName": "naive.test", "fingerprint": "chrome"}
+	if ca := os.Getenv("RP_NAIVE_E2E_CA"); ca != "" {
+		clientTLS["certificates"] = []any{map[string]any{"usage": "verify", "certificateFile": ca}}
+	}
 	vclient := runXray(t, dir, work, "client.json", map[string]any{
 		"log": map[string]any{"loglevel": "warning"},
 		"inbounds": []any{map[string]any{"listen": "127.0.0.1", "port": vlessSocks, "protocol": "socks",
@@ -229,7 +235,7 @@ func TestAgainstRealXrayAndNaive(t *testing.T) {
 			"settings": map[string]any{"vnext": []any{map[string]any{"address": "127.0.0.1", "port": vlessPort,
 				"users": []any{map[string]any{"id": uuid, "flow": xray.VisionFlow, "encryption": "none"}}}}},
 			"streamSettings": map[string]any{"network": "tcp", "security": "tls",
-				"tlsSettings": map[string]any{"serverName": "naive.test", "fingerprint": "chrome"}}}},
+				"tlsSettings": clientTLS}}},
 	})
 	waitPort(t, vlessSocks)
 	viaVLESS := socksClient(vlessSocks)

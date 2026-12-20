@@ -15,7 +15,8 @@ Before pushing changes to a branch that triggers a RosPanel release, merging a r
 Особенности релизов этого репозитория:
 - Версию поднимает только release-please по Conventional Commits в `main` (`feat` → minor, `fix` → patch); `internal/version/version.go`, `docs/openapi.json` и `.release-please-manifest.json` вручную не правятся. Merge release PR публикует GitHub Release, бинарники `rospanel-linux-{amd64,arm64}` с `SHA256SUMS` и образ `ghcr.io/wildspy/rospanel-extended`.
 - После push в `main` release-please сам создаёт и обновляет release PR — перед локальной сборкой или новой работой подтягивать `origin/main`, иначе бинарник получит устаревший номер версии.
-- Базой для `./scripts/release-lab.sh` брать предыдущий релиз этого форка: `BASELINE_IMAGE=ghcr.io/wildspy/rospanel-extended:<предыдущая версия>` (значение по умолчанию в скрипте указывает на образ Shu1t3).
+- Перед публикацией dev и стабильной версии обязателен `BASELINE_IMAGE=ghcr.io/wildspy/rospanel-extended:<предыдущая стабильная версия> bash scripts/release-preflight.sh`. Укажи фактическую версию вместо заполнителя. Запускай на чистом кандидате, сохрани лог и SHA.
+- Общий сценарий собирает SPA, запускает Go-тесты, затем **обязательный** `scripts/integration-lab.sh` (FireHOL, AmneziaWG через Mihomo, прямой и обратный Multi-Hop, NaiveProxy с VLESS и без него) и `scripts/release-lab.sh` для Linux arm64 и amd64. Пропущенный интеграционный тест не считается успешным. Нужны Docker с поддержкой обеих архитектур и TUN. Остальные проверки навыка сохраняются.
 - Самообновление ставит только строго более новую версию: локальная сборка с тем же номером, что и опубликованный релиз, не перезаписывается до следующего релиза.
 
 ---
