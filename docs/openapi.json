@@ -6479,6 +6479,10 @@
           "name": {
             "type": "string"
           },
+          "next_reset_at": {
+            "format": "int64",
+            "type": "integer"
+          },
           "no_sub_page": {
             "type": "boolean"
           },
@@ -6506,6 +6510,9 @@
             "type": "string"
           },
           "speed_limit": {
+            "type": "integer"
+          },
+          "speed_override": {
             "type": "integer"
           },
           "status": {

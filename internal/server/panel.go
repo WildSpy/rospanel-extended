@@ -26,6 +26,7 @@ import (
 // protocols).
 type userView struct {
 	model.User
+	NextResetAt int64  `json:"next_reset_at,omitempty"`
 	SystemEmail string `json:"system_email"` // Xray client id "u<id>" (logs/stats/links)
 	SubURL      string `json:"sub_url"`
 	VLESS       string `json:"vless"`
@@ -76,6 +77,7 @@ type namedLink struct {
 // per request rather than per user.
 func makeUserView(u model.User, set *model.Settings, userBotUsername string, custom []model.Inbound, groups []model.GroupRef, access model.Access) userView {
 	v := userView{
+		NextResetAt:    u.NextQuotaReset(set.Location()),
 		User:           u,
 		SystemEmail:    model.UserEmail(u.ID),
 		SubURL:         sub.URL(set, u.SubToken),
