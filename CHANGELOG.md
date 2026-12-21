@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.23.0](https://github.com/WildSpy/rospanel-extended/compare/v5.22.0...v5.23.0) (2026-12-21)
+
+
+### Features
+
+* **branding:** обновить логотип РосПанель Extended и компактную иконку ([3d8123c](https://github.com/WildSpy/rospanel-extended/commit/3d8123c72b4ad87dce7cff8ed22c812428ba5ce1))
+* **ui:** добавить стиль Extended с палитрой Aurora и переключением на классический вид ([a2103cf](https://github.com/WildSpy/rospanel-extended/commit/a2103cfcf76a18ed5601d2f1000341484f798792))
+* **ui:** доработать мониторинг и оформление Extended, синхронизировать favicon ([aaf5292](https://github.com/WildSpy/rospanel-extended/commit/aaf52921811e85ff409220f8a223c351fd2cd82b))
+* **users:** сохранять личный лимит скорости и показывать расход и сброс квоты ([931959c](https://github.com/WildSpy/rospanel-extended/commit/931959c424d8338a3e94e1031a0dec70eff8f2cf))
+
+
+### Bug Fixes
+
+* **abuse:** исключить служебные адреса и FakeIP из проверок репутации ([6774403](https://github.com/WildSpy/rospanel-extended/commit/67744035f057fcec1c951a7a044680fb1fc66149))
+
 ## [5.22.0](https://github.com/WildSpy/rospanel-extended/compare/v5.21.0...v5.22.0) (2026-12-18)
 
 
