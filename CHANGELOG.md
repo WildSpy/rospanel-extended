@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.24.0](https://github.com/WildSpy/rospanel-extended/compare/v5.23.1...v5.24.0) (2026-12-21)
+
+
+### Features
+
+* **cdn:** add per-node CDN cascades and XHTTP GET subscription profiles ([0ff74b6](https://github.com/WildSpy/rospanel-extended/commit/0ff74b68bcd2176a49385bacfbe34742f84eb869))
+
 ## [5.23.1](https://github.com/WildSpy/rospanel-extended/compare/v5.23.0...v5.23.1) (2026-12-21)
 
 
