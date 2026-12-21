@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.24.1](https://github.com/WildSpy/rospanel-extended/compare/v5.24.0...v5.24.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **cdn:** исправить пресет Yandex в mihomo, сохранение подключений и проверку CDN ([2b00350](https://github.com/WildSpy/rospanel-extended/commit/2b00350951112cffebb82d2e2fee99ddddeab6fb))
+
 ## [5.24.0](https://github.com/WildSpy/rospanel-extended/compare/v5.23.1...v5.24.0) (2026-12-21)
 
 
