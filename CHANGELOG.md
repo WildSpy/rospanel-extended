@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.23.1](https://github.com/WildSpy/rospanel-extended/compare/v5.23.0...v5.23.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **reality:** сохранять домены SNI без Enter в VLESS → Tor и основных подключениях ([3c50c9b](https://github.com/WildSpy/rospanel-extended/commit/3c50c9b8db25a3da2ec3637627bd1ac372e525f6))
+
 ## [5.23.0](https://github.com/WildSpy/rospanel-extended/compare/v5.22.0...v5.23.0) (2026-12-21)
 
 
