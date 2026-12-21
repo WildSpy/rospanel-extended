@@ -154,12 +154,17 @@ func startLane(t *testing.T, transport string) (*Server, *fakeXray, Listen) {
 // client is the official mieru client, on the given credentials.
 func client(t *testing.T, l Listen, name, pass string) mieruclient.Client {
 	t.Helper()
+	return clientWithDialer(t, l, name, pass, nil)
+}
+
+func clientWithDialer(t *testing.T, l Listen, name, pass string, d apicommon.Dialer) mieruclient.Client {
+	t.Helper()
 	tp := appctlpb.TransportProtocol_TCP
 	if l.Transport == UDP {
 		tp = appctlpb.TransportProtocol_UDP
 	}
 	c := mieruclient.NewClient()
-	err := c.Store(&mieruclient.ClientConfig{Profile: &appctlpb.ClientProfile{
+	err := c.Store(&mieruclient.ClientConfig{Dialer: d, Profile: &appctlpb.ClientProfile{
 		ProfileName: proto.String("test"),
 		User:        &appctlpb.User{Name: proto.String(name), Password: proto.String(pass)},
 		Servers: []*appctlpb.ServerEndpoint{{
@@ -458,29 +463,81 @@ func TestRetryAfterThePortFrees(t *testing.T) {
 	echoes(t, conn, []byte("retried"))
 }
 
-// A new password for a user ends the connection a client made with the old one: mieru
-// checks the password once per connection, so a client still on it would otherwise
-// keep opening sessions.
+// Observe the TCP transport, not just a logical session. The old password
+// stays authenticated for the lifetime of this transport.
+type passwordDialer struct {
+	net.Dialer
+	closed chan struct{}
+}
+
+func (d *passwordDialer) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	c, err := d.Dialer.DialContext(ctx, network, addr)
+	if err != nil {
+		return nil, err
+	}
+	return &passwordConn{Conn: c, closed: d.closed}, nil
+}
+
+type passwordConn struct {
+	net.Conn
+	closed chan struct{}
+}
+
+func (c *passwordConn) Read(p []byte) (int, error) {
+	n, err := c.Conn.Read(p)
+	if errors.Is(err, io.EOF) || errors.Is(err, syscall.ECONNRESET) {
+		select {
+		case c.closed <- struct{}{}:
+		default:
+		}
+	}
+	return n, err
+}
+
 func TestNewPasswordShutsTheOldOneOut(t *testing.T) {
 	t.Parallel()
+	checkPasswordChange(t, false)
+}
+
+func TestNewPasswordAfterAGap(t *testing.T) {
+	t.Parallel()
+	checkPasswordChange(t, true)
+}
+
+func checkPasswordChange(t *testing.T, gap bool) {
+	t.Helper()
 	s, _, l := startLane(t, TCP)
-	old := client(t, l, testEmail, testUUID)
+	d := &passwordDialer{closed: make(chan struct{}, 1)}
+	old := clientWithDialer(t, l, testEmail, testUUID, d)
 	conn, err := dial(t, old, "tcp", "10.0.0.1:80")
 	if err != nil {
 		t.Fatal(err)
 	}
 	echoes(t, conn, []byte("before"))
 	conn.Close()
+	if gap {
+		if err := s.Apply(l, "", nil); err != nil {
+			t.Fatal(err)
+		}
+	}
 	if err := s.Apply(l, "", []User{{Email: testEmail, UUID: otherUUID}}); err != nil {
 		t.Fatal(err)
 	}
-	if again, err := dialWithin(t, old, "tcp", "10.0.0.1:80", time.Second); err == nil {
+	select {
+	case <-d.closed:
+	case <-time.After(3 * time.Second):
+		t.Fatal("old authenticated TCP connection survived the password change")
+	}
+	// Never race mieru's session creation against shutdown of the old mux.
+	// A fresh connection must authenticate again with the revoked password.
+	stale := client(t, l, testEmail, testUUID)
+	if again, err := dialWithin(t, stale, "tcp", "10.0.0.1:80", time.Second); err == nil {
+		defer again.Close()
 		_ = again.SetDeadline(time.Now().Add(2 * time.Second))
 		_, _ = again.Write([]byte("x"))
-		if _, err := again.Read(make([]byte, 1)); err == nil {
-			t.Fatal("the old password still opens sessions")
+		if n, _ := again.Read(make([]byte, 1)); n > 0 {
+			t.Fatal("old password still works")
 		}
-		again.Close()
 	}
 	fresh, err := dial(t, client(t, l, testEmail, otherUUID), "tcp", "10.0.0.2:80")
 	if err != nil {
@@ -488,34 +545,6 @@ func TestNewPasswordShutsTheOldOneOut(t *testing.T) {
 	}
 	defer fresh.Close()
 	echoes(t, fresh, []byte("new password"))
-}
-
-// The same through a gap: the user is removed, gets a new password while gone, and comes
-// back — the old client's connection must not carry them back in on the old one.
-func TestNewPasswordAfterAGap(t *testing.T) {
-	t.Parallel()
-	s, _, l := startLane(t, TCP)
-	old := client(t, l, testEmail, testUUID)
-	conn, err := dial(t, old, "tcp", "10.0.0.1:80")
-	if err != nil {
-		t.Fatal(err)
-	}
-	echoes(t, conn, []byte("before"))
-	conn.Close()
-	if err := s.Apply(l, "", nil); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.Apply(l, "", []User{{Email: testEmail, UUID: otherUUID}}); err != nil {
-		t.Fatal(err)
-	}
-	if again, err := dialWithin(t, old, "tcp", "10.0.0.1:80", time.Second); err == nil {
-		_ = again.SetDeadline(time.Now().Add(2 * time.Second))
-		_, _ = again.Write([]byte("x"))
-		if _, err := again.Read(make([]byte, 1)); err == nil {
-			t.Fatal("the old password got back in after a gap")
-		}
-		again.Close()
-	}
 }
 
 // A new password for one user closes their connections alone: everyone else's open

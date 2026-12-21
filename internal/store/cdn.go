@@ -39,7 +39,7 @@ func (s *Store) CDNCascades() ([]model.CDNCascade, error) {
 	return out, rows.Err()
 }
 
-// One write publishes the route, bridge, front and subscription together.
+// SaveCDN publishes the route, bridge, front and subscription in one write.
 func (s *Store) SaveCDN(c model.CDNCascade) (*model.CDNCascade, error) {
 	raw, err := json.Marshal(c)
 	if err != nil {
