@@ -117,6 +117,7 @@ function ServerRow({ node, onOpen }: { node: NodeView; onOpen?: () => void }) {
   const Row = onOpen ? "button" : "div";
   return (
     <Row
+      data-rp-ui="row"
       type={onOpen ? "button" : undefined}
       onClick={onOpen}
       title={onOpen ? t("serverLoad.action") : undefined}
@@ -547,6 +548,7 @@ export function OverviewPanel() {
               }
             >
               <div
+                data-rp-ui="list-head"
                 className={cn(
                   MICRO,
                   "grid gap-2.5 border-b border-gray-200 px-3.5 py-2 max-sm:hidden",

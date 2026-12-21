@@ -56,11 +56,12 @@ export function DialogTabs({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="no-scrollbar -mx-5 flex gap-0.5 overflow-x-auto px-5">
+    <div data-rp-ui="tabs" className="no-scrollbar -mx-5 flex gap-0.5 overflow-x-auto px-5">
       {tabs.map((t) => (
         <button
           type="button"
           key={t.value}
+          aria-pressed={value === t.value}
           onClick={() => onChange(t.value)}
           className={cn(
             "whitespace-nowrap border-b-2 px-3 py-2.5 text-[13px] font-semibold transition",

@@ -235,7 +235,7 @@ function WidgetBody({ data }: { data: NonNullable<PluginWidget["data"]> }) {
     case "table":
       return (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table data-rp-ui="table" className="w-full text-xs">
             <thead>
               <tr>
                 {(data.columns ?? []).map((c, i) => (

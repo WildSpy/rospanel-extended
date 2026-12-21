@@ -34,15 +34,15 @@ export function QualityStats({ quality: q }: Snapshot) {
     ["health", measure(q?.health, "/100")],
   ] as const;
   return (
-    <dl className="grid grid-cols-3 gap-3 rounded-xl bg-gray-50 px-3 py-2 text-xs sm:grid-cols-[2fr_1fr_1fr_1fr]">
+    <dl data-rp-ui="quality" className="grid grid-cols-3 gap-3 rounded-xl bg-gray-50 px-3 py-2 text-xs sm:grid-cols-[2fr_1fr_1fr_1fr]">
       <div className="col-span-3 min-w-0 sm:col-span-1" title={t("nodeQuality.minute")}>
         <dt className="flex justify-between gap-1 text-ink-muted">
           {t("nodeQuality.channel")}
           {load != null && <bdi dir="ltr" className="font-medium tabular-nums text-ink">{measure(load, "%")}</bdi>}
         </dt>
         <dd className="flex flex-wrap gap-x-2 font-medium tabular-nums text-ink">
-          <bdi dir="ltr">↓ {rate(q?.rx_mbps)}</bdi>
-          <bdi dir="ltr">↑ {rate(q?.tx_mbps)}</bdi>
+          <bdi data-rp-flow="rx" dir="ltr">↓ {rate(q?.rx_mbps)}</bdi>
+          <bdi data-rp-flow="tx" dir="ltr">↑ {rate(q?.tx_mbps)}</bdi>
         </dd>
         {load != null && <dd className="my-1 h-1 overflow-hidden rounded-full bg-gray-200">
           <div className={`h-full rounded-full ${load >= 90 ? "bg-red-500" : load >= 70 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: Math.min(100, load) + "%" }} />
@@ -52,7 +52,14 @@ export function QualityStats({ quality: q }: Snapshot) {
       {stats.map(([key, value]) => (
         <div key={key} title={key === "health" ? undefined : hint} className="min-w-0 break-words">
           <dt className="text-ink-muted">{t(`nodeQuality.${key}`)}</dt>
-          <dd className={`font-medium tabular-nums ${key === "health" ? tone : "text-ink"}`}><bdi dir="ltr">{value}</bdi></dd>
+          <dd className={`font-medium tabular-nums ${key === "health" ? tone : "text-ink"}`}>
+            <bdi dir="ltr">{value}</bdi>
+            {key === "health" && q?.health != null && q.health >= 0 && (
+              <span aria-hidden className="hidden" data-rp-ui="health">
+                <span data-rp-ui="bar" style={{ width: Math.min(100, q.health) + "%" }} />
+              </span>
+            )}
+          </dd>
         </div>
       ))}
     </dl>
@@ -205,7 +212,7 @@ export const QualityNetwork = memo(function QualityNetwork({ nodeId }: { nodeId:
       {servers.length > 1 ? (
         <div className="max-h-80 overflow-auto rounded-xl border border-gray-200 focus-visible:ring-2"
           dir="ltr" role="region" aria-label={t("nodeQuality.direction")} tabIndex={0}>
-          <table className="w-full text-center" aria-label={t("nodeQuality.matrix")}>
+          <table data-rp-ui="table" className="w-full text-center" aria-label={t("nodeQuality.matrix")}>
             <thead className="sticky top-0 z-10 bg-gray-50">
               <tr>
                 <th scope="col" className="sticky left-0 bg-gray-50 p-2">→</th>

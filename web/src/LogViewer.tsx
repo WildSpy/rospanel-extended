@@ -102,6 +102,7 @@ export function LogViewer({
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: a log stream is positional — lines repeat verbatim and only ever append
               key={i}
+              data-rp-ui="log-line"
               className={cn("whitespace-pre-wrap break-all", colorOf(classify(l)))}
             >
               {l}

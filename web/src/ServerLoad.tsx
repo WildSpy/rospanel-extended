@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getNodeLoad, type LoadPoint, type LoadRange, type LoadReport, type NodeView } from "./api";
 import { QualityDetails, QualityNetwork, QualityTrends } from "./NodeQuality";
+import { Trend } from "./extended/Trend";
 import { AMBER, cssVar, LoadArea, TEAL } from "./charts";
 import { fmtBytes, fmtDuration, fmtStamp } from "./format";
 import i18n, { locale } from "./i18n";
@@ -59,11 +60,15 @@ function barTitle(p: LoadPoint): string {
   return fields.join(" · ");
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+function Stat({ label, value, tone, metric, history }: {
+  label: string; value: string; tone?: string;
+  metric?: "rx" | "tx" | "online"; history?: LoadPoint[];
+}) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-gray-200 px-3 py-2">
+    <div data-rp-ui="stat" data-rp-flow={metric} className="flex min-w-0 flex-col rounded-xl border border-gray-200 px-3 py-2">
       <span className="text-[11px] text-ink-muted">{label}</span>
       <Mono className={cn("text-base text-ink", tone)}>{value}</Mono>
+      {metric && history && <Trend points={history.map(p => ({ value: p[metric] }))} />}
     </div>
   );
 }
@@ -141,9 +146,9 @@ export function ServerLoadDialog({
             />
             <Stat label={t("serverLoad.outages")} value={String(rep.outages.length)} />
             <Stat label={t("serverLoad.downtime")} value={fmtDuration(rep.down_seconds)} />
-            <Stat label={t("serverLoad.onlinePeak")} value={String(rep.online_max)} />
-            <Stat label={t("serverLoad.trafficIn")} value={fmtBytes(rep.rx_bytes)} />
-            <Stat label={t("serverLoad.trafficOut")} value={fmtBytes(rep.tx_bytes)} />
+            <Stat label={t("serverLoad.onlinePeak")} value={String(rep.online_max)} metric="online" history={rep.points} />
+            <Stat label={t("serverLoad.trafficIn")} value={fmtBytes(rep.rx_bytes)} metric="rx" history={rep.points} />
+            <Stat label={t("serverLoad.trafficOut")} value={fmtBytes(rep.tx_bytes)} metric="tx" history={rep.points} />
           </div>
 
           {rep.samples === 0 ? (

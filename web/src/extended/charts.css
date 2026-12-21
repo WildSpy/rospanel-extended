@@ -13,9 +13,50 @@
   .recharts-area-area { opacity: .9; }
   .recharts-tooltip-wrapper > div {
     border-radius: 12px;
-    box-shadow: var(--rp-depth);
+    box-shadow: 0 8px 26px -8px #06112440, 0 0 0 1px var(--rp-edge);
     font-variant-numeric: tabular-nums;
   }
+  /* Recharts otherwise hardcodes a white tooltip, even over dark surfaces. */
+  .recharts-default-tooltip {
+    background-color: var(--color-white) !important;
+    color: var(--color-ink);
+  }
+  .recharts-tooltip-label { font-weight: 700; }
+  [data-rp-ui="quality"], [data-rp-ui="stat"] {
+    background: var(--rp-sheen), var(--color-gray-50);
+    box-shadow: inset 0 0 0 1px var(--rp-edge);
+  }
+  [data-rp-ui="quality"] dd { font-variant-numeric: tabular-nums; }
+  [data-rp-ui="quality"] dd:first-of-type {
+    margin-block-start: 3px;
+    font-weight: 700;
+    font-size: .8125rem;
+  }
+  [data-rp-ui="quality"] dt { overflow-wrap: anywhere; }
+  [data-rp-ui="health"] {
+    display: block;
+    height: 4px;
+    margin-top: 5px;
+    background-color: var(--color-gray-200);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  [data-rp-ui="health"] > span {
+    display: block;
+    height: 100%;
+    background-color: currentColor;
+  }
+  [data-rp-flow="rx"] { --flow: var(--accent-fg); }
+  [data-rp-flow="tx"] { --flow: var(--success-fg, #047857); }
+  bdi[data-rp-flow], [data-rp-ui="stat"][data-rp-flow] > svg {
+    color: var(--flow, var(--accent-fg));
+  }
+  [data-rp-ui="stat"] > svg {
+    width: 66px;
+    max-width: 100%;
+    margin-top: 4px;
+  }
+  [data-rp-ui="stat"] { overflow-wrap: anywhere; }
   [data-rp-ui="bar"] {
     transition: width 180ms ease-out;
     background-image: linear-gradient(90deg, transparent, #ffffff33);

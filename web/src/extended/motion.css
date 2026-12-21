@@ -1,0 +1,25 @@
+@keyframes rp-arrive {
+  from { opacity: .65; }
+  to { opacity: 1; }
+}
+@keyframes rp-highlight {
+  from { background-color: var(--rp-wash); }
+  to { background-color: transparent; }
+}
+@keyframes rp-indicator {
+  from { opacity: .3; scale: 1 .35; }
+  to { opacity: 1; scale: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-rp-style="extended"] {
+    [data-rp-ui="page"] { animation: rp-arrive 160ms ease-out; }
+    [data-rp-ui="sidebar"] [aria-current="page"]::before {
+      animation: rp-indicator 160ms ease-out;
+    }
+    [data-rp-ui="dock"] button, [data-rp-ui="tabs"] button {
+      transition: background-color 160ms, color 160ms, border-color 160ms;
+    }
+    [data-rp-ui="reading"] { animation: rp-highlight 200ms ease-out; }
+    .rp-menu { animation-duration: 150ms; }
+  }
+}

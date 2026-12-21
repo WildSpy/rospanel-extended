@@ -430,7 +430,7 @@ export function PaymentsPage({
               <p className="border-t border-gray-100 px-3.5 py-2 text-[11px] text-ink-muted">{t("funnel.hint")}</p>
               {funnel.by_source.some((s) => s.source !== "") && (
                 <div className="overflow-x-auto border-t border-gray-100">
-                  <table className="w-full text-xs">
+                  <table data-rp-ui="table" className="w-full text-xs">
                     <thead>
                       <tr className={MICRO}>
                         <th className="px-3.5 py-2 text-start font-medium">{t("funnel.source")}</th>

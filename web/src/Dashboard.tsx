@@ -328,7 +328,7 @@ export function Dashboard({
           {/* Keyed on the tab: a section that throws leaves the shell (sidebar, header,
               tab bar) working, and the next tab click remounts the boundary clean. */}
           <ErrorBoundary key={tab}>
-            <div className="flex h-full flex-col animate-fade-in">
+            <div data-rp-ui="page" className="flex h-full flex-col animate-fade-in">
               {/* A role with nothing ticked has no section to land on. */}
               {NAV.length === 0 && (
                 <EmptyState title={t("nav.noAccess")} body={t("nav.noAccessHint")} />

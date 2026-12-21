@@ -1,0 +1,32 @@
+:root[data-rp-style="extended"] {
+  [data-rp-ui="table"], [data-rp-ui="row"] {
+    font-variant-numeric: tabular-nums;
+  }
+  [data-rp-ui="table"] thead, [data-rp-ui="list-head"] {
+    background: var(--rp-sheen), var(--color-gray-50);
+    border-color: var(--rp-edge);
+    letter-spacing: .025em;
+  }
+  [data-rp-ui="table"] tbody tr, [data-rp-ui="row"], [data-rp-ui="log-line"] {
+    transition: background-color 140ms, box-shadow 140ms;
+  }
+  [data-rp-ui="row"] { border-color: var(--rp-edge); }
+  [data-rp-ui="log-line"] {
+    padding-inline: .35rem;
+    border-radius: 4px;
+    line-height: 1.7;
+  }
+  :is([data-rp-ui="row"], [data-rp-ui="table"] tbody tr):focus-within {
+    box-shadow: inset 0 0 0 1px var(--rp-lit);
+  }
+  @media (hover: hover) {
+    [data-rp-ui="table"] tbody tr:hover,
+    [data-rp-ui="row"]:not([data-emphasis]):hover,
+    [data-rp-ui="log-line"]:hover {
+      background-color: var(--rp-wash);
+    }
+    [data-rp-ui="row"]:hover [data-rp-ui="icon"] {
+      background-color: var(--color-white);
+    }
+  }
+}

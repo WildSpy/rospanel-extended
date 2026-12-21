@@ -494,6 +494,7 @@ export function Button({
   return (
     <button
       data-rp-button={variant}
+      aria-busy={loading || undefined}
       className={cls}
       disabled={disabled || loading || ro}
       onClick={onClick}
@@ -583,7 +584,7 @@ export function IconButton({
         rel={target === "_blank" ? "noopener noreferrer" : undefined}
         title={title}
         aria-label={title}
-        className={cls}
+        data-rp-ui="icon" className={cls}
       >
         {children}
       </a>
@@ -596,7 +597,7 @@ export function IconButton({
       aria-label={title}
       onClick={onClick}
       disabled={disabled || ro}
-      className={cls}
+      data-rp-ui="icon" className={cls}
     >
       {children}
     </button>
@@ -819,7 +820,7 @@ function Field({ label, children }: { label?: string; children: ReactNode }) {
 }
 
 const inputCls =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-[13px] text-ink outline-none " +
+  "rp-field w-full rounded-md border border-gray-300 bg-white px-3 py-1.5 text-[13px] text-ink outline-none " +
   "" +
   "placeholder:text-gray-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25";
 
@@ -1075,7 +1076,7 @@ export function Select({
   return (
     <Field label={label}>
       <button
-        ref={ref}
+        data-rp-ui="picker" aria-expanded={open} ref={ref}
         type="button"
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
@@ -1093,7 +1094,7 @@ export function Select({
             return (
               <div
                 className={cn(
-                  'animate-scale-in flex flex-col overflow-clip rounded-xl border border-gray-200 bg-white shadow-lg',
+                  'rp-menu animate-scale-in flex flex-col overflow-clip rounded-xl border border-gray-200 bg-white shadow-lg',
                   drop.up ? 'origin-bottom' : 'origin-top',
                 )}
                 style={{
@@ -1268,7 +1269,7 @@ export function TagsInput({
             return (
               <div
                 className={cn(
-                  'animate-scale-in flex flex-col overflow-clip rounded-xl border border-gray-200 bg-white shadow-lg',
+                  'rp-menu animate-scale-in flex flex-col overflow-clip rounded-xl border border-gray-200 bg-white shadow-lg',
                   drop.up ? 'origin-bottom' : 'origin-top',
                 )}
                 style={{
@@ -1428,7 +1429,7 @@ export function DatePicker({
   return (
     <Field label={label}>
       <button
-        ref={ref}
+        data-rp-ui="picker" aria-expanded={open} ref={ref}
         type="button"
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
@@ -1467,7 +1468,7 @@ export function DatePicker({
         <AnchoredPopover anchor={ref.current} onClose={() => setOpen(false)}>
           {(rect) => (
             <div
-              className="animate-scale-in rounded-xl border border-gray-200 bg-white p-3 shadow-lg"
+              className="rp-menu animate-scale-in rounded-xl border border-gray-200 bg-white p-3 shadow-lg"
               style={{
                 position: 'fixed',
                 left: popoverLeft(rect, CALENDAR_W),
@@ -1858,7 +1859,7 @@ export function Checkbox({
         disabled={ro}
         onChange={(e) => onChange(e.currentTarget.checked)}
       />
-      <span
+      <span data-rp-ui="check"
         className={cn(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition",
           checked ? "border-brand-600 bg-brand-600 text-onbrand" : "border-gray-300 bg-white",
@@ -2184,7 +2185,9 @@ export function KpiTile({
           TONE[tone],
         )}
       >
-        {value}
+        {typeof value === "number" || typeof value === "string"
+          ? <span key={value} data-rp-ui="reading">{value}</span>
+          : value}
       </p>
       <p className="mt-0.5 min-h-3.5 text-[11px] leading-3.5 text-ink-muted">
         {note}
@@ -2463,7 +2466,7 @@ export function Modal({
           // Wraps rather than squeezes: on a phone the title takes its whole line and the
           // header's buttons drop under it, instead of a three-line title beside buttons
           // pinned to nothing.
-          <div className="flex min-w-0 shrink-0 flex-wrap items-start justify-between gap-2 border-b border-gray-100 px-5 py-4">
+          <div data-rp-ui="dialog-head" className="flex min-w-0 shrink-0 flex-wrap items-start justify-between gap-2 border-b border-gray-100 px-5 py-4">
             <div className="min-w-0 flex-1 basis-[calc(100%-2.5rem)] sm:basis-0">
               <div className="text-lg font-bold text-ink">{title}</div>
               {subtitle && (
@@ -2592,10 +2595,10 @@ export function Drawer({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the backdrop is a mouse
           affordance; a keyboard dismisses the dialog with Escape (useEscape above). */}
       <div
-        className="absolute inset-0 animate-fade-in bg-black/40"
+        data-rp-ui="backdrop" className="absolute inset-0 animate-fade-in bg-black/40"
         onClick={onClose}
       />
-      <div
+      <div data-rp-ui="drawer"
         className={cn(
           "absolute top-0 flex h-full flex-col overflow-clip bg-white shadow-xl",
           side === "right"
@@ -2606,7 +2609,7 @@ export function Drawer({
           !full && (side === "right" ? "sm:rounded-s-2xl" : "sm:rounded-e-2xl"),
         )}
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-brand-600/10 px-3.5 py-[11px]">
+        <div data-rp-ui="dialog-head" className="flex shrink-0 items-start justify-between gap-3 border-b border-brand-600/10 px-3.5 py-[11px]">
           <div className="min-w-0 flex-1">
             <div className="min-w-0 font-bold text-ink">{title}</div>
             {subtitle && (
@@ -2627,7 +2630,7 @@ export function Drawer({
         <div className="grow overflow-y-auto p-4">{children}</div>
         {footer && (
           <div
-            className="shrink-0 border-t border-gray-100 px-4 py-3"
+            data-rp-ui="footer" className="shrink-0 border-t border-gray-100 px-4 py-3"
             style={{
               paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))",
             }}
@@ -2686,7 +2689,7 @@ export function Dropdown({
           className={cn(
             // border-gray-300 (not -100) + shadow-xl so the menu reads as a distinct
             // panel even when it overlays a same-coloured card surface on a dark theme.
-            "absolute z-50 animate-scale-in overflow-hidden rounded-xl border border-gray-300 bg-white py-1 shadow-xl",
+            "absolute z-50 rp-menu animate-scale-in overflow-hidden rounded-xl border border-gray-300 bg-white py-1 shadow-xl",
             up ? "bottom-full mb-2" : "mt-2",
             align === "end" ? "end-0" : "start-0",
             up
@@ -2797,11 +2800,11 @@ export function InfoModal({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the backdrop is a mouse
           affordance; a keyboard dismisses the dialog with Escape (useEscape above). */}
       <div
-        className="absolute inset-0 animate-fade-in bg-black/50"
+        data-rp-ui="backdrop" className="absolute inset-0 animate-fade-in bg-black/50"
         onClick={onClose}
       />
-      <div className="relative z-10 flex max-h-[85vh] w-full max-w-2xl animate-fade-in-up flex-col overflow-clip rounded-2xl bg-white shadow-xl">
-        <div className="sticky top-0 flex items-center justify-between gap-2 border-b border-gray-100 bg-white px-5 py-4">
+      <div data-rp-ui="modal" className="relative z-10 flex max-h-[85vh] w-full max-w-2xl animate-fade-in-up flex-col overflow-clip rounded-2xl bg-white shadow-xl">
+        <div data-rp-ui="dialog-head" className="sticky top-0 flex items-center justify-between gap-2 border-b border-gray-100 bg-white px-5 py-4">
           <div className="flex items-center gap-2">
             {icon && <span className="text-accent">{icon}</span>}
             <h2 className="text-lg font-bold text-ink">{title}</h2>
@@ -2882,11 +2885,11 @@ export function ToolDialog({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the backdrop is a mouse
           affordance; a keyboard dismisses the dialog with Escape (useEscape above). */}
       <div
-        className="absolute inset-0 animate-fade-in bg-black/50"
+        data-rp-ui="backdrop" className="absolute inset-0 animate-fade-in bg-black/50"
         onClick={onClose}
       />
-      <div className="relative z-10 flex h-[80vh] w-full max-w-4xl animate-fade-in-up flex-col overflow-clip rounded-2xl bg-white shadow-xl">
-        <div className="border-b border-gray-100 px-4 py-3 sm:px-5 sm:py-4">
+      <div data-rp-ui="modal" className="relative z-10 flex h-[80vh] w-full max-w-4xl animate-fade-in-up flex-col overflow-clip rounded-2xl bg-white shadow-xl">
+        <div data-rp-ui="dialog-head" className="border-b border-gray-100 px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-ink">{title}</h2>
             <div className="flex items-center gap-2">

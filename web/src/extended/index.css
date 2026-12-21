@@ -1,6 +1,8 @@
 @import "./navigation.css";
 @import "./controls.css";
 @import "./charts.css";
+@import "./lists.css";
+@import "./motion.css";
 
 :root[data-rp-style="extended"] {
   --rp-edge: color-mix(in srgb, var(--color-ink) 12%, var(--color-white));
@@ -28,12 +30,12 @@
     background: rgb(4 10 24 / 50%);
     backdrop-filter: blur(5px);
   }
-  [data-rp-ui="modal"] {
+  :is([data-rp-ui="modal"], [data-rp-ui="drawer"]) {
     outline: 1px solid var(--rp-lit);
     box-shadow: 0 24px 80px -16px #03081780;
     animation-duration: 180ms;
   }
-  [data-rp-ui="modal"] > div:first-of-type, [data-rp-ui="footer"] {
+  [data-rp-ui="dialog-head"], [data-rp-ui="footer"] {
     border-color: var(--rp-edge);
     background-image: var(--rp-sheen);
   }

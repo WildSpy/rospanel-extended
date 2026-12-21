@@ -833,6 +833,7 @@ export function UsersPanel({
           <>
           {wide && (
           <div
+            data-rp-ui="list-head"
             className={cn(
               MICRO,
               "grid items-center gap-3 border-b border-brand-600/10 px-5 py-2",
@@ -996,7 +997,7 @@ function SelectCheck({
         aria-label={label}
         onChange={(e) => onChange(e.currentTarget.checked)}
       />
-      <span
+      <span data-rp-ui="check"
         className={cn(
           "flex size-4 items-center justify-center rounded-sm border transition",
           checked
@@ -1074,6 +1075,8 @@ function UserRow({
   const limited = u.status === "limited" || u.status === "device_limited";
   return (
     <div
+      data-rp-ui="row"
+      data-emphasis={checked || limited || undefined}
       role="button"
       tabIndex={0}
       onClick={onDetail}
