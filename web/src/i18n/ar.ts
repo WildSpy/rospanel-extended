@@ -3875,7 +3875,7 @@ const ar: Dict = {
     obfsHint: "Hysteria2 يعمل عبر QUIC، ومصافحته أول ما يراه DPI. يطبّق المفتاح XOR على كل حزمة، فلا تعود المصافحة قابلة للتعرف. يولّده الخادم ويدخل في كل رابط — وتتوقف الروابط القديمة عن العمل لحظة الحفظ.",
     enableHysteria: "فعّل HYSTERIA-UDP لضبط المنافذ والفاصل الزمني.",
     masquerade: "التمويه (SNI)",
-    sniPlaceholder: "max.ru — اكتب واضغط Enter…",
+    sniPlaceholder: "max.ru — افصل النطاقات بفاصلة",
     antiReplay: "مكافحة إعادة الإرسال",
     antiReplayHint: "نافذة ±60 ث ضد فاحص يعيد إرسال المصافحة. قد تقطع العملاء الذين ساعتهم غير مضبوطة.",
     realityPortHint:
@@ -4437,7 +4437,7 @@ const ar: Dict = {
     sni: "SNI (فارغ — عنوان الخادم)",
     host: "Host (فارغ — مثل SNI)",
     realityDest: "التمويه (SNI لنطاق التمويه)",
-    realityPlaceholder: "www.apple.com — اكتب واضغط Enter…",
+    realityPlaceholder: "www.apple.com — افصل النطاقات بفاصلة",
     realityHint: "يجب أن يقدّم نطاق التمويه TLS 1.3 + HTTP/2 — يُتحقق منه عند الحفظ. الأول في القائمة يدخل في الروابط.",
     hopHint: "النطاق الفارغ يعني عدم التنقل. يجب ألا يتداخل مع منافذ الاتصالات الأخرى (inbound) على الخادم.",
   },

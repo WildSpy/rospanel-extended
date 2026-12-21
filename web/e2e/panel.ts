@@ -11,7 +11,7 @@ export async function signIn(page: Page) {
   const lang = process.env.PANEL_LANG ?? "ru";
   await page.goto("./", { waitUntil: "networkidle" });
   await page.evaluate((l) => {
-    localStorage.setItem("rospanel.agreement", "1");
+    localStorage.setItem("rospanel_agreement_v1", "1");
     localStorage.setItem("rospanel.lang", l);
   }, lang);
   await page.reload({ waitUntil: "networkidle" });

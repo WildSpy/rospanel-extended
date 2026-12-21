@@ -8,8 +8,50 @@ async function openTor(page: Page) {
   await page.locator('main button[title="Настройки"]').first().click();
   await page.getByRole("button", { name: "Доп. подключения", exact: true }).first().click();
   await page.locator('button[title="Добавить подключение"]').first().click();
+  // The protocol popover is anchored to the moving drawer and closes on scroll.
+  await page.getByText("VLESS", { exact: true }).last().evaluate(async el => {
+    const dialog = el.closest('[data-rp-ui="drawer"], [data-rp-ui="modal"]');
+    await Promise.allSettled((dialog?.getAnimations() ?? []).map(a => a.finished));
+  });
   await page.getByText("VLESS", { exact: true }).last().click();
   await page.getByText("VLESS → Tor", { exact: true }).last().click();
+}
+
+for (const mode of ["save", "enter", "paste", "mobile"] as const) {
+  test(`VLESS Tor sends REALITY domains on ${mode}`, async ({ page }) => {
+    if (mode === "mobile") await page.setViewportSize({ width: 390, height: 850 });
+    await page.route("**/api/servers/*/tor", route =>
+      route.fulfill({ json: { state: "ready", bootstrap: 100, mode: "" } }));
+    // Intercept writes even if the assertion fails. Never change the test server.
+    const posted: string[] = [];
+    await page.route("**/api/servers/*/inbounds", route => {
+      if (route.request().method() === "GET") return route.continue();
+      posted.push(route.request().postDataJSON().reality_dest);
+      return route.fulfill({ status: 400, json: { error: "test only" } });
+    });
+    await openTor(page);
+    await page.getByPlaceholder("напр. Резерв").fill("Test SNI");
+    await page.locator('input[type="number"]:visible').last().fill("37451");
+    const field = page.getByPlaceholder(/www\.apple\.com/);
+    if (mode === "paste") {
+      await field.evaluate(el => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", "www.apple.com, , www.microsoft.com, www.apple.com");
+        el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+      });
+    } else {
+      await field.fill("www.apple.com");
+      if (mode === "enter") await field.press("Enter");
+      if (mode === "mobile") {
+        await field.blur();
+        await page.getByText("www.apple.com", { exact: true }).last().locator("../..").locator("input").fill("www.microsoft.com");
+      }
+    }
+    await page.getByRole("button", { name: "Сохранить", exact: true }).last().click();
+    await expect.poll(() => posted).toEqual([
+      mode === "paste" || mode === "mobile" ? "www.apple.com,www.microsoft.com" : "www.apple.com",
+    ]);
+  });
 }
 
 test("Tor setup keeps bridge addresses out of rechecks and manual commands", async ({ page }) => {

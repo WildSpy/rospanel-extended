@@ -3980,7 +3980,7 @@ const en: Dict = {
     obfsHint: "Hysteria2 is QUIC, and its handshake is the first thing DPI sees. The key XORs every datagram, so the handshake stops being recognisable. The server mints it; it goes into every link — the old ones stop working the moment you save.",
     enableHysteria: "Enable HYSTERIA-UDP to configure the ports and the interval.",
     masquerade: "Masquerade (SNI)",
-    sniPlaceholder: "max.ru — type and press Enter…",
+    sniPlaceholder: "max.ru — separate domains with commas",
     antiReplay: "Anti-replay",
     antiReplayHint:
       "A ±60 s window against a prober replaying the handshake. May cut off clients with a skewed clock.",
@@ -4554,7 +4554,7 @@ const en: Dict = {
     sni: "SNI (empty — the server address)",
     host: "Host (empty — same as SNI)",
     realityDest: "Masquerade (donor SNI)",
-    realityPlaceholder: "www.apple.com — type and press Enter…",
+    realityPlaceholder: "www.apple.com — separate domains with commas",
     realityHint: "The donor must serve TLS 1.3 + HTTP/2 — checked on save. The first in the list goes into the links.",
     hopHint: "An empty range means no hopping. It must not overlap the ports of the server's other inbounds.",
   },

@@ -568,6 +568,7 @@ export function ConnectionsEditor({
                       />
                       <SettingRow label={t("conn.masquerade")}>
                         <TagsInput
+                          domainList
                           value={reality.dests}
                           onChange={(v) => setReality((r) => ({ ...r, dests: v }))}
                           placeholder={t("conn.sniPlaceholder")}

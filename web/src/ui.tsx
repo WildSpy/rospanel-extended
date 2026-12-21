@@ -1151,10 +1151,11 @@ export function Select({
 export function TagsInput({
   label,
   hint,
-  value,
+  value: values,
   onChange,
   options,
   placeholder,
+  domainList = false,
 }: {
   label?: string
   hint?: string
@@ -1162,6 +1163,9 @@ export function TagsInput({
   onChange: (v: string[]) => void
   options?: { value: string; label: string }[]
   placeholder?: string
+  // SNI fields keep the form current even before blur (including the dirty flag).
+  // Never split arbitrary Xray matchers, paths or user labels on commas.
+  domainList?: boolean
 }) {
   const { t } = useTranslation()
   // Read-only: the tags stay readable, nothing adds or removes one.
@@ -1169,16 +1173,52 @@ export function TagsInput({
   placeholder = placeholder ?? t('common.addAndEnter')
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
+  const [committed, setCommitted] = useState<string[] | null>(null)
+  const value = committed ?? values
+  const pendingBlur = useRef<AbortController | null>(null)
+  useEffect(() => () => pendingBlur.current?.abort(), [])
   const [q, setQ] = useState('')
   const boxRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const editDraft = (text: string) => {
+    setDraft(text)
+    if (!domainList) return
+    // Keep the editable part out of the chips until Enter or blur. Save always
+    // sees the full list, even if the browser doesn't focus the Save button.
+    setCommitted(text ? value : null)
+    const domains = text.split(',').map(d => d.trim()).filter(Boolean)
+    onChange([...new Set([...value, ...domains])])
+  }
+  const finishDraft = () => {
+    pendingBlur.current?.abort()
+    setCommitted(null)
+    setDraft('')
+  }
+  const blurDraft = () => {
+    if (!domainList || !draft) return
+    // Wrapping a new chip can move Save between mousedown and mouseup on
+    // narrow screens. The form already has the text, so wait for the click.
+    const pressed = document.querySelector('button:active')
+    if (!pressed) return finishDraft()
+    const controller = new AbortController()
+    pendingBlur.current = controller
+    const options = { capture: true, signal: controller.signal }
+    window.addEventListener('click', finishDraft, options)
+    window.addEventListener('pointercancel', finishDraft, options)
+    window.addEventListener('focusin', (event) => {
+      if (event.target !== pressed) finishDraft()
+    }, options)
+  }
   const add = (v: string) => {
     v = v.trim()
     if (v && !value.includes(v)) onChange([...value, v])
     setDraft('')
   }
-  const remove = (v: string) => onChange(value.filter((x) => x !== v))
+  const remove = (v: string) => {
+    if (domainList) finishDraft()
+    onChange(values.filter((x) => x !== v))
+  }
   const labelFor = (v: string) => options?.find((o) => o.value === v)?.label ?? v
   const avail = (options ?? []).filter((o) => !value.includes(o.value))
   const ql = q.trim().toLowerCase()
@@ -1236,11 +1276,23 @@ export function TagsInput({
         <input
           ref={inputRef}
           value={draft}
-          onChange={(e) => setDraft(e.currentTarget.value)}
+          onChange={(e) => editDraft(e.currentTarget.value)}
+          onBlur={blurDraft}
+          onPaste={(e) => {
+            if (!domainList) return
+            const text = e.clipboardData.getData('text')
+            if (!/[,\r\n]/.test(text)) return
+            e.preventDefault()
+            const { selectionStart, selectionEnd } = e.currentTarget
+            editDraft(draft.slice(0, selectionStart ?? 0) + text.replace(/[\r\n]+/g, ',') + draft.slice(selectionEnd ?? draft.length))
+            finishDraft()
+          }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return
             if (e.key === 'Enter') {
               e.preventDefault()
-              add(draft)
+              if (domainList) finishDraft()
+              else add(draft)
             } else if (e.key === 'Backspace' && !draft && value.length) {
               remove(value[value.length - 1])
             }

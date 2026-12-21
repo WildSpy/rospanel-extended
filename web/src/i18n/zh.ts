@@ -3965,7 +3965,7 @@ const zh: Dict = {
     obfsHint: "Hysteria2 基于 QUIC，其握手是 DPI 最先看到的内容。密钥会对每个数据报做 XOR，使握手无法被识别。密钥由服务器生成并写入所有链接 — 保存后旧链接立即失效。",
     enableHysteria: "启用 HYSTERIA-UDP 后可配置端口和间隔。",
     masquerade: "伪装（SNI）",
-    sniPlaceholder: "max.ru — 输入后按 Enter…",
+    sniPlaceholder: "max.ru — 多个域名用英文逗号分隔",
     antiReplay: "防重放",
     antiReplayHint: "±60 秒窗口，防止探测器重放握手。可能会拒绝时钟偏差较大的客户端。",
     realityPortHint:
@@ -4527,7 +4527,7 @@ const zh: Dict = {
     sni: "SNI（留空 — 服务器地址）",
     host: "Host（留空 — 与 SNI 相同）",
     realityDest: "伪装（伪装目标 SNI）",
-    realityPlaceholder: "www.apple.com — 输入后按 Enter…",
+    realityPlaceholder: "www.apple.com — 多个域名用英文逗号分隔",
     realityHint: "伪装目标必须支持 TLS 1.3 + HTTP/2 — 保存时检查。列表中的第一个写入链接。",
     hopHint: "范围留空表示不跳跃。不得与该服务器其他入站的端口重叠。",
   },

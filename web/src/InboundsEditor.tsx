@@ -1679,6 +1679,7 @@ function InboundForm({
       {v.security === "reality" && (
         <div className="flex flex-col gap-3 border-t border-gray-100 pt-3">
           <TagsInput
+            domainList
             label={t("inb.realityDest")}
             value={dests}
             onChange={(x) => set("reality_dest", x.join(","))}
