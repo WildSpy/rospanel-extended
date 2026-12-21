@@ -446,7 +446,12 @@ func Generate(set *model.Settings, users []model.User, opts Options, proxies map
 	// fallback, and the panel's route there (internal/xhttpfront) relays them here.
 	if xhttp {
 		listen, port := innerLaneListen(XHTTPInnerAddr, inbounds)
-		inbounds = append(inbounds, xhttpInbound(listen, port, set.XHTTPPath, laneClients(true, model.LaneXHTTP, users, opts.allowsBuiltin), sniff))
+		front := xhttpInbound(listen, port, set.XHTTPPath, laneClients(true, model.LaneXHTTP, users, opts.allowsBuiltin), sniff)
+		if set.CDN != nil {
+			front.StreamSettings.XHTTPSettings.Mode = "packet-up"
+			front.StreamSettings.XHTTPSettings.Extra = []byte(set.CDN.XHTTPExtra)
+		}
+		inbounds = append(inbounds, front)
 	}
 	// MTProto (its own port, see internal/mtproto): each Telegram connection enters
 	// here on its user's UUID, bound for a Telegram data centre.
@@ -1265,7 +1270,7 @@ func protocolClients(set *model.Settings, users []model.User, allowBuiltin func(
 	}
 	for _, u := range users {
 		email := model.UserEmail(u.ID)
-		if set.VLESSEnabled && allowBuiltin(u.ID, model.LaneVLESS) {
+		if set.VLESSEnabled && !set.CDNBridgeOnly && allowBuiltin(u.ID, model.LaneVLESS) {
 			vc = append(vc, VLESSClient{ID: u.UUID, Flow: VisionFlow, Email: email})
 		}
 		if set.HysteriaEnabled && allowBuiltin(u.ID, model.LaneHysteria) {

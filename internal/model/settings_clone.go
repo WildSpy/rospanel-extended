@@ -15,6 +15,10 @@ import (
 // still points at the original.
 func (s *Settings) Clone() *Settings {
 	c := *s
+	if s.CDN != nil {
+		cdn := *s.CDN
+		c.CDN = &cdn
+	}
 	c.ProxyAccounts = slices.Clone(s.ProxyAccounts)
 	c.SubRules = slices.Clone(s.SubRules)
 	c.SubLayouts = slices.Clone(s.SubLayouts)

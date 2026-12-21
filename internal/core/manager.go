@@ -80,6 +80,7 @@ const (
 
 // Manager is the application service layer.
 type Manager struct {
+	cdnMu       sync.Mutex
 	tor         torFleet
 	store       *store.Store
 	sup         *xray.Supervisor

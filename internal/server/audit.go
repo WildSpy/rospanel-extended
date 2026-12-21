@@ -244,6 +244,11 @@ var auditActions = map[string]auditRoute{
 	// server, so all four are recorded.
 	"POST /api/servers/{id}/inbounds":       set("inboundAdded"),
 	"POST /api/servers/{id}/inbounds/copy":  set("inboundsCopied"),
+	"POST /api/cdn-cascades":                set("inboundAdded"),
+	"PUT /api/cdn-cascades/{id}":            set("inboundChanged"),
+	"DELETE /api/cdn-cascades/{id}":         set("inboundDeleted"),
+	"POST /api/cdn-cascades/{id}/check":     skip,
+	"POST /api/cdn-cascades/preview":        skip,
 	"POST /api/multi-hop":                   set("inboundAdded"),
 	"POST /api/multi-hop/{id}":              set("inboundChanged"),
 	"DELETE /api/multi-hop/{id}":            set("inboundDeleted"),

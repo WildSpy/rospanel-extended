@@ -1012,9 +1012,11 @@ type ASNStat struct {
 // Settings is the singleton (id=1) panel configuration. The DB is the source of
 // truth; the Xray config.json is always derived from it.
 type Settings struct {
-	ID   int64  `json:"-"`
-	Host string `json:"host"` // public domain or IP used in share links
-	SNI  string `json:"sni"`  // TLS server name (link + cert SAN)
+	CDNBridgeOnly bool        `json:"-"`
+	CDN           *CDNCascade `json:"-"`
+	ID            int64       `json:"-"`
+	Host          string      `json:"host"` // public domain or IP used in share links
+	SNI           string      `json:"sni"`  // TLS server name (link + cert SAN)
 	// TLSMode is vestigial: self-signed and custom-upload were removed as operator
 	// choices, so ACME is the only mode and this is always TLSModeACME. It survives
 	// because the column is still written by every TLS path and read as a guard

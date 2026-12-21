@@ -50,10 +50,12 @@ func NodeCoefficientOr(c float64) float64 {
 }
 
 type Node struct {
-	ID      int64  `json:"id"`
-	Name    string `json:"name"`
-	Host    string `json:"host"`
-	Enabled bool   `json:"enabled"`
+	CDN       *CDNCascade `json:"-"`
+	CDNVision bool        `json:"-"`
+	ID        int64       `json:"id"`
+	Name      string      `json:"name"`
+	Host      string      `json:"host"`
+	Enabled   bool        `json:"enabled"`
 	// Note is the operator's own free text about this server (panel-only; never
 	// sent to the node and never part of its config).
 	Note string `json:"note"`

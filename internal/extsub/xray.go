@@ -332,9 +332,16 @@ func xrayStream(q url.Values) map[string]any {
 			x["mode"] = mode
 		}
 		if extra := q.Get("extra"); extra != "" {
-			var raw json.RawMessage
-			if json.Unmarshal([]byte(extra), &raw) == nil {
-				x["extra"] = raw
+			// Clients read GET settings directly. Keep the link's transport fields authoritative.
+			var fields map[string]any
+			if json.Unmarshal([]byte(extra), &fields) == nil {
+				for key, value := range fields {
+					switch key {
+					case "path", "host", "mode", "extra":
+						continue
+					}
+					x[key] = value
+				}
 			}
 		}
 		s["xhttpSettings"] = x

@@ -935,7 +935,13 @@ func buildPageData(u model.User, local *model.Settings, servers []Server, billin
 			protoLinks = append(protoLinks, protoLink{s.ProtoLabelFor(model.ProtoVLESS, &u), link.VLESS(u, s)})
 		}
 		if s.XHTTPOn() && srv.allowsBuiltin(model.LaneXHTTP) {
-			protoLinks = append(protoLinks, protoLink{s.ProtoLabelFor(model.ProtoXHTTP, &u), link.XHTTP(u, s)})
+			for _, in := range xhttpVariants(s) {
+				label := s.ProtoLabelFor(model.ProtoXHTTP, &u)
+				if in.Opts.ViaCDN() {
+					label = link.CustomLabelFor(in, u, s)
+				}
+				protoLinks = append(protoLinks, protoLink{label, link.Custom(u, in, s)})
+			}
 		}
 		if s.RealityEnabled && s.RealityPublicKey != "" && srv.allowsBuiltin(model.LaneReality) {
 			protoLinks = append(protoLinks, protoLink{s.ProtoLabelFor(model.ProtoReality, &u), link.Reality(u, s)})

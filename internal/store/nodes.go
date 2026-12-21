@@ -53,7 +53,9 @@ const nodeColumns = `id, name, host, enabled,
 	awg_enabled, awg_private_key, awg_public_key, awg_params, naive_enabled, serves_naive,
 	mieru_enabled, serves_mieru, anytls_enabled, serves_anytls, seen_ip,
 	mtproto_enabled, serves_mtproto, mtproto_domain, trusttunnel_enabled, serves_trusttunnel, xhttp_enabled, serves_xhttp, note,
-	serves_mtproto_web, snell_enabled, serves_snell`
+	serves_mtproto_web, snell_enabled, serves_snell,
+ COALESCE((SELECT json_set(config,'$.id',id) FROM cdn_cascades WHERE entry_node_id=nodes.id AND json_extract(config,'$.enabled')), ''),
+ EXISTS(SELECT 1 FROM cdn_cascades WHERE exit_node_id=nodes.id AND json_extract(config,'$.enabled') AND json_extract(config,'$.bridge')='vision')`
 
 // generateNodeToken mints a raw token ("rpn_<43 url-safe chars>", 256 bits).
 func generateNodeToken() (string, error) {
@@ -68,6 +70,7 @@ func generateNodeToken() (string, error) {
 // and mapping the nullable protocol overrides to *bool.
 func scanNode(sc interface{ Scan(...any) error }) (*model.Node, error) {
 	var n model.Node
+	var cdn string
 	var enabled, xrayRunning, certSelfSigned, warpEn, operaEn, servesNaive, servesMieru, servesAnyTLS, servesMTProto, servesTT, servesXHTTP, servesMTProtoWeb, servesSnell int
 	var proxySocksEn, proxyHTTPEn, hideFull, hideOver int
 	var proxyAccounts string
@@ -95,9 +98,15 @@ func scanNode(sc interface{ Scan(...any) error }) (*model.Node, error) {
 		&awgEn, &n.AWGPrivateKey, &n.AWGPublicKey, &awgParamsJSON, &naiveEn, &servesNaive,
 		&mieruEn, &servesMieru, &anytlsEn, &servesAnyTLS, &n.SeenIP,
 		&mtprotoEn, &servesMTProto, &n.MTProtoDomain, &ttEn, &servesTT, &xhttpEn, &servesXHTTP, &n.Note,
-		&servesMTProtoWeb, &snellEn, &servesSnell,
+		&servesMTProtoWeb, &snellEn, &servesSnell, &cdn, &n.CDNVision,
 	); err != nil {
 		return nil, err
+	}
+	if cdn != "" {
+		if err := json.Unmarshal([]byte(cdn), &n.CDN); err != nil {
+			return nil, err
+		}
+		n.CDN.InboundID = -n.CDN.ID
 	}
 	n.Enabled = enabled != 0
 	n.HideWhenFull = hideFull != 0
@@ -690,6 +699,9 @@ func (s *Store) DeleteNode(id int64) error {
 	return s.withTx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(
 			`UPDATE nodes SET deleted_at = unixepoch(), enabled = 0 WHERE id = ? AND deleted_at = 0`, id); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM cdn_cascades WHERE entry_node_id=? OR exit_node_id=?`, id, id); err != nil {
 			return err
 		}
 		_, err := tx.Exec(`DELETE FROM ext_relays WHERE server_id = ?`, id)

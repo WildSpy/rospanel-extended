@@ -61,7 +61,9 @@ func shareLinks(u model.User, srv Server, f linkForms, relays []relayEntry) []st
 		links = append(links, link.VLESS(u, set))
 	}
 	if set.XHTTPOn() && srv.allowsBuiltin(model.LaneXHTTP) {
-		links = append(links, link.XHTTP(u, set))
+		for _, in := range xhttpVariants(set) {
+			links = append(links, link.Custom(u, in, set))
+		}
 	}
 	// A REALITY lane with no public key cannot be dialled: the key is what the client
 	// authenticates the handshake with, and the panel mints it when the lane is first
@@ -775,4 +777,21 @@ func pbBytes(b []byte, field int, v []byte) []byte {
 func pbVarint(b []byte, field int, v uint64) []byte {
 	b = binary.AppendUvarint(b, uint64(field)<<3)
 	return binary.AppendUvarint(b, v)
+}
+
+// Keep the built-in lane's authorization and layout filters for both aliases.
+func xhttpVariants(s *model.Settings) []model.Inbound {
+	var out []model.Inbound
+	if s.CDN == nil || !s.CDN.HideDirect {
+		in := link.XHTTPInbound(s)
+		if s.CDN != nil {
+			in.Opts.Mode = "packet-up"
+			in.Opts.XHTTPExtra = []byte(s.CDN.XHTTPExtra)
+		}
+		out = append(out, in)
+	}
+	if s.CDN != nil {
+		out = append(out, s.CDN.Inbound())
+	}
+	return out
 }

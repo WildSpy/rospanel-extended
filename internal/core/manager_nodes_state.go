@@ -151,6 +151,7 @@ func nodeSettings(set *model.Settings, n *model.Node) *model.Settings {
 	if ns.MTProtoPort == 0 {
 		ns.MTProtoPort = clearOf(mtprotoHeldOn(&ns, nil), model.MieruTCP, defaultMTProtoPort(nodeMieruSeed(n)))
 	}
+	n.ApplyCDN(&ns)
 	return &ns
 }
 
@@ -310,7 +311,7 @@ func (m *Manager) generateNodeState(n *model.Node, x *nodeStateInputs, users []m
 		ConnGuardExempt:   bridgeSources(x.opts.Bridges),
 		TurnRelays:        nodeTurnRelays(opts.Custom),
 		LoopbackDest:      m.opts.PanelDest,
-		DecoyTemplate:     n.DecoyTemplate,
+		DecoyTemplate:     n.EffectiveDecoy(),
 		GeoRefreshHours:   n.GeoRefreshHours, // the node's OWN geo cadence
 		XrayPinnedVersion: xray.PinnedVersion,
 		SpeedLimits:       in.speed,

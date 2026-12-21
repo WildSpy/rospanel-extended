@@ -365,6 +365,9 @@ func (m *Manager) NodeLinkSettings() ([]*model.Settings, error) {
 		// VLESS-XHTTP-TLS needs the agent to route its path; an untrusted certificate is
 		// pinned in the link, as on VLESS-TCP-TLS.
 		ns.XHTTPEnabled = ns.XHTTPEnabled && n.ServesXHTTP
+		if ns.CDNBridgeOnly {
+			ns.VLESSEnabled = false
+		}
 		// mieru needs the agent to answer it, a port, and its listener up (as last said).
 		m.nodeGeoMu.Lock()
 		mieruDown := m.nodeMieruErr[n.ID] != ""

@@ -88,11 +88,7 @@ func transportParams(q url.Values, in model.Inbound, set *model.Settings) {
 		if o.Mode != "" {
 			q.Set("mode", o.Mode)
 		}
-		// The advanced block, handed over verbatim. Xray's client reads `extra` as a
-		// complete XHTTP config exactly as the inbound does, so the same stored object
-		// configures both ends and there is no mapping to fall out of step. Only
-		// Xray-core clients understand it; mihomo and sing-box get the basic form (see
-		// model.SupportsClash / SupportsSingBox).
+		// Keep the original JSON in links. Clash and Xray JSON expand it on export.
 		if len(o.XHTTPExtra) > 0 {
 			q.Set("extra", string(o.XHTTPExtra))
 		}

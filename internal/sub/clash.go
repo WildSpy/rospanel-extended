@@ -60,8 +60,10 @@ func clashProxies(u model.User, srv Server, caps clashCaps, relays []relayEntry)
 		out = append(out, clashProxy{name: n, line: clashVLESSLine(n, u.UUID, set, sv)})
 	}
 	if caps.xhttp && set.XHTTPOn() && srv.allowsBuiltin(model.LaneXHTTP) {
-		if p, ok := clashCustom(u, link.XHTTPInbound(set), set, sv); ok {
-			out = append(out, p)
+		for _, in := range xhttpVariants(set) {
+			if p, ok := clashCustom(u, in, set, sv); ok {
+				out = append(out, p)
+			}
 		}
 	}
 	// No public key, no dialable lane — see ShareLinks.
@@ -259,14 +261,11 @@ func clashCustom(u model.User, in model.Inbound, set *model.Settings, sv string)
 	case model.TrGRPC:
 		fmt.Fprintf(&b, ", grpc-opts: {grpc-service-name: %q}", o.ServiceName)
 	case model.TrXHTTP:
-		fmt.Fprintf(&b, ", xhttp-opts: {path: %q", o.Path)
-		if o.Host != "" {
-			fmt.Fprintf(&b, ", host: %q", o.Host)
+		opts, ok := extsub.ClashXHTTP(o.Path, o.Host, o.Mode, o.XHTTPExtra)
+		if !ok {
+			return clashProxy{}, false
 		}
-		if o.Mode != "" {
-			fmt.Fprintf(&b, ", mode: %q", o.Mode)
-		}
-		b.WriteString("}")
+		b.WriteString(opts)
 	}
 	b.WriteString("}")
 	return clashProxy{name: n, line: b.String()}, true

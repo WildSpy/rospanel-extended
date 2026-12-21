@@ -123,22 +123,22 @@ func clashTransport(protocol, network string, q url.Values) (string, string, boo
 		if protocol != "vless" {
 			return "", "", false // mihomo's XHTTP is VLESS's alone
 		}
-		opts, ok := clashXHTTP(q)
+		opts, ok := ClashXHTTP(q.Get("path"), q.Get("host"), q.Get("mode"), []byte(q.Get("extra")))
 		return "xhttp", opts, ok
 	}
 	return "", "", false
 }
 
-// clashXHTTP is the xhttp-opts fragment of a VLESS XHTTP link. The link's extra
+// ClashXHTTP is the xhttp-opts fragment of a VLESS XHTTP link. The link's extra
 // settings are mapped the way mihomo maps them when it reads the same link itself
 // (parseXHTTPExtra in its common/convert/v.go), so a server handed out through the
 // profile works as it would added by hand. False for a mode mihomo does not know.
-func clashXHTTP(q url.Values) (string, bool) {
-	opts := yamlPairs{{"path", firstNonEmpty(q.Get("path"), "/")}}
-	if host := q.Get("host"); host != "" {
+func ClashXHTTP(path, host, mode string, raw []byte) (string, bool) {
+	opts := yamlPairs{{"path", firstNonEmpty(path, "/")}}
+	if host != "" {
 		opts.set("host", host)
 	}
-	switch mode := q.Get("mode"); mode {
+	switch mode {
 	case "":
 	case "auto", "stream-one", "stream-up", "packet-up":
 		opts.set("mode", mode)
@@ -146,7 +146,7 @@ func clashXHTTP(q url.Values) (string, bool) {
 		return "", false
 	}
 	var extra map[string]any
-	if raw := q.Get("extra"); raw != "" && json.Unmarshal([]byte(raw), &extra) == nil {
+	if len(raw) > 0 && json.Unmarshal(raw, &extra) == nil {
 		xhttpExtra(extra, &opts)
 	}
 	return ", xhttp-opts: " + flowYAML(opts), true
@@ -197,7 +197,14 @@ func xhttpExtra(extra map[string]any, opts *yamlPairs) {
 	str("uplinkDataPlacement", "uplink-data-placement")
 	str("uplinkDataKey", "uplink-data-key")
 	num("uplinkChunkSize", "uplink-chunk-size")
-	num("scMaxEachPostBytes", "sc-max-each-post-bytes")
+	// Xray also accepts a decimal string for the upload limit.
+	if limit, ok := extra["scMaxEachPostBytes"].(string); ok {
+		if n, err := strconv.Atoi(limit); err == nil {
+			opts.set("sc-max-each-post-bytes", n)
+		}
+	} else {
+		num("scMaxEachPostBytes", "sc-max-each-post-bytes")
+	}
 	num("scMinPostsIntervalMs", "sc-min-posts-interval-ms")
 	if xmux, ok := extra["xmux"].(map[string]any); ok {
 		if reuse := xmuxReuse(xmux); len(reuse) > 0 {

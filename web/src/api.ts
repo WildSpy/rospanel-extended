@@ -3957,6 +3957,44 @@ export interface MultiHopProfile {
   ip_families?: HopIPFamily[]
 }
 
+export interface CdnDraft {
+  id?: number
+  name: string
+  provider: string
+  entry_node_id: number
+  exit_node_id: number
+  cdn_host: string
+  path: string
+  bridge: string
+  decoy_template: string
+  strict_egress: boolean
+  hide_direct: boolean
+  enabled: boolean
+  xhttp_extra: string
+}
+
+export interface CdnCascade extends CdnDraft {
+  id: number
+  lane_id: string
+  inbound_id: number
+  created_at: number
+}
+
+export interface CdnCheck { status: number; ok: boolean; message: string }
+
+const cdnBase = 'api/cdn-cascades'
+export const listCdnCascades = () =>
+  api<{ cascades: CdnCascade[]; presets: Record<string, string> }>(cdnBase)
+export const previewCdnCascade = (draft: CdnDraft) =>
+  api<{ cascade: CdnDraft }>(cdnBase + '/preview', { method: 'POST', body: JSON.stringify(draft) })
+export const saveCdnCascade = ({ id, ...draft }: CdnDraft) =>
+  api<{ cascade: CdnCascade }>(id ? cdnBase + '/' + id : cdnBase, {
+    method: id ? 'PUT' : 'POST', body: JSON.stringify(draft),
+  })
+export const deleteCdnCascade = (id: number) => api<{ ok: boolean }>(cdnBase + '/' + id, { method: 'DELETE' })
+export const checkCdnCascade = (id: number) =>
+  api<CdnCheck>(cdnBase + '/' + id + '/check', { method: 'POST' })
+
 export const listMultiHopProfiles = () => api<MultiHopProfile[]>('api/multi-hop')
 
 export const createMultiHopProfile = (route: Pick<MultiHopProfile, 'name' | 'nodes' | 'reverse' | 'ip_families'>) =>

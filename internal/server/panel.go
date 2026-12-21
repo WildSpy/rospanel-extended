@@ -715,6 +715,12 @@ func (rt *Router) panelMux() http.Handler {
 	canServersManage("POST /api/nodes/{id}/connections/reset", withID(rt.resetNodeConnections))
 	// Custom inbounds. The list/create routes are keyed by SERVER id (0 = master);
 	// edit/delete are keyed by the inbound's own id, which already implies its server.
+	canServersManage("GET /api/cdn-cascades", cdnRoute(rt.listCDN))
+	canServersManage("POST /api/cdn-cascades", cdnRoute(rt.saveCDN(false)))
+	canServersManage("POST /api/cdn-cascades/preview", cdnRoute(rt.saveCDN(true)))
+	canServersManage("PUT /api/cdn-cascades/{id}", cdnRoute(rt.saveCDN(false)))
+	canServersManage("DELETE /api/cdn-cascades/{id}", cdnRoute(withID(rt.deleteCDN)))
+	canServersManage("POST /api/cdn-cascades/{id}/check", cdnRoute(withID(rt.checkCDN)))
 	canServersView("GET /api/multi-hop", rt.listMultiHopProfiles)
 	canServersManage("POST /api/multi-hop", rt.createMultiHopProfile)
 	canServersManage("POST /api/multi-hop/{id}", withID(rt.updateMultiHopProfile))

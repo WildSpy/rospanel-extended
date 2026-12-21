@@ -23,6 +23,7 @@ import { NetworkMonitorDialog } from "./NetworkMonitorDialog";
 import { useIsOwner, useCan } from "./role";
 import { AddNodeDialog, InstallCommandModal } from "./AddNodeDialog";
 import { NodeCard } from "./NodeCard";
+import { CdnCascadeDialog } from "./CdnCascadeDialog";
 import { MultiHopDialog } from "./MultiHopDialog";
 import { AlertsDialog } from "./AlertsPanel";
 import { ReachSettingsDialog } from "./ReachPanel";
@@ -42,6 +43,8 @@ export function NodesPanel() {
   // the master and every node — one panel-side geosite/geoip).
   const [geo, setGeo] = useState<GeoCategories>({ geosite: [], geoip: [], iplist: [] });
   const [adding, setAdding] = useState(false);
+  const canRoute = useCan("routing.manage");
+  const [cdnOpen, setCdnOpen] = useState(false);
   const [multiHopOpen, setMultiHopOpen] = useState(false);
   const [reachSettings, setReachSettings] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
@@ -197,6 +200,7 @@ export function NodesPanel() {
           <p className="text-sm text-ink">{t("general.updatingHint")}</p>
         </div>
       </Modal>
+      {cdnOpen && canManage && canRoute && <CdnCascadeDialog nodes={nodes} onClose={() => setCdnOpen(false)} />}
       {multiHopOpen && (
         <MultiHopDialog nodes={nodes} canManage={canManage} onClose={() => setMultiHopOpen(false)} />
       )}
@@ -215,6 +219,11 @@ export function NodesPanel() {
         {canServers && (
           <Button size="sm" variant="outline" color="gray" onClick={() => setMultiHopOpen(true)}>
             {t("inb.multiHop")}
+          </Button>
+        )}
+        {canManage && canRoute && (
+          <Button size="sm" variant="outline" color="gray" onClick={() => setCdnOpen(true)}>
+            CDN
           </Button>
         )}
         {canServers && (

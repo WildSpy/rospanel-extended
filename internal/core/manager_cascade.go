@@ -73,7 +73,7 @@ func (m *Manager) cascadeServers(set *model.Settings, nodes []model.Node) map[in
 
 // routingOf is a server's own routing: the master's settings, or a node's row.
 func routingOf(s cascadeServer) *model.RoutingConfig {
-	if s.node != nil {
+	if s.node != nil && s.set.CDN == nil {
 		return s.node.Routing
 	}
 	return &s.set.Routing
