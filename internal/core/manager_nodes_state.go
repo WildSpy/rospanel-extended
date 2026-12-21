@@ -26,6 +26,15 @@ import (
 // each server has its own proxy pool, its own WARP registration and its own Opera
 // helper. All egress is off by default, so a node with no config egresses direct.
 func nodeSettings(set *model.Settings, n *model.Node) *model.Settings {
+	ns := nodeOwnSettings(set, n)
+	n.ApplyCDN(ns)
+	return ns
+}
+
+// nodeOwnSettings is what the operator set on the node, without the CDN cascades it
+// takes part in: what the connections editor shows and sends back. The lanes a cascade
+// switches on are not the operator's, and must not be saved as if they were.
+func nodeOwnSettings(set *model.Settings, n *model.Node) *model.Settings {
 	ns := *set // shallow copy; we only overwrite value fields below
 	ns.ServerID = n.ID
 	ns.ServerPlacement = n.Placement
@@ -151,7 +160,6 @@ func nodeSettings(set *model.Settings, n *model.Node) *model.Settings {
 	if ns.MTProtoPort == 0 {
 		ns.MTProtoPort = clearOf(mtprotoHeldOn(&ns, nil), model.MieruTCP, defaultMTProtoPort(nodeMieruSeed(n)))
 	}
-	n.ApplyCDN(&ns)
 	return &ns
 }
 

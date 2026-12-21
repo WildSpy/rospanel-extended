@@ -200,6 +200,15 @@ func withConnPorts(s model.Settings, u ConnectionsUpdate, awgPort int) *model.Se
 	return &s
 }
 
+// nodeConnSettings is a node's effective settings after a connections save: the update
+// over its own, and its CDN cascades over that — they keep the lanes they need up
+// whatever the save says.
+func nodeConnSettings(set *model.Settings, n *model.Node, u ConnectionsUpdate, awgPort int) *model.Settings {
+	ns := withConnPorts(*nodeOwnSettings(set, n), u, awgPort)
+	n.ApplyCDN(ns)
+	return ns
+}
+
 // pickFreePort picks a port from the pick range free on network here.
 func pickFreePort(network string) int {
 	span := int64(mieruPortMax - mieruPortMin)

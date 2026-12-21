@@ -305,7 +305,14 @@ func (m *Manager) NodeConnectionsInfo(id int64) (*ConnectionsStatus, error) {
 	if n == nil {
 		return nil, invalidCode("err.nodeNotFound", "нода не найдена")
 	}
-	st := buildConnectionsStatus(nodeSettings(set, n))
+	st := buildConnectionsStatus(nodeOwnSettings(set, n))
+	if n.CDN != nil { // the path the lane is really on
+		for i := range st.Protocols {
+			if st.Protocols[i].Key == model.LaneXHTTP {
+				st.Protocols[i].Note = n.CDN.Path
+			}
+		}
+	}
 	m.nodeGeoMu.Lock()
 	st.MieruError = m.nodeMieruErr[id]
 	m.nodeGeoMu.Unlock()
@@ -451,7 +458,7 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 	// switching it off must stay possible whatever its leftover port and donor list.
 	probe := *n
 	probe.RealityDest = realityDest
-	eff := withConnPorts(*nodeSettings(masterSet, &probe), u, awgPort)
+	eff := nodeConnSettings(masterSet, &probe, u, awgPort)
 	if c := eff.RealityShareConflict(); eff.RealityEnabled && c != "" {
 		return realityOwnNameErr(c)
 	}
@@ -462,7 +469,7 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 	if curMieruPort == 0 {
 		curMieruPort = nodeSettings(masterSet, n).MieruPort // the default the node has been told so far
 	}
-	if err := m.exitKeepsBridges(id, masterSet, withConnPorts(*nodeSettings(masterSet, n), u, awgPort)); err != nil {
+	if err := m.exitKeepsBridges(id, masterSet, nodeConnSettings(masterSet, n, u, awgPort)); err != nil {
 		return err
 	}
 	mieruOn, mieruAsked := u.Protocols["mieru"]
@@ -471,7 +478,7 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 	}
 	mieruPort, mieruTransport, err := resolveMieruPort(u.MieruPort, u.MieruTransport,
 		mieruOn, derefBool(n.MieruEnabled), curMieruPort, curMieruTransport,
-		mieruHeldOn(withConnPorts(*nodeSettings(masterSet, n), u, awgPort), nodeCustom), false)
+		mieruHeldOn(nodeConnSettings(masterSet, n, u, awgPort), nodeCustom), false)
 	if err != nil {
 		return err
 	}
@@ -490,7 +497,7 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 	if !mtprotoAsked {
 		mtprotoOn = derefBool(n.MTProtoEnabled)
 	}
-	mtprotoHeld := mtprotoHeldOn(withConnPorts(*nodeSettings(masterSet, n), u, awgPort), nodeCustom)
+	mtprotoHeld := mtprotoHeldOn(nodeConnSettings(masterSet, n, u, awgPort), nodeCustom)
 	if mieruOn && mieruPort > 0 {
 		mtprotoHeld.HoldTCP(mieruPort, "mieru")
 	}
@@ -516,7 +523,7 @@ func (m *Manager) ApplyNodeConnections(id int64, u ConnectionsUpdate) error {
 	if !snellAsked {
 		snellOn = derefBool(n.SnellEnabled)
 	}
-	snellHeld := snellHeldOn(withConnPorts(*nodeSettings(masterSet, n), u, awgPort), nodeCustom)
+	snellHeld := snellHeldOn(nodeConnSettings(masterSet, n, u, awgPort), nodeCustom)
 	if mtprotoOn && mtprotoPort > 0 {
 		snellHeld.HoldTCP(mtprotoPort, "MTProto")
 	}

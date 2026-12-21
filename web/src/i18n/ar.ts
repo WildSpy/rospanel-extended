@@ -37,7 +37,8 @@ const ar: Dict = {
     front: "تحقق من واجهة الدخول وdecoy وXHTTP",
     method: "تحقق من طرق CDN وحدوده",
     timeout: "لا استجابة. تحقق من وصول CDN إلى المصدر.",
-    unexpected: "المتوقع HTTP 404",
+    unexpected: "لم يأتِ الرد من XHTTP الخاص بالدخول. تحقق من المسار وorigin في CDN ومن عمل عقدة الدخول.",
+    agent: "حدّث وكيل عقدة الدخول: لا يدعم XHTTP",
   },
   layouts: {
     minHealth: "الحد الأدنى لصحة الخادم (0–100، 0 يعطّل التصفية)",

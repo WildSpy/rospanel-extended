@@ -37,7 +37,8 @@ const en: Dict = {
     front: "Check entry frontend, decoy and XHTTP",
     method: "Check CDN methods and limits",
     timeout: "No response. Check CDN access to origin.",
-    unexpected: "Expected HTTP 404",
+    unexpected: "The entry XHTTP did not answer. Check the path and origin in the CDN and that the entry node is running.",
+    agent: "Update the entry node agent: it does not support XHTTP",
   },
   layouts: {
     minHealth: "Minimum server health (0–100, 0 disables filtering)",

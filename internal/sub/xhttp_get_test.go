@@ -6,7 +6,9 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
@@ -55,8 +57,12 @@ func TestXrayOutboundXHTTPExtraAtTopLevel(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				cmd := exec.Command(bin, "-t", "-d", t.TempDir(), "-f", "stdin")
-				cmd.Stdin = bytes.NewReader(raw)
+				// mihomo takes "-f stdin" for a file name and passes on a config of its own.
+				file := filepath.Join(t.TempDir(), "config.yaml")
+				if err := os.WriteFile(file, raw, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				cmd := exec.Command(bin, "-t", "-d", t.TempDir(), "-f", file)
 				if out, err := cmd.CombinedOutput(); err != nil {
 					t.Fatalf("%v: %s", err, out)
 				}
@@ -64,6 +70,9 @@ func TestXrayOutboundXHTTPExtraAtTopLevel(t *testing.T) {
 			opts := profile.Proxies[0].Opts
 			if opts["uplink-http-method"] != "GET" || opts["uplink-data-placement"] != tc.placement || opts["sc-max-each-post-bytes"] != 4000 || opts["mode"] != "packet-up" {
 				t.Fatal(opts)
+			}
+			if tc.name == "Yandex" && opts["uplink-data-key"] != "X-Data" {
+				t.Fatal("mihomo needs the header named", opts)
 			}
 			if tc.name == "Beget" {
 				for k, v := range map[string]any{"uplink-data-key": "x_data", "session-placement": "query", "session-key": "sid", "seq-placement": "query", "seq-key": "page", "x-padding-bytes": "1-8", "x-padding-key": "_token", "x-padding-placement": "query", "x-padding-method": "tokenish", "reuse-settings": map[string]any{"h-keep-alive-period": 60000}} {
@@ -105,5 +114,33 @@ func TestXrayOutboundXHTTPExtraAtTopLevel(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A layout that hides the XHTTP lane leaves the way in through the CDN; a response rule
+// for a client that cannot read XHTTP leaves neither.
+func TestLayoutKeepsCDNLink(t *testing.T) {
+	set := testSet("origin.example.com")
+	set.VLESSEnabled, set.RealityEnabled, set.HysteriaEnabled = false, false, false
+	set.XHTTPEnabled, set.XHTTPPath = true, "/static/media/live/segment2.ts"
+	set.CDN = &model.CDNCascade{Name: "CDN", CDNHost: "cdn.example.com", Path: set.XHTTPPath, XHTTPExtra: `{"uplinkHTTPMethod":"GET"}`}
+	servers := []Server{{Set: set, Access: model.UnrestrictedAccess()}}
+	u := model.User{ID: 1, UUID: "11111111-2222-4333-8444-555555555555"}
+	if links := ShareLinksAll(u, servers); len(links) != 2 {
+		t.Fatal(links)
+	}
+	out, _ := ApplyLayout(servers, nil, &model.SubLayout{Items: []model.SubLayoutItem{{Kind: "server", ID: set.ServerID, HideProtocols: []string{model.LaneXHTTP}}}})
+	if links := ShareLinksAll(u, out); len(links) != 1 || !strings.Contains(links[0], "cdn.example.com:443") {
+		t.Fatal(links)
+	}
+	if yaml := ClashYAMLFor(u, out, "mihomo/1.19.35"); !strings.Contains(yaml, "cdn.example.com") || strings.Contains(yaml, "origin.example.com") {
+		t.Fatal(yaml)
+	}
+	if set.CDN.HideDirect {
+		t.Fatal("layout modified source")
+	}
+	off := Overrides{model.LaneXHTTP: model.SubProtoOff}
+	if links := ShareLinksAll(u, off.Apply(servers)); len(links) != 0 {
+		t.Fatal(links)
 	}
 }

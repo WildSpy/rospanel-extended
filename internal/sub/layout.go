@@ -79,6 +79,16 @@ func ApplyLayoutWithQuality(servers []Server, groups []model.ClashAutoGroup, lay
 				off[k] = model.SubProtoOff
 			}
 			for _, k := range node.HideProtocols {
+				if k == model.LaneXHTTP && srv.Set.CDN != nil {
+					// Hiding the lane here means its direct link: the way in through the CDN
+					// is what the cascade is for. A lane that is down, or a client that
+					// cannot read XHTTP, still loses both.
+					set, cdn := *srv.Set, *srv.Set.CDN
+					cdn.HideDirect = true
+					set.CDN = &cdn
+					srv.Set = &set
+					continue
+				}
 				off[k] = model.SubProtoOff
 			}
 			srv = off.Apply([]Server{srv})[0]

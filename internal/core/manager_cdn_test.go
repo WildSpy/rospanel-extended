@@ -131,13 +131,14 @@ func TestCDNCascadeLifecycle(t *testing.T) {
 func TestCDNPreflight(t *testing.T) {
 	entry := model.Settings{Host: "origin.example.org", VLESSPort: 443}
 	exit := model.Settings{VLESSPort: 443}
-	node := model.Node{CertSHA256: "test", CertExpiresAt: time.Now().Add(time.Hour).Unix()}
+	node := model.Node{ServesXHTTP: true, CertSHA256: "test", CertExpiresAt: time.Now().Add(time.Hour).Unix()}
 	base := model.CDNCascade{CDNHost: "cdn.example.org", Path: "/static/media/live/segment2.ts", Bridge: model.BridgeVision, LaneID: "cdn1", Provider: "yandex"}
 	for _, tc := range []struct {
 		problem CDNProblem
 		change  func(*model.CDNCascade, *model.Node)
 	}{
 		{"domain", func(c *model.CDNCascade, _ *model.Node) { c.CDNHost = "127.0.0.1" }},
+		{"agent", func(_ *model.CDNCascade, n *model.Node) { n.ServesXHTTP = false }},
 		{"certificate", func(_ *model.CDNCascade, n *model.Node) { n.CertSelfSigned = true }},
 		{"decoy", func(_ *model.CDNCascade, n *model.Node) { n.DecoyTemplate = "nonexistent-cdn-decoy" }},
 		{"bridge", func(c *model.CDNCascade, _ *model.Node) { c.Bridge = model.BridgeHysteria }},
@@ -153,6 +154,113 @@ func TestCDNPreflight(t *testing.T) {
 		tc.change(&c, &n)
 		if err := validateCDN(&c, &n, &entry, &exit); err != tc.problem {
 			t.Errorf("want %s, got %v", tc.problem, err)
+		}
+	}
+}
+
+// cdnTestPair is a manager with a live cascade between two nodes that have every
+// connection of their own switched off.
+func cdnTestPair(t *testing.T) (*Manager, *model.CDNCascade, model.NodeStatusUpdate) {
+	t.Helper()
+	m := nodeTestManager(t)
+	status := model.NodeStatusUpdate{LastSeen: time.Now().Unix(), CertSHA256: "test", CertExpiresAt: time.Now().Add(time.Hour).Unix(), ServesXHTTP: true, XrayVersion: "26.11.9"}
+	var ids []int64
+	for _, name := range []string{"entry", "exit"} {
+		n, err := m.store.CreateNode(name, name+".example.com", "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := m.store.UpdateNodeStatus(n.ID, status); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.store.SetNodeProtocols(n.ID, false, false, false); err != nil {
+			t.Fatal(err)
+		}
+		if err := m.store.SetNodeXHTTPEnabled(n.ID, false); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, n.ID)
+	}
+	c, err := m.SaveCDN(model.CDNCascade{EntryNodeID: ids[0], ExitNodeID: ids[1], Provider: "yandex", CDNHost: "cdn.example.com", Enabled: true, StrictEgress: true, HideDirect: true}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m, c, status
+}
+
+// The connections editor sends every toggle back as it was shown. The lanes a cascade
+// switches on must not come back as the operator's own.
+func TestCDNStaysOutOfSavedConnections(t *testing.T) {
+	m, c, _ := cdnTestPair(t)
+	for _, id := range []int64{c.EntryNodeID, c.ExitNodeID} {
+		st, err := m.NodeConnectionsInfo(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		on := map[string]bool{}
+		for _, p := range st.Protocols {
+			on[p.Key] = p.Enabled
+		}
+		if on["vless"] || on["xhttp"] {
+			t.Fatalf("node %d: the cascade's lanes are shown as its own: %v", id, on)
+		}
+		if err := m.ApplyNodeConnections(id, ConnectionsUpdate{Protocols: on, HysteriaPort: st.HysteriaPort, HopStart: st.HopStart, HopEnd: st.HopEnd, RealityPort: st.RealityPort, HopInterval: "5-10", TLSFragment: true}); err != nil {
+			t.Fatalf("node %d: %v", id, err)
+		}
+		if n := mustNode(t, m, id); derefBool(n.VLESSEnabled) || derefBool(n.XHTTPEnabled) {
+			t.Fatalf("node %d: the cascade's lanes were saved as its own", id)
+		}
+	}
+	set := mustSettings(t, m)
+	if s := nodeSettings(set, mustNode(t, m, c.ExitNodeID)); !s.VLESSEnabled || !s.CDNBridgeOnly {
+		t.Fatal("the exit lost its bridge")
+	}
+	if s := nodeSettings(set, mustNode(t, m, c.EntryNodeID)); !s.XHTTPOn() || s.XHTTPPath != c.Path {
+		t.Fatal("the entry lost its lane")
+	}
+}
+
+// What breaks a cascade must not keep the operator from switching it off.
+func TestCDNSwitchesOffWhenBroken(t *testing.T) {
+	m, c, status := cdnTestPair(t)
+	status.CertExpiresAt = time.Now().Add(-time.Hour).Unix()
+	if err := m.store.UpdateNodeStatus(c.EntryNodeID, status); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetNodeEnabled(c.EntryNodeID, false); err != nil {
+		t.Fatal(err)
+	}
+	c.Enabled = false
+	bad := *c
+	bad.Path = "/short"
+	if _, err := m.SaveCDN(bad, false); err != CDNProblem("path") {
+		t.Fatalf("a bad field was saved: %v", err)
+	}
+	off, err := m.SaveCDN(*c, false)
+	if err != nil || off.Enabled || mustNode(t, m, c.EntryNodeID).CDN != nil {
+		t.Fatal("not switched off", err)
+	}
+	if _, err := m.SaveCDN(*c, true); err != CDNProblem("entry") {
+		t.Fatalf("a check without saving skipped the servers: %v", err)
+	}
+	if err := m.SetNodeEnabled(c.EntryNodeID, true); err != nil {
+		t.Fatal(err)
+	}
+	c.Enabled = true
+	if _, err := m.SaveCDN(*c, false); err != CDNProblem("certificate") {
+		t.Fatalf("switched on with an expired certificate: %v", err)
+	}
+}
+
+func TestCDNDataKey(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{`{"uplinkDataPlacement":"header"}`, `"uplinkDataKey":"X-Data"`},
+		{`{"uplinkDataPlacement":"header","uplinkDataKey":"X-Own"}`, `"uplinkDataKey":"X-Own"`},
+		{CDNPresets["yandex"], `"uplinkDataKey":"X-Data"`},
+		{CDNPresets["beget"], `"uplinkDataKey":"x_data"`},
+	} {
+		if got := withCDNDataKey(tc.raw); strings.Count(got, "uplinkDataKey") != 1 || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: %s", tc.raw, got)
 		}
 	}
 }

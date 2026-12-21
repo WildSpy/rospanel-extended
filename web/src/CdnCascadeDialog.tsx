@@ -8,7 +8,7 @@ import { nodeState, serverName } from "./NodeStatus";
 import { errMessage, notifySuccess } from "./notify";
 import { Button, CenterLoader, Modal, Select, Switch, Textarea, TextInput, useConfirm } from "./ui";
 
-const details = ["entry", "exit", "bridge", "domain", "path", "extra", "decoy", "certificate", "conflict", "provider", "locked", "loop"] as const;
+const details = ["entry", "exit", "bridge", "domain", "path", "extra", "decoy", "certificate", "conflict", "provider", "locked", "loop", "agent"] as const;
 
 function editable({ lane_id, inbound_id, created_at, ...fields }: CdnCascade) {
   return fields;
@@ -86,17 +86,17 @@ export function CdnCascadeDialog({ nodes, onClose }: { nodes: NodeView[]; onClos
   }
 
   function verdict({ status, ok, message }: CdnCheck) {
-    const hint = status === 404 && ok ? t("cdn.valid") : status === 502 ? t("cdn.front")
+    const hint = ok ? t("cdn.valid") : status === 502 ? t("cdn.front")
       : status === 413 || status === 405 ? t("cdn.method") : status ? t("cdn.unexpected") : t("cdn.timeout");
     return <p role="status" className={ok ? "text-emerald-500" : "text-rose-500"}>
-      {status > 0 && `HTTP ${status} · `}{hint} {message}
+      {!ok && status > 0 && `HTTP ${status} · `}{hint} {message}
     </p>;
   }
 
   async function submit(d: CdnDraft, preview: boolean) {
     if (d.entry_node_id < 0) return setError(t("cdn.entry"));
     if (d.exit_node_id < 0) return setError(t("cdn.exit"));
-    if (entry?.cert_self_signed) return setError(t("cdn.certificate"));
+    if ((preview || d.enabled) && entry?.cert_self_signed) return setError(t("cdn.certificate"));
     const body = { ...d, cdn_host: d.cdn_host.trim(), path: d.path.trim(), xhttp_extra: d.xhttp_extra.trim() };
     if (!body.cdn_host) return setError(t("cdn.domain"));
     if (body.path && (!body.path.startsWith("/") || body.path.length < 17)) return setError(t("cdn.path"));

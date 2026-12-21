@@ -37,7 +37,8 @@ const zh: Dict = {
     front: "检查入口前端、decoy 和 XHTTP",
     method: "检查 CDN 方法和限制",
     timeout: "无响应。检查 CDN 回源连接。",
-    unexpected: "预期 HTTP 404",
+    unexpected: "应答的不是入口 XHTTP。请检查 CDN 中的路径和 origin，以及入口节点是否运行。",
+    agent: "请更新入口节点代理：它不支持 XHTTP",
   },
   layouts: {
     minHealth: "服务器最低健康分（0–100，0 表示关闭筛选）",

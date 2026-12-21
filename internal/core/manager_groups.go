@@ -72,7 +72,7 @@ func (m *Manager) GroupTargets() ([]GroupTarget, error) {
 	}
 	target := func(id int64, name string, s *model.Settings) GroupTarget {
 		lanes := []GroupLaneOpt{
-			{model.LaneVLESS, s.ProtoLabel(model.ProtoVLESS), model.BuiltinToken(id, model.LaneVLESS), s.VLESSEnabled},
+			{model.LaneVLESS, s.ProtoLabel(model.ProtoVLESS), model.BuiltinToken(id, model.LaneVLESS), s.VLESSEnabled && !s.CDNBridgeOnly},
 			{model.LaneXHTTP, s.ProtoLabel(model.ProtoXHTTP), model.BuiltinToken(id, model.LaneXHTTP), s.XHTTPEnabled},
 			{model.LaneReality, s.ProtoLabel(model.ProtoReality), model.BuiltinToken(id, model.LaneReality), s.RealityEnabled},
 			{model.LaneHysteria, s.ProtoLabel(model.ProtoHysteria), model.BuiltinToken(id, model.LaneHysteria), s.HysteriaEnabled},

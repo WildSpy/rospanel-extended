@@ -195,7 +195,12 @@ func xhttpExtra(extra map[string]any, opts *yamlPairs) {
 	str("seqPlacement", "seq-placement")
 	str("seqKey", "seq-key")
 	str("uplinkDataPlacement", "uplink-data-placement")
-	str("uplinkDataKey", "uplink-data-key")
+	if key, _ := extra["uplinkDataKey"].(string); key == "" && extra["uplinkDataPlacement"] == "header" {
+		// Xray's default name; without one mihomo sends an empty upload.
+		opts.set("uplink-data-key", "X-Data")
+	} else {
+		str("uplinkDataKey", "uplink-data-key")
+	}
 	num("uplinkChunkSize", "uplink-chunk-size")
 	// Xray also accepts a decimal string for the upload limit.
 	if limit, ok := extra["scMaxEachPostBytes"].(string); ok {

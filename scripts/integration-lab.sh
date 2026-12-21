@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the five environment-dependent tests on Linux/arm64 (Docker with TUN).
+# Run the six environment-dependent tests on Linux/arm64 (Docker with TUN).
 # Requires Go from go.mod, Docker, curl, tar, unzip, gzip, shasum and a built web/dist.
 # Optional RP_FIREHOL_FILE: use a previously downloaded FireHOL snapshot.
 set -euo pipefail
@@ -27,7 +27,7 @@ if [[ -n ${RP_FIREHOL_FILE:-} ]]; then
 else
   curl -fsSL --retry 2 --max-time 60 https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset -o "$work/feed"
 fi
-for pkg in abuse sub xray naive; do
+for pkg in abuse sub xray naive core; do
   GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -o "$work/$pkg.test" "./internal/$pkg"
 done
 chmod 755 "$work" "$work"/{naive,mihomo,xray,*.test}
@@ -42,6 +42,7 @@ check() {
 }
 check TestRealFireholFeed "${run[@]}" --user 65534:65534 "$image" sh -ec 'cp /binlab/feed /tmp/firehol_level1.netset; /binlab/abuse.test -test.v -test.run "^TestRealFireholFeed$"'
 check TestClashAWGAgainstRealMihomo "${run[@]}" --cap-add NET_ADMIN --device /dev/net/tun -e RP_MIHOMO_BIN=/binlab/mihomo "$image" /binlab/sub.test -test.v -test.run '^TestClashAWGAgainstRealMihomo$'
+check TestCDNPresetsCarryTraffic "${run[@]}" --user 65534:65534 -e RP_XRAY_BIN=/binlab/xray -e RP_MIHOMO_BIN=/binlab/mihomo "$image" /binlab/core.test -test.v -test.run '^TestCDNPresetsCarryTraffic$' -test.timeout 100s
 # The test target must be outside reserved ranges. Only loopback exists.
 check TestMultiHopAgainstRealXray "${run[@]}" --cap-add NET_ADMIN -e RP_XRAY_BIN=/binlab/xray -e RP_MULTI_HOP_TEST_IP=11.0.0.10 "$image" sh -ec 'ip addr add 11.0.0.10/32 dev lo; /binlab/xray.test -test.v -test.run "^Test(Reverse)?MultiHopAgainstRealXray$" -test.timeout 150s'
 grep -q '^--- PASS: TestReverseMultiHopAgainstRealXray ' "$work/output"
@@ -66,4 +67,4 @@ for mode in '' 1; do
 done
 INSIDE
 [[ $(grep -c '^--- PASS: TestAgainstRealXrayAndNaive ' "$work/output") == 2 ]]
-echo "PASS: five integration tests, including both NaiveProxy modes"
+echo "PASS: six integration tests, including both NaiveProxy modes"

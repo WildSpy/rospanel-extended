@@ -1,8 +1,11 @@
 package server
 
 import (
+	"context"
+	"crypto/rand"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/core"
@@ -88,16 +91,35 @@ func (rt *Router) checkCDN(w http.ResponseWriter, r *http.Request, id int64) {
 		client := netguard.Client(8 * time.Second)
 		defer client.CloseIdleConnections()
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-		status := 0
-		req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, "https://"+c.CDNHost+c.Path, nil)
-		if err == nil {
-			if resp, err := client.Do(req); err == nil {
-				status = resp.StatusCode
-				resp.Body.Close()
-			}
-		}
-		writeJSON(w, http.StatusOK, map[string]any{"status": status, "ok": status == 404, "message": ""})
+		status, ok := probeCDN(r.Context(), client, "https://"+c.CDNHost, c.Path)
+		writeJSON(w, http.StatusOK, map[string]any{"status": status, "ok": ok, "message": ""})
 		return
 	}
 	http.NotFound(w, r)
+}
+
+// probeCDN asks for the cascade's path as no XHTTP client would. Under its path Xray
+// refuses a request without the padding with a 400, which neither a decoy nor a CDN
+// with no route answers; the bare path will not do, since Xray's 404 there is also what
+// a decoy says to a missing file. A second request, to a path nothing serves, rules out
+// a CDN that answers 400 to everything. status is the first answer, 0 for none.
+func probeCDN(ctx context.Context, client *http.Client, base, path string) (status int, ok bool) {
+	get := func(p string) int {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+p+"?_="+rand.Text(), nil)
+		if err != nil {
+			return 0
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return 0
+		}
+		_ = resp.Body.Close() // only the status is of interest
+		return resp.StatusCode
+	}
+	status = get(strings.TrimRight(path, "/") + "/")
+	if status != http.StatusBadRequest {
+		return status, false
+	}
+	other := get("/" + strings.ToLower(rand.Text()) + "/")
+	return status, other != 0 && other != http.StatusBadRequest
 }

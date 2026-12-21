@@ -779,7 +779,9 @@ func pbVarint(b []byte, field int, v uint64) []byte {
 	return binary.AppendUvarint(b, v)
 }
 
-// Keep the built-in lane's authorization and layout filters for both aliases.
+// xhttpVariants is the ways into the XHTTP lane: direct and, with a CDN cascade, through
+// the CDN. Both go by the lane's access and response rules; a layout that hides the lane
+// hides the direct one alone (ApplyLayoutWithQuality).
 func xhttpVariants(s *model.Settings) []model.Inbound {
 	var out []model.Inbound
 	if s.CDN == nil || !s.CDN.HideDirect {
