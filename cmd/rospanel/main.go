@@ -92,7 +92,7 @@ func main() {
 		case "rescue":
 			runRescue(dataDir, os.Args[2:])
 		case "install":
-			runInstall()
+			runInstall(os.Args[2:])
 		case "uninstall":
 			runUninstall(os.Args[2:])
 		case "start", "stop", "restart", "status":

@@ -19,6 +19,7 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/backup"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/core"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/datasec"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/firewall"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/store"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/sysunit"
@@ -36,7 +37,8 @@ Usage:
 With no command the panel server starts (normally launched by systemd).
 
 Commands:
-  install            Install and start the systemd service (root, Linux only).
+  install [--setup-ufw]  Install and start the systemd service (root, Linux only).
+                     --setup-ufw opts in to initial UFW setup on a clean host.
   uninstall [-y]     Remove the systemd service (data in the data dir is kept).
   start              Start the service (systemctl start).
   stop               Stop the service (systemctl stop).
@@ -47,7 +49,7 @@ Commands:
   tor install        Install, start and check the local Tor client (root, Debian/Ubuntu).
   tor install --webtunnel  Set up WebTunnel bridges from a prompt or stdin.
   tor install --replace-bridges  Replace managed WebTunnel bridges without installing packages.
-  node <sub>         Node mode: install --join '<url>', run, set-panel, status,
+  node <sub>         Node mode: install --join '<url>' [--setup-ufw], run, set-panel, status,
                      uninstall (see rospanel node help).
   candidate          Run in passive candidate mode for master node migration.
   disaster-recover   Restore new master in one command from local or remote backup.
@@ -294,16 +296,34 @@ const (
 	installBinPath  = "/usr/local/bin/rospanel"
 )
 
+// setupInstallFirewall runs the opt-in UFW setup before anything is installed, so a
+// refusal (an SSH port it cannot account for, say) leaves the host as it was.
+func setupInstallFirewall() {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	if err := firewall.SetupUFW(ctx); err != nil {
+		log.Fatalf("install: UFW setup failed: %v", err)
+	}
+}
+
 // runInstall installs rospanel as a systemd service: copy the running binary to
 // /usr/local/bin, write a unit (carrying through any ROSPANEL_HOST /
 // ROSPANEL_ACME_EMAIL / XRAY_BIN set in the current environment), then enable and
 // (re)start it. Idempotent — re-run to update the unit or the binary.
-func runInstall() {
+func runInstall(args []string) {
 	if runtime.GOOS != "linux" {
 		log.Fatal("install: systemd setup is Linux-only")
 	}
 	if os.Geteuid() != 0 {
 		log.Fatal("install: run as root (sudo)")
+	}
+	for _, a := range args {
+		if a != "--setup-ufw" {
+			log.Fatalf("install: unknown argument %q", a)
+		}
+	}
+	if len(args) > 0 {
+		setupInstallFirewall()
 	}
 	self, err := os.Executable()
 	if err != nil {
@@ -363,7 +383,7 @@ func runInstall() {
 		"AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_ADMIN\n" +
 		"NoNewPrivileges=yes\n" +
 		"ProtectSystem=strict\n" +
-		"ReadWritePaths=/usr/local/bin /etc/systemd/system -/etc/ufw -/var/lib/ufw -/lib/ufw\n" +
+		"ReadWritePaths=/usr/local/bin /etc/systemd/system\n" +
 		"ProtectHome=yes\n" +
 		"PrivateTmp=yes\n" +
 		"ProtectControlGroups=yes\n" +
@@ -388,7 +408,7 @@ func runInstall() {
 		}
 	}
 	log.Print("install: done — service enabled and started")
-	log.Print("first-run credentials: journalctl -u rospanel | grep -A6 FIRST-RUN")
+	log.Print("first-run credentials: journalctl -u rospanel | grep -F -A6 'FIRST-RUN CREDENTIALS (shown'")
 }
 
 // runUninstall stops/disables the service and removes the unit file. Data under

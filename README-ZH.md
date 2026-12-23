@@ -36,10 +36,27 @@ curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/inst
 curl -fsSL -o rospanel https://github.com/WildSpy/rospanel-extended/releases/latest/download/rospanel-linux-amd64
 chmod +x rospanel
 sudo ./rospanel install
-sudo journalctl -u rospanel | grep -A6 FIRST-RUN
+sudo journalctl -u rospanel | grep -F -A6 'FIRST-RUN CREDENTIALS (shown'
 ```
 
 首次安装后，打开日志中以 `/rospanel/` 结尾的地址。用户名和密码均为 `admin`。请立即修改密码，并在更改访问路径后保存完整地址。
+
+### 防火墙
+
+安装程序、面板和节点代理不会安装 UFW，也不会更改主机的默认策略。如果服务器已启用 UFW、iptables 或 firewalld，面板会自动放行自身协议所需的端口。
+
+如需在全新服务器上配置 UFW，请在安装主服务器或节点时添加 `--setup-ufw`。
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/install.sh | sudo bash -s -- --setup-ufw
+```
+
+安装程序会先放行检测到的 SSH 端口，再启用 UFW。如果主机已有规则，防火墙将保持不变。如果无法确定 SSH 端口，安装会在启用 UFW 之前中止。请事先确认可以使用服务商控制台。
+
+- `ROSPANEL_FIREWALL=off` 即使带有该参数也禁止配置 UFW。
+- 在服务环境中设置 `ROSPANEL_HOSTFW=off` 可停止自动放行端口，此时需自行放行。
+
+此前的版本可能已自动启用 UFW。更新不会将其关闭，也不会删除旧规则，请用 `sudo ufw status numbered` 检查。
 
 ### Docker
 
@@ -63,7 +80,7 @@ sudo rospanel backup /root/rospanel-before-fork.tar.gz
 curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/install.sh | sudo bash
 ```
 
-域名提示留空即可沿用原设置。已有数据库会保留登录凭据，可能出现 `first-run credentials not captured`。检查 `rospanel status` 和 `journalctl -u rospanel -n 50`，确认迁移成功，再验证登录、用户和订阅。回退主服务器时请恢复迁移前的备份。
+域名提示留空即可沿用原设置。已有数据库会保留登录凭据，安装程序会显示 `panel is ready`。检查 `rospanel status` 和 `journalctl -u rospanel -n 50`，确认迁移成功，再验证登录、用户和订阅。回退主服务器时请恢复迁移前的备份。
 
 如果节点代理从其他仓库更新，在每个此类 systemd 节点上执行一次以下命令。Docker 节点请用本项目的镜像重新创建容器并保留原数据卷。
 

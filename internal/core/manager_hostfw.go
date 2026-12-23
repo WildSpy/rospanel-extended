@@ -14,13 +14,21 @@ import (
 // they are running right now. Called at the end of every reconcile, which every
 // settings path reaches.
 func (m *Manager) syncHostFW(set *model.Settings, cfg *xray.Config) {
+	var snell []hostfw.Port
+	if set.SnellEnabled {
+		snell = m.snellHostPorts()
+	}
+	hostfw.Ensure(masterFirewallSpec(set, cfg, m.awg != nil && m.awg.Running(), m.turn.Ports(), snell))
+}
+
+func masterFirewallSpec(set *model.Settings, cfg *xray.Config, awgRunning bool, turnPorts []int, snellPorts []hostfw.Port) hostfw.Spec {
 	var skip []string
 	if !set.HysteriaEnabled {
 		skip = append(skip, xray.TagHysteria)
 	}
 	var s hostfw.Spec
 	s.Ports = append(xray.PublicListeners(cfg, skip...), hostfw.TCP(80), hostfw.TCP(set.VLESSPort))
-	if m.awg != nil && m.awg.Running() {
+	if awgRunning {
 		s.Ports = append(s.Ports, hostfw.UDP(set.AWGPort))
 		s.Forward = append(s.Forward, awg.Iface)
 	}
@@ -33,13 +41,11 @@ func (m *Manager) syncHostFW(set *model.Settings, cfg *xray.Config) {
 		s.Ports = append(s.Ports, hostfw.TCP(l.Port))
 	}
 	// Snell: the range its users' ports take, as the last sync put them.
-	if set.SnellEnabled {
-		s.Ports = append(s.Ports, m.snellHostPorts()...)
-	}
-	for _, p := range m.turn.Ports() {
+	s.Ports = append(s.Ports, snellPorts...)
+	for _, p := range turnPorts {
 		s.Ports = append(s.Ports, hostfw.UDP(p))
 	}
-	hostfw.Ensure(s)
+	return s
 }
 
 // MieruHostPort is a running mieru listener as a firewall port; none for a lane

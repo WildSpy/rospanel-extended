@@ -44,12 +44,33 @@ curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/inst
 curl -fsSL -o rospanel https://github.com/WildSpy/rospanel-extended/releases/latest/download/rospanel-linux-amd64
 chmod +x rospanel
 sudo ./rospanel install
-sudo journalctl -u rospanel | grep -A6 FIRST-RUN
+sudo journalctl -u rospanel | grep -F -A6 'FIRST-RUN CREDENTIALS (shown'
 ```
 
 </div>
 
 پس از اولین نصب، نشانی ثبت‌شده در گزارش را با مسیر `/rospanel/` باز کنید. نام کاربری و گذرواژه هر دو `admin` هستند. بلافاصله گذرواژه را عوض کنید و اگر مسیر ورود را تغییر دادید، نشانی کامل را ذخیره کنید.
+
+### دیوار آتش
+
+نصب‌کننده، پنل و عامل نودها UFW را نصب نمی‌کنند و سیاست پیش‌فرض سرور را تغییر نمی‌دهند. اگر UFW، iptables یا firewalld از قبل فعال باشد، پنل پورت‌های پروتکل‌های خود را به‌طور خودکار در آن باز می‌کند.
+
+برای تنظیم UFW روی سرور تازه، هنگام نصب سرور اصلی یا نود گزینهٔ `--setup-ufw` را اضافه کنید.
+
+<div dir="ltr">
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/install.sh | sudo bash -s -- --setup-ufw
+```
+
+</div>
+
+نصب‌کننده ابتدا پورت‌های SSH شناسایی‌شده را مجاز و سپس UFW را فعال می‌کند. اگر سرور از قبل قانون داشته باشد، دیوار آتش بدون تغییر می‌ماند. اگر پورت SSH مشخص نشود، نصب پیش از فعال شدن UFW متوقف می‌شود. پیش از شروع، دسترسی به کنسول ارائه‌دهنده را بررسی کنید.
+
+- `ROSPANEL_FIREWALL=off` حتی با این گزینه مانع تنظیم UFW می‌شود.
+- `ROSPANEL_HOSTFW=off` در محیط سرویس باز کردن خودکار پورت‌ها را متوقف می‌کند و باید خودتان آن‌ها را باز کنید.
+
+نسخه‌های قبلی ممکن است UFW را خودکار فعال کرده باشند. به‌روزرسانی آن را غیرفعال نمی‌کند و قوانین قدیمی را حذف نمی‌کند؛ آن‌ها را با `sudo ufw status numbered` بررسی کنید.
 
 ### Docker
 
@@ -83,7 +104,7 @@ curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/inst
 
 </div>
 
-برای حفظ دامنهٔ فعلی، فیلد دامنه را خالی بگذارید. اطلاعات ورود قبلی معتبر می‌ماند و ممکن است پیام `first-run credentials not captured` ظاهر شود. خروجی `rospanel status` و `journalctl -u rospanel -n 50` را برای خطاهای مهاجرت بررسی کنید و ورود، کاربران و اشتراک‌ها را آزمایش کنید. برای بازگشت به نسخهٔ قبلی، پشتیبان پیش از مهاجرت را بازیابی کنید.
+برای حفظ دامنهٔ فعلی، فیلد دامنه را خالی بگذارید. اطلاعات ورود قبلی معتبر می‌ماند و نصب‌کننده پیام `panel is ready` را نشان می‌دهد. خروجی `rospanel status` و `journalctl -u rospanel -n 50` را برای خطاهای مهاجرت بررسی کنید و ورود، کاربران و اشتراک‌ها را آزمایش کنید. برای بازگشت به نسخهٔ قبلی، پشتیبان پیش از مهاجرت را بازیابی کنید.
 
 اگر عامل نود از مخزن دیگری به‌روز می‌شود، دستور زیر را یک بار روی هر نود دارای systemd اجرا کنید. برای نودهای Docker کانتینر را با ایمیج این پروژه و همان فضای ذخیره‌سازی قبلی دوباره بسازید.
 

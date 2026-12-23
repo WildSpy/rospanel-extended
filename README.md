@@ -38,10 +38,27 @@ curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/inst
 curl -fsSL -o rospanel https://github.com/WildSpy/rospanel-extended/releases/latest/download/rospanel-linux-amd64
 chmod +x rospanel
 sudo ./rospanel install
-sudo journalctl -u rospanel | grep -A6 FIRST-RUN
+sudo journalctl -u rospanel | grep -F -A6 'FIRST-RUN CREDENTIALS (shown'
 ```
 
 Для ARM64 замените `amd64` на `arm64`. При первой установке откройте адрес из журнала с путём `/rospanel/` и войдите с логином `admin` и паролем `admin`. Сразу смените пароль в мастере настройки. Если зададите секретный путь, сохраните полный адрес панели.
+
+### Сетевой экран
+
+Установщик, панель и агенты нод не ставят UFW и не меняют базовую политику хоста. Если на сервере уже работает UFW, iptables или firewalld, панель сама открывает в нём порты своих протоколов.
+
+Чтобы настроить UFW на чистом сервере, передайте `--setup-ufw` при установке мастера или ноды:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/install.sh | sudo bash -s -- --setup-ufw
+```
+
+Установщик разрешит найденные порты SSH и включит UFW. Если на хосте уже есть правила, экран останется без изменений. Если порт SSH определить не удалось, установка прервётся до включения UFW. Заранее проверьте доступ к консоли провайдера.
+
+- `ROSPANEL_FIREWALL=off` запрещает настройку UFW даже с флагом.
+- `ROSPANEL_HOSTFW=off` в окружении службы отключает открытие портов. Разрешите их самостоятельно.
+
+Версии до этого изменения могли сами включить UFW. Обновление его не выключает и не удаляет старые разрешения, проверьте их командой `sudo ufw status numbered`.
 
 ### Docker
 
@@ -67,7 +84,7 @@ sudo rospanel backup /root/rospanel-before-fork.tar.gz
 curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/install.sh | sudo bash
 ```
 
-На вопрос о домене оставьте поле пустым — домен из базы сохраняется. Сообщение `first-run credentials not captured` на существующей базе ожидаемо: логин и пароль остаются прежними. Проверьте `rospanel status`, отсутствие ошибок `migrate` в `journalctl -u rospanel -n 50`, вход в панель, пользователей и подписки.
+На вопрос о домене оставьте поле пустым — домен из базы сохраняется. На существующей базе установщик сообщит `panel is ready`: логин и пароль остаются прежними. Проверьте `rospanel status`, отсутствие ошибок `migrate` в `journalctl -u rospanel -n 50`, вход в панель, пользователей и подписки.
 
 **2. Ноды.** Если агент получает обновления из другого репозитория, панель не сможет его обновить. На вкладке **Серверы** у такой ноды может появиться отметка «агент новее панели». Один раз выполните на каждой такой ноде следующую команду.
 

@@ -35,6 +35,7 @@ ASSET=""   # resolved from the host architecture in the preflight checks below
 # --- parse args: --join <url> [--insecure] switches to node mode --------------
 JOIN_URL=""
 JOIN_INSECURE=""
+UFW_FLAG=""
 CANDIDATE_ADDR=""
 MASTER_URL=""
 PAIR_TOKEN=""
@@ -46,6 +47,7 @@ while [ $# -gt 0 ]; do
 			[ $# -ge 2 ] || die "--join requires a URL (from the panel's Add-node dialog)"
 			JOIN_URL="$2"; shift 2 ;;
 		--join=*)    JOIN_URL="${1#--join=}"; shift ;;
+		--setup-ufw) UFW_FLAG="--setup-ufw"; shift ;;
 		--insecure)  JOIN_INSECURE="--insecure"; shift ;;
 		--candidate)
 			[ $# -ge 2 ] || die "--candidate requires an address (e.g. 1.2.3.4:8080)"
@@ -165,7 +167,7 @@ fi
 # --- node mode: join the panel and install the node service, then stop --------
 if [ -n "$JOIN_URL" ]; then
 	info "installing as a ${BLD}panel-managed node${RST}"
-	"$tmp/rospanel" node install --join "$JOIN_URL" $JOIN_INSECURE \
+	"$tmp/rospanel" node install --join "$JOIN_URL" $JOIN_INSECURE $UFW_FLAG \
 		|| die "node install failed"
 	echo
 	info "${GRN}done${RST} — the node will appear online in the panel shortly"
@@ -190,7 +192,7 @@ info "installing systemd service"
 # clock steps during boot. An empty cursor (no prior rospanel journal entries)
 # safely falls back to an unscoped read.
 log_cursor="$(journalctl -u rospanel --no-pager -n 0 --show-cursor 2>/dev/null | sed -n 's/^-- cursor: //p')"
-"$tmp/rospanel" install
+"$tmp/rospanel" install $UFW_FLAG
 
 # --- first-run credentials --------------------------------------------------
 # A fresh boot initialises the DB before it logs the FIRST-RUN block, which can
@@ -203,9 +205,14 @@ if [ -n "$log_cursor" ]; then
 	journal_args+=(--after-cursor="$log_cursor")
 fi
 creds=""
+ready=""
 for ((i = 0; i < 40; i++)); do
-	creds="$(journalctl "${journal_args[@]}" 2>/dev/null | grep -A6 FIRST-RUN || true)"
-	case "$creds" in *Password*) break ;; esac
+	# The normal ready line also mentions FIRST-RUN CREDENTIALS. Only
+	# accept a complete banner from this invocation, never its reminder.
+	logs="$(journalctl "${journal_args[@]}" 2>/dev/null || true)"
+	banner="$(printf '%s\n' "$logs" | grep -F -A6 'FIRST-RUN CREDENTIALS (shown' || true)"
+	case "$banner" in *"Full URL"*Password*) creds="$banner"; break ;; esac
+	case "$logs" in *"startup: ready"*) ready=1; break ;; esac
 	sleep 1
 done
 
@@ -214,6 +221,8 @@ if [ -n "$creds" ]; then
 	printf '%s\n' "$creds"
 	echo
 	info "${GRN}done${RST} — open the ${BLD}Full URL${RST} above and log in"
+elif [ -n "$ready" ]; then
+	info "${GRN}done${RST} — panel is ready. Use the existing panel URL and credentials."
 else
 	# No FIRST-RUN block after ~40s usually means the service didn't reach the
 	# "initializing panel" stage — it's still downloading Xray, stuck on ACME, or
@@ -225,7 +234,7 @@ else
 	info "recent log (the last '${BLD}startup:${RST}' line shows where it stopped):"
 	journalctl -u rospanel --no-pager -n 15 2>/dev/null | sed 's/^/    /'
 	echo
-	info "re-check creds:  ${BLD}journalctl -u rospanel | grep -A6 FIRST-RUN${RST}"
+	info "re-check creds:  ${BLD}journalctl -u rospanel | grep -F -A6 'FIRST-RUN CREDENTIALS (shown'${RST}"
 	info "full log:        ${BLD}journalctl -xeu rospanel${RST}"
 	info "service status:  ${BLD}systemctl status rospanel${RST}"
 fi

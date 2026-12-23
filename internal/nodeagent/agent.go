@@ -27,7 +27,6 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/awg"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/connguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/decoy"
-	"github.com/Shu1t3/rospanel-shu1t3/internal/firewall"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/h2fix"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/hop"
@@ -1467,32 +1466,6 @@ func (a *Agent) applyState(st *nodeapi.NodeState) error {
 		if err := connguard.Ensure(m.ConnGuardPorts, lim); err != nil {
 			slog.Warn("node: connection guard setup failed", "err", err)
 		}
-	}
-
-	// Host-level firewall (UFW) management for node ports.
-	nodeFWRules := []firewall.Rule{
-		firewall.TCPRule(80, "http-redirect"),
-	}
-	for _, p := range m.ConnGuardPorts {
-		nodeFWRules = append(nodeFWRules, firewall.TCPRule(p, "proxy-tcp"))
-	}
-	if m.HysteriaEnabled && m.HysteriaPort > 0 {
-		nodeFWRules = append(nodeFWRules, firewall.UDPRule(m.HysteriaPort, "hysteria"))
-	}
-	if m.AWG != nil && m.AWG.Port > 0 {
-		nodeFWRules = append(nodeFWRules, firewall.UDPRule(m.AWG.Port, "awg"))
-	}
-	for _, r := range hopRanges(m) {
-		start := r.Start
-		if start <= r.Target {
-			start = r.Target + 1
-		}
-		if start <= r.End {
-			nodeFWRules = append(nodeFWRules, firewall.UDPRangeRule(start, r.End, "hysteria-hop"))
-		}
-	}
-	if err := firewall.Sync(context.Background(), firewall.DeduplicateRules(nodeFWRules)); err != nil {
-		slog.Warn("node: firewall sync failed", "err", err)
 	}
 
 	// Decoy server on the loopback fallback dest (the config's VLESS fallback points

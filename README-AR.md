@@ -44,12 +44,33 @@ curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/inst
 curl -fsSL -o rospanel https://github.com/WildSpy/rospanel-extended/releases/latest/download/rospanel-linux-amd64
 chmod +x rospanel
 sudo ./rospanel install
-sudo journalctl -u rospanel | grep -A6 FIRST-RUN
+sudo journalctl -u rospanel | grep -F -A6 'FIRST-RUN CREDENTIALS (shown'
 ```
 
 </div>
 
 عند التثبيت لأول مرة افتح العنوان الظاهر في السجل بالمسار `/rospanel/`. اسم المستخدم وكلمة المرور هما `admin`. غيّر كلمة المرور فورًا واحفظ العنوان الكامل إذا غيّرت مسار الدخول.
+
+### جدار الحماية
+
+لا يثبّت برنامج التثبيت ولا اللوحة ولا وكلاء العقد UFW ولا يغيّرون السياسة الافتراضية للخادم. إذا كان UFW أو iptables أو firewalld مفعّلًا، تفتح اللوحة فيه منافذ بروتوكولاتها تلقائيًا.
+
+لإعداد UFW على خادم جديد أضف `--setup-ufw` عند تثبيت الخادم الرئيسي أو العقدة.
+
+<div dir="ltr">
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/install.sh | sudo bash -s -- --setup-ufw
+```
+
+</div>
+
+يسمح برنامج التثبيت بمنافذ SSH التي يعثر عليها ثم يفعّل UFW. إذا وُجدت قواعد سابقة يبقى جدار الحماية دون تغيير. وإذا تعذّر تحديد منفذ SSH يتوقف التثبيت قبل تفعيل UFW. تأكد مسبقًا من إمكانية الوصول إلى وحدة تحكم المزوّد.
+
+- يمنع `ROSPANEL_FIREWALL=off` إعداد UFW حتى مع هذا الخيار.
+- يوقف `ROSPANEL_HOSTFW=off` في بيئة الخدمة فتح المنافذ تلقائيًا، وعليك فتحها بنفسك.
+
+ربما فعّلت الإصدارات السابقة UFW تلقائيًا. لا يعطّله التحديث ولا يحذف القواعد القديمة، فراجعها بالأمر `sudo ufw status numbered`.
 
 ### Docker
 
@@ -81,7 +102,7 @@ curl -fsSL https://raw.githubusercontent.com/WildSpy/rospanel-extended/main/inst
 
 </div>
 
-اترك حقل النطاق فارغًا للاحتفاظ بالنطاق الحالي. تبقى بيانات الدخول السابقة سارية وقد تظهر رسالة `first-run credentials not captured`. راجع `rospanel status` و`journalctl -u rospanel -n 50` وتحقق من نجاح ترحيل البيانات وتسجيل الدخول والمستخدمين والاشتراكات. للرجوع إلى الإصدار السابق استعد النسخة الاحتياطية التي أنشأتها قبل الانتقال.
+اترك حقل النطاق فارغًا للاحتفاظ بالنطاق الحالي. تبقى بيانات الدخول السابقة سارية ويعرض برنامج التثبيت الرسالة `panel is ready`. راجع `rospanel status` و`journalctl -u rospanel -n 50` وتحقق من نجاح ترحيل البيانات وتسجيل الدخول والمستخدمين والاشتراكات. للرجوع إلى الإصدار السابق استعد النسخة الاحتياطية التي أنشأتها قبل الانتقال.
 
 إذا كان وكيل العقدة يتلقى تحديثاته من مستودع آخر، نفّذ الأمر التالي مرة واحدة على كل عقدة تستخدم systemd. لعقد Docker أعد إنشاء الحاوية بصورة هذا المشروع مع الاحتفاظ بوحدة التخزين.
 
