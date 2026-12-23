@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.25.0](https://github.com/WildSpy/rospanel-extended/compare/v5.24.1...v5.25.0) (2026-12-23)
+
+
+### Features
+
+* **tor:** показывать активные мосты WebTunnel, время смены и историю отказов ([23815d3](https://github.com/WildSpy/rospanel-extended/commit/23815d3b497abfbcf5519f526cab5cd53fbfbf8b))
+
+
+### Bug Fixes
+
+* **docker:** добавить iproute2 для AmneziaWG и ограничить время загрузки Xray ([fdcd303](https://github.com/WildSpy/rospanel-extended/commit/fdcd3035065ddfd7299d82d30e4abef32e6c8b98))
+* **firewall:** не включать UFW без согласия и открывать порты только через hostfw ([15a74da](https://github.com/WildSpy/rospanel-extended/commit/15a74daea550cbd406cdf23611aa58b234e80262))
+
 ## [5.24.1](https://github.com/WildSpy/rospanel-extended/compare/v5.24.0...v5.24.1) (2026-12-21)
 
 
