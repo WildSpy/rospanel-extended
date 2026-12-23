@@ -13,6 +13,30 @@
 * **docker:** добавить iproute2 для AmneziaWG и ограничить время загрузки Xray ([fdcd303](https://github.com/WildSpy/rospanel-extended/commit/fdcd3035065ddfd7299d82d30e4abef32e6c8b98))
 * **firewall:** не включать UFW без согласия и открывать порты только через hostfw ([15a74da](https://github.com/WildSpy/rospanel-extended/commit/15a74daea550cbd406cdf23611aa58b234e80262))
 
+### Подробнее
+
+- **Файрвол.** Панель и агент больше не устанавливают и не включают UFW сами. При закрытой политике хоста они открывают только порты своих протоколов, правила администратора не меняются. Чтобы настроить UFW при установке, добавьте флаг `--setup-ufw`: установщик определит порты SSH, включая нестандартные, а если не сможет, остановится до включения UFW.
+- **AmneziaWG в Docker.** В образ добавлен `iproute2`. Без него туннель AmneziaWG в контейнере не поднимался. Установок через systemd ошибка не касалась.
+- **Tor через WebTunnel.** На мастере и нодах видно, через какие мосты идут соединения, когда было последнее успешное соединение, когда сменился мост и какие были отказы (до 20 последних). Адреса мостов в этот статус не попадают.
+- **Команды Tor на нодах** не выполняются повторно после перезапуска агента. Для новых сведений о мостах обновите агент ноды.
+- **Установщик** при повторном запуске на существующей базе сразу сообщает о готовности панели и не ждёт пароль первого запуска.
+
+> **Если UFW включила прежняя версия**, он и его правила останутся. Обновление его не выключает. Проверьте `sudo ufw status` и оставьте или отключите его сами.
+
+Часть изменений основана на [Shu1t3/rospanel-shu1t3 5.17.0](https://github.com/Shu1t3/rospanel-shu1t3/releases/tag/v5.17.0).
+
+### Details
+
+- **Firewall.** The panel and the agent no longer install or enable UFW on their own. On a host with a closed policy they open only their own protocol ports and leave the administrator's rules alone. To set up UFW during installation, pass `--setup-ufw`: the installer detects the SSH ports, including non-standard ones, and stops before enabling UFW if it cannot.
+- **AmneziaWG in Docker.** The image now includes `iproute2`. Without it the AmneziaWG tunnel did not come up in a container. systemd installs were not affected.
+- **Tor over WebTunnel.** The master and the nodes show which bridges carry connections, the last successful connection, when the bridge changed, and up to 20 recent failures. Bridge addresses are not included in this status.
+- **Tor commands on nodes** are not repeated after an agent restart. Update the node agent to see the new bridge details.
+- **Installer.** Rerunning it over an existing database reports the panel as ready at once instead of waiting for first-run credentials.
+
+> **If an earlier version enabled UFW**, it stays enabled with its rules. The update does not turn it off. Check `sudo ufw status` and keep or disable it yourself.
+
+Some of these changes are based on [Shu1t3/rospanel-shu1t3 5.17.0](https://github.com/Shu1t3/rospanel-shu1t3/releases/tag/v5.17.0).
+
 ## [5.24.1](https://github.com/WildSpy/rospanel-extended/compare/v5.24.0...v5.24.1) (2026-12-21)
 
 
