@@ -3874,7 +3874,19 @@ export interface TorDiagnostics {
   }[]
 }
 
+export interface TorBridgeActivity {
+  available: boolean
+  in_use?: number[]
+  // One-based bridge number for the last successful connection, not a live socket.
+  active?: number
+  last_used_at?: number
+  switched_at?: number
+  failures?: Array<{ bridge: number; at: number; reason: 'failed' | 'disconnected' }>
+}
+
 export interface TorStatus {
+  bridge_activity?: TorBridgeActivity
+  verified_at?: number
   diagnostics_supported?: boolean
   diagnosing?: boolean
   diagnostics?: TorDiagnostics

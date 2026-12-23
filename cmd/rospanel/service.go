@@ -308,6 +308,7 @@ func runServer(dataDir string) {
 	// Writes the buffered access-log sightings. RecordAccess only buffers, so this
 	// is what actually persists who connected from where.
 	runBG("access flush", accessFlushLoop(mgr))
+	runBG("Tor bridges", mgr.RunBridgeMonitor)
 	// Puts back the ports a firewall reload took out of the host firewall (hostfw).
 	runBG("hostfw", func(ctx context.Context) { hostfw.Keep(ctx, time.Minute) })
 	runBG("reverse route firewall", mgr.KeepReverseGuard)

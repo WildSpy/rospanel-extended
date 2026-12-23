@@ -211,11 +211,10 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 		local.DiskUsed, local.DiskTotal = st.DiskUsed, st.DiskTotal
 		local.HostUptime = st.HostUptime
 	}
-	local.TorState = m.tor.local.Status()
-	if local.TorState == "installing" || local.TorState == "ready" {
-		if _, progress := m.tor.local.Details(); progress >= 0 {
-			local.TorBootstrap = &progress
-		}
+	tor := m.tor.local.Snapshot()
+	local.TorState = tor.State
+	if (tor.State == "installing" || tor.State == "ready") && tor.Progress >= 0 {
+		local.TorBootstrap = &tor.Progress
 	}
 	views = append(views, local)
 
