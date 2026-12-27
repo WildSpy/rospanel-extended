@@ -670,12 +670,19 @@ func cleanValidationError(out string) string {
 		line = strings.TrimSpace(line)
 		switch {
 		case line == "", strings.HasPrefix(line, "Xray "),
-			strings.HasPrefix(line, "A unified platform"):
+			strings.HasPrefix(line, "A unified platform"),
+			strings.Contains(line, "[Info] infra/conf/serial: Reading config"):
 			continue
 		}
 		// Xray nests causes as "outer > inner > root"; the root is the useful one, and
 		// the outer frames repeat the temp path.
-		if i := strings.LastIndex(line, "> "); i >= 0 {
+		// Except for a routing entry: the root there is "EOF" or "no such file", and the
+		// frame that matters is the one naming the entry.
+		if i := strings.Index(line, "illegal domain rule: "); i >= 0 {
+			line = strings.TrimSuffix(line[i:], " > EOF")
+		} else if i := strings.Index(line, "illegal ip rule: "); i >= 0 {
+			line = strings.TrimSuffix(line[i:], " > EOF")
+		} else if i := strings.LastIndex(line, "> "); i >= 0 {
 			line = strings.TrimSpace(line[i+2:])
 		}
 		kept = append(kept, line)

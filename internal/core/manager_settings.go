@@ -207,6 +207,9 @@ func (m *Manager) genOpts() xray.Options {
 	if g, err := m.GeoGroups(); err == nil {
 		opts.Groups = g
 	}
+	if dir := m.assetDir(); dir != "" {
+		opts.MissingGeo = geo.MissingExtra(dir)
+	}
 	return opts
 }
 
@@ -569,6 +572,8 @@ func (m *Manager) ApplyRouting(cfg model.RoutingConfig, warpEnabled, operaEnable
 	if cur, err := m.store.GetSettings(); err != nil {
 		return err
 	} else if err := m.validateCascade(model.LocalNodeID, &cfg, &cur.Routing); err != nil {
+		return err
+	} else if err := m.checkRouting(&cfg, &cur.Routing); err != nil {
 		return err
 	}
 	set, err := m.store.GetSettings()

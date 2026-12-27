@@ -60,6 +60,11 @@ type Options struct {
 	// drop those rules — see expandGroups.
 	Groups geo.GroupSet
 
+	// MissingGeo are the on-demand databases (geo.ExtraFiles) this server does not have
+	// yet. Rules reading them are left out until it does: Xray refuses the whole config
+	// over one rule whose file it cannot open.
+	MissingGeo []string
+
 	// Custom are this server's operator-defined inbounds (already filtered to the
 	// enabled ones). Each gets its own listener beside the built-in lanes; none of
 	// them share :443, so nothing here can disturb the Vision inbound or the decoy.
@@ -480,10 +485,13 @@ func Generate(set *model.Settings, users []model.User, opts Options, proxies map
 		relayPlans, groupExpander(opts.Groups), opts.Bridges, scopes, append(reverseRules, hopRules...))
 	// Keep API dispatch first and scope the relay exception to its own listener.
 	routing.Rules = slices.Insert(routing.Rules, 1, relayRules...)
+	extraGeo := ruleGeoFiles(routing.Rules)
+	routing.Rules = dropMissingGeo(routing.Rules, opts.MissingGeo)
 	return &Config{
-		Log:   &Log{Loglevel: "warning"},
-		Stats: &Stats{},
-		API:   &API{Tag: "api", Services: []string{"StatsService", "HandlerService", "RoutingService"}},
+		ExtraGeo: extraGeo,
+		Log:      &Log{Loglevel: "warning"},
+		Stats:    &Stats{},
+		API:      &API{Tag: "api", Services: []string{"StatsService", "HandlerService", "RoutingService"}},
 		Policy: &Policy{
 			// statsUser* must stay on (per-user traffic accounting). connIdle reaps
 			// idle connections; bufferSize=512KB bounds per-connection memory under

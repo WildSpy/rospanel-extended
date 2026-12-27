@@ -80,6 +80,10 @@ Before pushing changes to a branch that triggers a RosPanel release, merging a r
    - Хранится в кодировке mieru (base64 `TrafficPattern`, как `mieru export traffic-pattern`): `settings.mieru_pattern` (миграция `0163_mieru_pattern.sql`), у нод — `NodeConnections.MieruPattern`; `""` — умолчания mieru, ссылки не меняются. Кодек — `internal/mieru/pattern.go` (`EncodePattern`/`DecodePattern`), API — `model.MieruPattern` (`mieru_pattern`, nil в обновлении сохраняет текущий).
    - Паттерн клиента и сервера независимы: сервер применяет его в `mieru.Listen.Pattern` (смена перезапускает слушатель; у нод — `nodeapi.MieruState.Pattern`, старый агент работает с умолчаниями), клиенты получают его в `traffic-pattern` ссылки `mierus://` и Clash-прокси. Старые ядра ключ игнорируют (mihomo < 1.19.21), low entropy читают mieru 3.35+ (mihomo 1.19.30+). E2E: `TestAgainstRealXray` с `RP_MIHOMO_BIN`.
 
+8. **Правила из 3X-UI и гео-базы runetfreedom** (`feat(routing)`): `ext:geosite_RU.dat:…` / `ext:geoip_RU.dat:…` (`internal/geo/extra.go`) скачиваются только на сервер, где их называет правило, рядом с базами Loyalsoldier, а не вместо них (`geosite_RU.dat` ~97 МБ).
+   - Пока файла нет, `dropMissingGeo` (`internal/xray/geofiles.go`) не выдаёт читающие его правила: из-за одного такого правила Xray отвергает весь конфиг. Правило без оставшихся адресов удаляется целиком, иначе оно совпало бы со всем трафиком. Ноде нужные файлы называет `NodeMeta.GeoExtra`; правила уходят ей, когда `SyncRequest.GeoFiles` сообщит о файле, поэтому старый агент работает без них.
+   - Перед сохранением записи проверяются (`manager_routing_check.go`): не совпадающие ни с чем (кавычки, `\\`) и отвергнутые Xray не сохраняются. Вставку списка разбирает `web/src/ruleList.ts`.
+
 ---
 
 ## 4. Навигация по правилам и навыкам

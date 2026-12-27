@@ -75,6 +75,7 @@ func (m *Manager) readNodeStateInputs(n *model.Node) (*nodeStateInputs, error) {
 	x.geoGen = m.geoGeneration()
 	x.opts = m.genOpts()
 	x.geoMoved = m.geoGeneration() != x.geoGen
+	x.opts.MissingGeo = m.nodeMissingGeo(n.ID)
 	x.inbounds, x.inbErr = m.store.EnabledInbounds(n.ID)
 	x.relays, x.relErr = m.relaysFor(n.ID)
 	x.proxies = m.getNodeProxies(n.ID)
@@ -236,8 +237,10 @@ func nodeStructureKey(n *model.Node, x *nodeStateInputs, managerOpts xray.Option
 		// Who the node's lanes scoped to groups match: in its routing rules, so in the
 		// structure, though read with the users.
 		Scoped map[int64][]int64
+		// The databases the node is still without: rules are held back for them.
+		MissingGeo []string
 	}{x.geoGen, set, node, x.inbounds, x.relays, x.proxies, opts, xray.PinnedVersion, x.opts.Cascade, x.opts.Bridges, x.opts.MultiHopLinks, x.opts.MultiHopAcks, x.opts.ReverseChains, nodeLegacyHop(n),
-		nodeScopedMembers(n, x.in.members)}))
+		nodeScopedMembers(n, x.in.members), x.opts.MissingGeo}))
 	if !d.ok {
 		return key, false
 	}

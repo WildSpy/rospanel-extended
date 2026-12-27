@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 
@@ -320,6 +321,14 @@ func (m *Manager) geoHealth() HealthCheck {
 		}
 		if age := (now - f.ModifiedAt) / 86400; age > oldest {
 			oldest = age
+		}
+	}
+	if set, err := m.store.GetSettings(); err == nil {
+		absent := geo.MissingExtra(m.sup.AssetDir())
+		for _, name := range routingGeoExtras(&set.Routing) {
+			if slices.Contains(absent, name) {
+				missing = append(missing, name)
+			}
 		}
 	}
 	if len(missing) > 0 {

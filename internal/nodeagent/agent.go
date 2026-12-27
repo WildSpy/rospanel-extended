@@ -17,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -145,7 +146,9 @@ type Agent struct {
 	keyPath   string
 	acmeDir   string
 	geoDir    string
-	certMu    sync.Mutex // serializes cert-file writes (applyState vs certLoop)
+	// geoFetching ⇒ an on-demand geo database is being fetched (fetchExtraGeo).
+	geoFetching atomic.Bool
+	certMu      sync.Mutex // serializes cert-file writes (applyState vs certLoop)
 
 	// certErr is the last TLS/ACME failure, reported to the panel so it can raise the
 	// operator's "TLS certificate" alert for this node. Under its own mutex, not
@@ -420,6 +423,33 @@ func Run(ctx context.Context, dataDir string) error {
 	a.shutdown()
 	return nil
 }
+
+// fetchExtraGeo fetches the on-demand databases the panel asked for and this node
+// lacks, in the background: the largest is ~100 MB, and the syncs must go on meanwhile.
+// The panel sends the rules that read them once a sync reports them present.
+func (a *Agent) fetchExtraGeo(names []string) {
+	missing := geo.MissingExtra(a.geoDir)
+	if !slices.ContainsFunc(names, func(n string) bool { return slices.Contains(missing, n) }) ||
+		!a.geoFetching.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		err := geo.EnsureExtra(a.geoDir, names)
+		a.geoFetching.Store(false)
+		if err == nil {
+			slog.Info("node: on-demand geo databases ready", "files", names)
+			return
+		}
+		slog.Warn("node: could not fetch a geo database, will retry", "err", err, "retry", extraGeoRetry)
+		time.Sleep(extraGeoRetry)
+		if meta, ok := a.currentMeta(); ok {
+			a.fetchExtraGeo(meta.GeoExtra)
+		}
+	}()
+}
+
+// extraGeoRetry is the pause between attempts at a database that would not download.
+const extraGeoRetry = 10 * time.Minute
 
 // geoLoop auto-refreshes the node's geo databases on the cadence the panel pushes
 // (meta.GeoRefreshHours; 0 ⇒ off), then reloads Xray so routing rules pick up the
@@ -1433,6 +1463,7 @@ func (a *Agent) applyState(st *nodeapi.NodeState) error {
 	if err := geo.Ensure(a.geoDir); err != nil {
 		slog.Warn("node: geo databases", "err", err)
 	}
+	a.fetchExtraGeo(m.GeoExtra)
 
 	// Obtain the TLS cert for this node's host. Non-fatal: a self-signed fallback is
 	// written so Xray still comes up, the panel pins it via the fingerprint we report,

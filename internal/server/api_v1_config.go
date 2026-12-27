@@ -481,6 +481,10 @@ func (rt *Router) apiSetServerRouting(w http.ResponseWriter, r *http.Request, id
 			writeAPIManagerErr(w, err)
 			return
 		}
+		if err := rt.mgr.CheckRouting(&validated); err != nil {
+			writeAPIManagerErr(w, err)
+			return
+		}
 		// The master keeps its routing in the settings singleton and its DNS is the
 		// global one — the same two calls the panel's routing screen makes. DNS is
 		// applied FIRST so a rejected value (see Manager.SetXrayDNS) fails before any

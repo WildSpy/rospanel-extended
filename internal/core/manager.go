@@ -305,6 +305,8 @@ type Manager struct {
 	geoGroups geo.GroupSet // cached iplist groups ("<source>/<group>" → rules)
 	geoGen    uint64       // counts changes of geoGroups, so a node state knows its groups are current
 
+	geoFetching atomic.Bool // an on-demand geo database is being fetched (fetchMissingGeo)
+
 	// countryLookup resolves connection IPs to countries for the geo breakdown, built
 	// lazily from geoip.dat and rebuilt when the file changes (a geo refresh).
 	geoLookupMu  sync.Mutex
@@ -1303,6 +1305,7 @@ func (m *Manager) reconcileLocked() error {
 		_ = m.store.SetConfigError(err.Error())
 		return err
 	}
+	m.fetchMissingGeo(cfg.ExtraGeo, opts.MissingGeo)
 	if err := m.reverseGuard.Apply(xray.ReverseNetworkPolicy(opts.ReverseChains), func() error { return m.sup.Apply(cfg) }); err != nil {
 		logErr("reconcile: applying config failed", "err", err)
 		_ = m.store.SetConfigError(err.Error())

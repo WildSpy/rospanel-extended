@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/xray"
 )
@@ -211,9 +212,12 @@ func (m *Manager) cleanExtRouting(sub *model.ExtSubscription, r model.ExtRouting
 			}
 		}
 		for _, ip := range rule.IPs {
-			if !validRouteIP(ip) {
+			if !validRouteIP(ip) && geo.ExtraOf(ip) == "" {
 				return r, invalidCode("err.extRuleEntry", "неверная запись: {{value}}", map[string]any{"value": ip})
 			}
+		}
+		if err := m.checkRuleEntries(rule.Domains, rule.IPs); err != nil {
+			return r, err
 		}
 		if err := target(rule.Target); err != nil {
 			return r, err

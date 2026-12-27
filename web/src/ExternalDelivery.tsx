@@ -16,6 +16,7 @@ import { useAction } from "./hooks";
 import { NAME_VARS, NameVarsHint } from "./namevars";
 import { errMessage, notifyError, notifySuccess } from "./notify";
 import { serverName } from "./NodeStatus";
+import { parseRuleList } from "./ruleList";
 import {
   Button,
   cn,
@@ -307,6 +308,7 @@ export function ExternalDeliveryDialog({
                               value={r.domains}
                               onChange={(v) => patchRule(i, { domains: v })}
                               options={domainOpts}
+                              parse={parseRuleList}
                               placeholder={t("extRoute.domainsPh")}
                             />
                           </div>
@@ -316,6 +318,7 @@ export function ExternalDeliveryDialog({
                               value={r.ips}
                               onChange={(v) => patchRule(i, { ips: v })}
                               options={ipOpts}
+                              parse={parseRuleList}
                               placeholder={t("extRoute.ipsPh")}
                             />
                           </div>

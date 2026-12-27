@@ -1156,6 +1156,7 @@ export function TagsInput({
   options,
   placeholder,
   domainList = false,
+  parse,
 }: {
   label?: string
   hint?: string
@@ -1166,6 +1167,9 @@ export function TagsInput({
   // SNI fields keep the form current even before blur (including the dirty flag).
   // Never split arbitrary Xray matchers, paths or user labels on commas.
   domainList?: boolean
+  // Splits what is pasted or entered into values, for fields people paste whole lists
+  // into (see ruleList.ts). Without it the text is one value.
+  parse?: (text: string) => string[]
 }) {
   const { t } = useTranslation()
   // Read-only: the tags stay readable, nothing adds or removes one.
@@ -1210,8 +1214,17 @@ export function TagsInput({
       if (event.target !== pressed) finishDraft()
     }, options)
   }
+  const addMany = (vs: string[]) => {
+    const fresh = vs.filter((v) => !value.includes(v))
+    if (fresh.length) onChange([...value, ...fresh])
+  }
   const add = (v: string) => {
     v = v.trim()
+    if (parse) {
+      addMany(parse(v))
+      setDraft('')
+      return
+    }
     if (v && !value.includes(v)) onChange([...value, v])
     setDraft('')
   }
@@ -1279,8 +1292,14 @@ export function TagsInput({
           onChange={(e) => editDraft(e.currentTarget.value)}
           onBlur={blurDraft}
           onPaste={(e) => {
-            if (!domainList) return
             const text = e.clipboardData.getData('text')
+            // A lone fragment is pasted as usual, to be edited before Enter.
+            if (parse && /[\r\n"]/.test(text.trim())) {
+              e.preventDefault()
+              addMany(parse(text))
+              return
+            }
+            if (!domainList) return
             if (!/[,\r\n]/.test(text)) return
             e.preventDefault()
             const { selectionStart, selectionEnd } = e.currentTarget

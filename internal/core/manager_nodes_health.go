@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -280,6 +281,14 @@ func (m *Manager) nodeGeoHealth(n *model.Node) HealthCheck {
 		}
 		if age := (now - f.ModifiedAt) / 86400; age > oldest {
 			oldest = age
+		}
+	}
+	if n.Routing != nil {
+		absent := m.nodeMissingGeo(n.ID)
+		for _, name := range routingGeoExtras(n.Routing) {
+			if slices.Contains(absent, name) {
+				missing = append(missing, name)
+			}
 		}
 	}
 	if len(missing) > 0 {

@@ -6,6 +6,7 @@ import { listGroups, type EgressLane, type GeoFile, type GroupRef, type RoutingC
 import { fmtBytes } from "./format";
 import { containsDirectLink } from "./externalProtocols";
 import { notifyError } from "./notify";
+import { parseRuleList } from "./ruleList";
 import {
   Button,
   Checkbox,
@@ -104,6 +105,23 @@ export const operaCountries = () => [
 // BUILTIN_LANES are the lanes that always exist, in default precedence. Mirrors
 // model.BuiltinLanes in internal/model/model.go.
 const BUILTIN_LANES = ["warp", "opera", "direct"];
+
+// The categories the Russian databases (internal/geo/extra.go) have beyond the default
+// ones. Listed here because the server fetches those files only once a rule names them.
+const extOpts = (file: string, codes: string[]): Opt[] =>
+  codes.map((c) => ({ value: `ext:${file}:${c}`, label: `RU: ${c}` }));
+const GEOSITE_RU = extOpts("geosite_RU.dat", [
+  "ru-available-only-inside",
+  "ru-blocked",
+  "ru-blocked-all",
+  "category-ads-all",
+]);
+const GEOIP_RU = extOpts("geoip_RU.dat", [
+  "ru-blocked",
+  "ru-blocked-community",
+  "re-filter",
+  "ru-whitelist",
+]);
 
 // MAX_LANES mirrors model.MaxEgressLanes.
 const MAX_LANES = 16;
@@ -617,11 +635,19 @@ export function RoutingEditor({
     [iplist],
   );
   const geositeOpts = useMemo<Opt[]>(
-    () => [...geosite.map((c) => ({ value: `geosite:${c}`, label: c })), ...iplistOpts],
+    () => [
+      ...geosite.map((c) => ({ value: `geosite:${c}`, label: c })),
+      ...GEOSITE_RU,
+      ...iplistOpts,
+    ],
     [geosite, iplistOpts],
   );
   const geoipOpts = useMemo<Opt[]>(
-    () => [...geoip.map((c) => ({ value: `geoip:${c}`, label: c })), ...iplistOpts],
+    () => [
+      ...geoip.map((c) => ({ value: `geoip:${c}`, label: c })),
+      ...GEOIP_RU,
+      ...iplistOpts,
+    ],
     [geoip, iplistOpts],
   );
   // Routing is first-match-wins, so the same matcher claimed by two categories
@@ -707,14 +733,16 @@ export function RoutingEditor({
             value={cfg.block_ips}
             onChange={(v) => set({ block_ips: v })}
             options={ipOpts(cfg.block_ips)}
+            parse={parseRuleList}
             placeholder={t("route.ipPlaceholder")}
           />
         </SettingRow>
-        <SettingRow label={t("route.blockedDomains")}>
+        <SettingRow label={t("route.blockedDomains")} hint={t("route.ruleListHint")}>
           <TagsInput
             value={cfg.block_domains}
             onChange={(v) => set({ block_domains: v })}
             options={domainOpts(cfg.block_domains)}
+            parse={parseRuleList}
             placeholder={t("route.domainPlaceholder")}
           />
         </SettingRow>
@@ -791,6 +819,7 @@ export function RoutingEditor({
             value={cfg.direct_domains}
             onChange={(v) => set({ direct_domains: v })}
             options={domainOpts(cfg.direct_domains)}
+            parse={parseRuleList}
             placeholder={t("route.domainPlaceholder")}
           />
         </SettingRow>
@@ -799,6 +828,7 @@ export function RoutingEditor({
             value={cfg.direct_ips}
             onChange={(v) => set({ direct_ips: v })}
             options={ipOpts(cfg.direct_ips)}
+            parse={parseRuleList}
             placeholder={t("route.ipPlaceholder")}
           />
         </SettingRow>
@@ -825,6 +855,7 @@ export function RoutingEditor({
             value={cfg.warp_domains}
             onChange={(v) => set({ warp_domains: v })}
             options={domainOpts(cfg.warp_domains)}
+            parse={parseRuleList}
             placeholder={t("route.domainPlaceholder")}
           />
         </SettingRow>
@@ -833,6 +864,7 @@ export function RoutingEditor({
             value={cfg.warp_ips}
             onChange={(v) => set({ warp_ips: v })}
             options={ipOpts(cfg.warp_ips)}
+            parse={parseRuleList}
             placeholder={t("route.ipPlaceholder")}
           />
         </SettingRow>
@@ -870,6 +902,7 @@ export function RoutingEditor({
             value={cfg.opera_domains}
             onChange={(v) => set({ opera_domains: v })}
             options={domainOpts(cfg.opera_domains)}
+            parse={parseRuleList}
             placeholder={t("route.domainPlaceholder")}
           />
         </SettingRow>
@@ -878,6 +911,7 @@ export function RoutingEditor({
             value={cfg.opera_ips}
             onChange={(v) => set({ opera_ips: v })}
             options={ipOpts(cfg.opera_ips)}
+            parse={parseRuleList}
             placeholder={t("route.ipPlaceholder")}
           />
         </SettingRow>
@@ -1010,6 +1044,7 @@ export function RoutingEditor({
                   value={lane.domains}
                   onChange={(v) => patchLane(lane.id, { domains: v })}
                   options={domainOpts(lane.domains)}
+                  parse={parseRuleList}
                   placeholder={t("route.domainPlaceholder")}
                 />
                 <TagsInput
@@ -1017,6 +1052,7 @@ export function RoutingEditor({
                   value={lane.ips}
                   onChange={(v) => patchLane(lane.id, { ips: v })}
                   options={ipOpts(lane.ips)}
+                  parse={parseRuleList}
                   placeholder={t("route.ipPlaceholder")}
                 />
               </div>

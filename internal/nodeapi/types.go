@@ -573,6 +573,12 @@ type NodeState struct {
 // NodeMeta is the host-level configuration the agent needs that isn't part of the
 // Xray config itself: what to get a cert for, the port-hopping range, the decoy.
 type NodeMeta struct {
+	// GeoExtra are the on-demand geo databases this node's rules read. The agent fetches
+	// them in the background and reports them in SyncRequest.GeoFiles; until it does —
+	// always, for an agent that does not know this — those rules are left out of its
+	// config.
+	GeoExtra []string `json:"geo_extra,omitempty"`
+
 	ReversePolicy  *hostfw.ReversePolicy `json:"reverse_policy,omitempty"`
 	MultiHopAcks   []string              `json:"multi_hop_acks,omitempty"`
 	Host           string                `json:"host"`

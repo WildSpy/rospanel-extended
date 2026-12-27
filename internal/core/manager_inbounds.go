@@ -730,6 +730,7 @@ func (m *Manager) candidateConfig(serverID int64, custom []model.Inbound) (*xray
 		opts.FrontVLESS = m.frontVLESS
 		return xray.Generate(set, users, opts, m.getProxies())
 	}
+	opts.MissingGeo = m.nodeMissingGeo(serverID)
 	set, err := m.effectiveSettings(serverID)
 	if err != nil {
 		return nil, err

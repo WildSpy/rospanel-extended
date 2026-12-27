@@ -14,6 +14,10 @@ import (
 
 // Config is the top-level Xray configuration document.
 type Config struct {
+	// ExtraGeo are the on-demand databases the rules read, present or not (see
+	// Options.MissingGeo). For the panel; Xray never sees it.
+	ExtraGeo []string `json:"-"`
+
 	Log         *Log         `json:"log,omitempty"`
 	Stats       *Stats       `json:"stats,omitempty"`
 	API         *API         `json:"api,omitempty"`

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -26,7 +27,16 @@ type source struct {
 	// the download on mismatch. The iplist services publish no checksum, so their
 	// lists are taken on trust — see downloadPlain.
 	verify bool
+	// timeout bounds one download; 0 means downloadTimeout.
+	timeout time.Duration
 }
+
+// downloadTimeout is enough for the default databases (~30 MB) on a slow link; the
+// Russian geosite is three times that.
+const (
+	downloadTimeout   = 90 * time.Second
+	downloadTimeoutRU = 5 * time.Minute
+)
 
 // Mirrors for the rule databases, tried in order (GitHub raw is sometimes
 // DPI-degraded in RU, so jsDelivr is a fallback).
@@ -38,6 +48,16 @@ var sources = map[string]source{
 	"geosite.dat": {verify: true, urls: []string{
 		"https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat",
 		"https://cdn.jsdelivr.net/gh/Loyalsoldier/v2ray-rules-dat@release/geosite.dat",
+	}},
+	// Fetched only where a rule names them, see extra.go. No jsDelivr mirror: it does
+	// not serve a file this large.
+	GeositeRU: {verify: true, timeout: downloadTimeoutRU, urls: []string{
+		"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat",
+		"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/geosite.dat",
+	}},
+	GeoipRU: {verify: true, timeout: downloadTimeoutRU, urls: []string{
+		"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat",
+		"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/geoip.dat",
 	}},
 	// The iplist services (github.com/rekryt/iplist) group hosts by service —
 	// "ai", "youtube", "russia", "vk" … — and resolve each to live addresses. We
@@ -97,10 +117,13 @@ type FileInfo struct {
 	ModifiedAt int64  `json:"modified_at"` // unix seconds ≈ last successful download
 }
 
-// Status returns metadata for the Xray asset databases in dir. The file mtime
+// Status returns metadata for the Xray asset databases in dir, and for the on-demand
+// ones it holds (a missing one is only a fault when a rule needs it). The file mtime
 // doubles as the "last downloaded" timestamp (download writes atomically via
 // rename).
-func Status(dir string) []FileInfo { return status(dir, dbNames) }
+func Status(dir string) []FileInfo {
+	return status(dir, append(slices.Clone(dbNames), presentExtra(dir)...))
+}
 
 // StatusLists returns metadata for the iplist databases (panel only).
 func StatusLists(dir string) []FileInfo { return status(dir, ipListNames) }
@@ -120,9 +143,20 @@ func status(dir string, names []string) []FileInfo {
 }
 
 // Refresh re-downloads every Xray asset database into dir regardless of whether
-// it already exists, pulling the latest published version. It attempts all files
+// it already exists, and the on-demand ones it holds, pulling the latest published
+// version. It attempts all files
 // and returns the first error encountered.
-func Refresh(dir string) error { return refresh(dir, dbNames, "geo") }
+func Refresh(dir string) error {
+	err := refresh(dir, dbNames, "geo")
+	if extra := presentExtra(dir); len(extra) > 0 {
+		extraMu.Lock()
+		defer extraMu.Unlock()
+		if e := refresh(dir, extra, "geo"); err == nil {
+			err = e
+		}
+	}
+	return err
+}
 
 // RefreshLists re-downloads the iplist databases (panel only).
 func RefreshLists(dir string) error { return refresh(dir, ipListNames, "iplist") }
@@ -239,7 +273,11 @@ func firstStringField(msg []byte) string {
 
 func download(src source, dest string) error {
 	var lastErr error
-	client := &http.Client{Timeout: 90 * time.Second}
+	timeout := src.timeout
+	if timeout == 0 {
+		timeout = downloadTimeout
+	}
+	client := &http.Client{Timeout: timeout}
 	for _, url := range src.urls {
 		fetch := downloadPlain
 		if src.verify {

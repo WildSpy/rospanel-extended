@@ -104,6 +104,9 @@ func (m *Manager) UpdateNode(id int64, e store.NodeEdit) error {
 		if err := m.validateCascade(id, e.Routing, prev); err != nil {
 			return err
 		}
+		if err := m.checkRouting(e.Routing, prev); err != nil {
+			return err
+		}
 	}
 	// WARP is a per-node Cloudflare registration: provision one BEFORE persisting the
 	// edit the first time WARP is enabled on this node, so a failed registration
