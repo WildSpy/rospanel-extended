@@ -19,9 +19,12 @@ import {
   setIPListCadence as saveIPListCadence,
   type GeoCategories,
   type GeoFile,
+  type GeoInfo,
   type NodeView,
   type SystemProxy,
 } from "./api";
+import { GeoSources } from "./GeoSources";
+import { RouteProbe } from "./RouteProbe";
 import { ApplyingModal, useXrayApply } from "./apply";
 import { ConnectionsEditor } from "./ConnectionsEditor";
 import { InboundsEditor } from "./InboundsEditor";
@@ -62,6 +65,7 @@ export function MasterSettingsDialog({
   node,
   decoys,
   geo,
+  onGeo,
   servers,
   peers,
   onClose,
@@ -70,6 +74,8 @@ export function MasterSettingsDialog({
   node: NodeView;
   decoys: string[];
   geo: GeoCategories;
+  // The databases changed: their categories are to be read again.
+  onGeo: () => void;
   servers?: CascadeServer[];
   peers?: NodeView[];
   onClose: () => void;
@@ -117,7 +123,7 @@ export function MasterSettingsDialog({
   // live on that node and mean nothing here.
   const [warpProxyURL, setWarpProxyURL] = useState("");
   const [operaProxyURL, setOperaProxyURL] = useState("");
-  const [geoStatus, setGeoStatus] = useState<GeoFile[]>([]);
+  const [geoInfo, setGeoInfo] = useState<GeoInfo | null>(null);
   const [ipListStatus, setIPListStatus] = useState<GeoFile[]>([]);
   const [geoCadence, setGeoCadence] = useState(0);
   const [ipListCadence, setIPListCadence] = useState(0);
@@ -152,7 +158,7 @@ export function MasterSettingsDialog({
   useEffect(() => {
     getGeoStatus()
       .then((g) => {
-        setGeoStatus(g.files);
+        setGeoInfo(g);
         setIPListStatus(g.iplist_files ?? []);
         setGeoCadence(g.refresh_hours);
         setIPListCadence(g.iplist_refresh_hours ?? 0);
@@ -202,9 +208,27 @@ export function MasterSettingsDialog({
 
   const refreshGeo = () =>
     apply(async () => {
-      setGeoStatus((await updateGeo()).files);
-      notifySuccess(t("nodes.geoUpdated"));
+      setGeoInfo(await updateGeo());
     });
+
+  // The downloads run on the server; look in on them until they are done.
+  const geoBusy =
+    !!geoInfo?.refreshing ||
+    !!geoInfo?.files.some((f) => f.loading) ||
+    !!geoInfo?.sources?.some((s) => s.file.loading);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: onGeo is redefined every render; the poll follows the download
+  useEffect(() => {
+    if (!geoBusy) return;
+    const id = setInterval(() => {
+      getGeoStatus().then(setGeoInfo).catch(() => {});
+    }, 2000);
+    return () => {
+      clearInterval(id);
+      onGeo();
+    };
+  }, [geoBusy]);
+  // The extra databases have a section of their own.
+  const extraNames = new Set(geoInfo?.sources?.map((s) => s.name));
 
   const refreshIPLists = () =>
     apply(async () => {
@@ -416,9 +440,11 @@ export function MasterSettingsDialog({
                 geosite={geo.geosite}
                 geoip={geo.geoip}
                 iplist={geo.iplist}
+                extra={geo.extra}
                 applying={applying}
                 cascadeServers={servers?.filter((x) => x.id !== node.id)}
               />
+              <RouteProbe serverId={0} dirty={r.dirty} />
               {routingManage && peers && (
                 <CopyRoutingFrom self={node.id} peers={peers} busy={applying} onCopy={r.load} />
               )}
@@ -446,13 +472,22 @@ export function MasterSettingsDialog({
           )}
 
           {shown === "geo" && (
-            <GeoSection
-              status={geoStatus}
-              onRefresh={refreshGeo}
-              refreshing={applying}
-              cadence={geoCadence}
-              onCadence={changeGeoCadence}
-            />
+            <div className="flex flex-col gap-3.5">
+              <GeoSection
+                status={geoInfo?.files.filter((f) => !extraNames.has(f.name)) ?? []}
+                onRefresh={refreshGeo}
+                refreshing={applying || !!geoInfo?.refreshing}
+                cadence={geoCadence}
+                onCadence={changeGeoCadence}
+              />
+              <GeoSources
+                sources={geoInfo?.sources ?? []}
+                onInfo={(g) => {
+                  setGeoInfo(g);
+                  onGeo();
+                }}
+              />
+            </div>
           )}
 
           {shown === "iplist" && (

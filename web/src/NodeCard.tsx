@@ -83,6 +83,7 @@ export function NodeCard({
   node,
   decoys,
   geo,
+  onGeo,
   panelVersion,
   reachOn,
   servers,
@@ -94,6 +95,7 @@ export function NodeCard({
   node: NodeView;
   decoys: string[];
   geo: GeoCategories;
+  onGeo: () => void;
   panelVersion: string;
   // Whether the check from other countries is on (its settings list countries).
   reachOn: boolean;
@@ -485,6 +487,7 @@ export function NodeCard({
             node={node}
             decoys={decoys}
             geo={geo}
+            onGeo={onGeo}
             servers={servers}
             peers={peers}
             onClose={() => setEditingRouting(false)}

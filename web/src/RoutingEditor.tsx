@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n, { locale } from "./i18n";
 import { inPanelTz } from "./tz";
-import { listGroups, type EgressLane, type GeoFile, type GroupRef, type RoutingConfig } from "./api";
+import { listGroups, type EgressLane, type GeoCategories, type GeoFile, type GroupRef, type RoutingConfig } from "./api";
 import { fmtBytes } from "./format";
 import { containsDirectLink } from "./externalProtocols";
 import { notifyError } from "./notify";
@@ -107,7 +107,7 @@ export const operaCountries = () => [
 const BUILTIN_LANES = ["warp", "opera", "direct"];
 
 // The categories the Russian databases (internal/geo/extra.go) have beyond the default
-// ones. Listed here because the server fetches those files only once a rule names them.
+// ones. Offered while the panel has not downloaded those files; then their own list is.
 const extOpts = (file: string, codes: string[]): Opt[] =>
   codes.map((c) => ({ value: `ext:${file}:${c}`, label: `RU: ${c}` }));
 const GEOSITE_RU = extOpts("geosite_RU.dat", [
@@ -122,6 +122,22 @@ const GEOIP_RU = extOpts("geoip_RU.dat", [
   "re-filter",
   "ru-whitelist",
 ]);
+
+// extraGeoOpts are the presets of the extra databases of one kind.
+export function extraGeoOpts(extra: GeoCategories["extra"], kind: "domain" | "ip"): Opt[] {
+  const files = (extra ?? []).filter((e) => e.kind === kind);
+  const builtin = kind === "domain" ? GEOSITE_RU : GEOIP_RU;
+  const file = kind === "domain" ? "geosite_RU.dat" : "geoip_RU.dat";
+  return [
+    ...(files.some((e) => e.file === file) ? [] : builtin),
+    ...files.flatMap((e) =>
+      e.codes.map((c) => ({
+        value: `ext:${e.file}:${c}`,
+        label: `${e.file === file ? "RU" : e.file.replace(/\.dat$/i, "")}: ${c}`,
+      })),
+    ),
+  ];
+}
 
 // MAX_LANES mirrors model.MaxEgressLanes.
 const MAX_LANES = 16;
@@ -262,14 +278,16 @@ export const iplistCadence = (): Opt[] => [
 // It stacks below sm: the label plus its size and date do not fit on one
 // phone-width line, and side-by-side the flex row squeezed the name until it
 // broke mid-word. Above sm they sit on one line, name left, meta right.
-function FileRow({
+export function FileRow({
   file,
   label,
   note,
+  control,
 }: {
   file: GeoFile;
   label?: string;
   note?: ReactNode;
+  control?: ReactNode;
 }) {
   const { t } = useTranslation();
   // The size and the timestamp go UNDER the file name, not beside it: together they
@@ -278,13 +296,22 @@ function FileRow({
   return (
     <SettingRow
       label={<Mono className="break-all">{label ?? file.name}</Mono>}
+      control={control}
       hint={
         <>
           <Mono className="text-[11px]">
             {file.present
               ? `${fmtBytes(file.size)} · ${t("route.updatedAt", { when: fmtWhen(file.modified_at) })}`
               : t("route.noFile")}
+            {file.present && file.verified && ` · ${t("route.geoVerified")}`}
+            {file.present && file.source === "panel" && ` · ${t("route.geoFromPanel")}`}
           </Mono>
+          {file.loading && <span className="mt-0.5 block text-ink">{t("route.geoLoading")}</span>}
+          {!file.loading && file.error && (
+            <span className="mt-0.5 block break-words text-danger">
+              {t("route.geoFailed", { when: fmtWhen(file.checked_at ?? 0), err: file.error })}
+            </span>
+          )}
           {note && <span className="mt-0.5 block">{note}</span>}
         </>
       }
@@ -340,12 +367,14 @@ export function GeoSection({
   refreshing,
   cadence,
   onCadence,
+  note,
 }: {
   status: GeoFile[];
   onRefresh: () => void;
   refreshing: boolean;
   cadence: number;
   onCadence: (hours: number) => void;
+  note?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -360,6 +389,7 @@ export function GeoSection({
       flush
     >
       <GeoFileRows status={status} />
+      {note && <SettingRow hint={note} />}
       <CadenceSelect cadence={cadence} onCadence={onCadence} options={geoCadence()} />
     </Section>
   );
@@ -537,6 +567,7 @@ export function RoutingEditor({
   geosite,
   geoip,
   iplist,
+  extra,
   applying,
   cascadeServers,
   liveStatus = true,
@@ -561,6 +592,7 @@ export function RoutingEditor({
   geosite: string[];
   geoip: string[];
   iplist: string[];
+  extra?: GeoCategories["extra"];
   applying: boolean;
   // Our other servers, for a cascade lane's exits; absent hides the option.
   cascadeServers?: CascadeServer[];
@@ -637,18 +669,18 @@ export function RoutingEditor({
   const geositeOpts = useMemo<Opt[]>(
     () => [
       ...geosite.map((c) => ({ value: `geosite:${c}`, label: c })),
-      ...GEOSITE_RU,
+      ...extraGeoOpts(extra, "domain"),
       ...iplistOpts,
     ],
-    [geosite, iplistOpts],
+    [geosite, extra, iplistOpts],
   );
   const geoipOpts = useMemo<Opt[]>(
     () => [
       ...geoip.map((c) => ({ value: `geoip:${c}`, label: c })),
-      ...GEOIP_RU,
+      ...extraGeoOpts(extra, "ip"),
       ...iplistOpts,
     ],
-    [geoip, iplistOpts],
+    [geoip, extra, iplistOpts],
   );
   // Routing is first-match-wins, so the same matcher claimed by two categories
   // leaves the loser dead — offer each preset only where it is still free. These

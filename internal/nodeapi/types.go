@@ -13,6 +13,7 @@ import (
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/awg"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/hostfw"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 	"github.com/Shu1t3/rospanel-shu1t3/scripts"
 )
 
@@ -254,6 +255,8 @@ type SyncRequest struct {
 	// GeoFiles is the on-disk status of the node's geo databases (name/size/mtime),
 	// so its Domain/Geo tab can show them like the master's. Small — sent every sync.
 	GeoFiles []GeoFile `json:"geo_files,omitempty"`
+	// GeoSources ⇒ the agent downloads the operator's own databases (NodeMeta.GeoSources).
+	GeoSources bool `json:"geo_sources,omitempty"`
 
 	// Host is the node's own machine state for its diagnostics page. The panel can't
 	// stat a remote node's disk or read its nftables, so the node reports the same
@@ -439,6 +442,20 @@ type GeoFile struct {
 	Present    bool   `json:"present"`
 	Size       int64  `json:"size"`
 	ModifiedAt int64  `json:"modified_at"`
+	// How the last attempt to download it went; nothing from an agent too old to say.
+	Source    string `json:"source,omitempty"`
+	Verified  bool   `json:"verified,omitempty"`
+	CheckedAt int64  `json:"checked_at,omitempty"`
+	Error     string `json:"error,omitempty"`
+	Loading   bool   `json:"loading,omitempty"`
+}
+
+// GeoRequest asks the panel for its copy of a geo database (POST …/v1/geo), for a node
+// that none of the database's own sources answer. The answer is the file, with its
+// SHA-256 in geo.HashHeader, or 304 when Have is that hash.
+type GeoRequest struct {
+	Name string `json:"name"`
+	Have string `json:"have,omitempty"`
 }
 
 // LaneDelta is one lane's traffic since the last report: an Xray inbound tag, or "awg".
@@ -573,11 +590,13 @@ type NodeState struct {
 // NodeMeta is the host-level configuration the agent needs that isn't part of the
 // Xray config itself: what to get a cert for, the port-hopping range, the decoy.
 type NodeMeta struct {
-	// GeoExtra are the on-demand geo databases this node's rules read. The agent fetches
+	// GeoExtra are the extra geo databases this node's rules read. The agent fetches
 	// them in the background and reports them in SyncRequest.GeoFiles; until it does —
 	// always, for an agent that does not know this — those rules are left out of its
 	// config.
 	GeoExtra []string `json:"geo_extra,omitempty"`
+	// GeoSources says where those of GeoExtra that are the operator's own come from.
+	GeoSources []model.GeoSource `json:"geo_sources,omitempty"`
 
 	ReversePolicy  *hostfw.ReversePolicy `json:"reverse_policy,omitempty"`
 	MultiHopAcks   []string              `json:"multi_hop_acks,omitempty"`

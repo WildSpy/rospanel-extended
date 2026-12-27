@@ -112,6 +112,7 @@ func (m *Manager) IngestNodeSync(n *model.Node, req nodeapi.SyncRequest) (*nodea
 	m.nodeGeoMu.Lock()
 	if len(req.GeoFiles) > 0 {
 		m.nodeGeoFiles[n.ID] = req.GeoFiles
+		m.nodeGeoSources[n.ID] = req.GeoSources
 	}
 	if req.Host != nil {
 		m.nodeHostStats[n.ID] = *req.Host

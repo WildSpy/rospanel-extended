@@ -284,9 +284,8 @@ func (m *Manager) nodeGeoHealth(n *model.Node) HealthCheck {
 		}
 	}
 	if n.Routing != nil {
-		absent := m.nodeMissingGeo(n.ID)
-		for _, name := range routingGeoExtras(n.Routing) {
-			if slices.Contains(absent, name) {
+		for _, name := range missingGeo(routingGeoExtras(n.Routing), m.nodeHaveGeo(n.ID)) {
+			if !slices.Contains(missing, name) { // reported as wanted, still absent
 				missing = append(missing, name)
 			}
 		}

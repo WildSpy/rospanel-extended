@@ -3,11 +3,9 @@ package core
 import (
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
-	"github.com/Shu1t3/rospanel-shu1t3/internal/nodeapi"
 )
 
 // Checking routing entries before they are saved.
@@ -29,7 +27,7 @@ func routingEntries(rc *model.RoutingConfig) (domains, ips []string) {
 	return domains, ips
 }
 
-// routingGeoExtras lists the on-demand geo databases a routing config reads.
+// routingGeoExtras lists the extra geo databases a routing config reads.
 func routingGeoExtras(rc *model.RoutingConfig) []string {
 	return geo.ExtraFiles(routingEntries(rc))
 }
@@ -57,7 +55,7 @@ func (m *Manager) checkRouting(next, prev *model.RoutingConfig) error {
 	return m.checkRuleEntries(domains, ips)
 }
 
-// checkRuleEntries refuses entries that can match nothing, fetches the on-demand geo
+// checkRuleEntries refuses entries that can match nothing, fetches the extra geo
 // databases they read, and has the panel's own Xray read the rest. A node's entries are
 // checked here as well: it runs the same Xray over the same databases.
 func (m *Manager) checkRuleEntries(domains, ips []string) error {
@@ -76,12 +74,12 @@ func (m *Manager) checkRuleEntries(domains, ips []string) error {
 		return nil
 	}
 	if want := geo.ExtraFiles(domains, ips); len(want) > 0 {
-		if err := geo.EnsureExtra(dir, want); err != nil {
-			return invalidCode("err.geoDownloadFailed", "не удалось скачать гео-базу: {{err}}", map[string]any{"err": err.Error()})
+		if err := m.ensureRuleGeo(want); err != nil {
+			return err
 		}
 	}
 	// Without the default databases Xray would refuse good entries: nothing to judge by.
-	if slices.ContainsFunc(geo.Status(dir), func(f geo.FileInfo) bool { return !f.Present }) {
+	if slices.ContainsFunc(geo.Defaults(), func(n string) bool { return !(geo.Set{Dir: dir}).Present(n) }) {
 		return nil
 	}
 	// The iplist refs are the panel's own and never reach Xray.
@@ -111,40 +109,4 @@ func deadDomainEntry(e string) bool {
 		return strings.Contains(re, `\\`) // a literal backslash
 	}
 	return strings.ContainsAny(e, `\,[](){}`) || strings.Contains(e, "://")
-}
-
-// nodeMissingGeo lists the on-demand geo databases a node has not reported having.
-func (m *Manager) nodeMissingGeo(id int64) []string {
-	return geo.ExtraMissingFrom(func(name string) bool {
-		return slices.ContainsFunc(m.NodeGeoFiles(id), func(f nodeapi.GeoFile) bool {
-			return f.Name == name && f.Present
-		})
-	})
-}
-
-// extraGeoRetry is the pause between attempts at a database that would not download.
-const extraGeoRetry = 10 * time.Minute
-
-// fetchMissingGeo fetches in the background the on-demand databases the applied config
-// had to do without (a restored backup, a panel moved to another machine), and applies
-// it again once they are here. A save fetches its own first (checkRuleEntries).
-func (m *Manager) fetchMissingGeo(want, missing []string) {
-	names := slices.DeleteFunc(slices.Clone(want), func(n string) bool { return !slices.Contains(missing, n) })
-	if len(names) == 0 || !m.geoFetching.CompareAndSwap(false, true) {
-		return
-	}
-	go func() {
-		defer m.geoFetching.Store(false)
-		for {
-			err := geo.EnsureExtra(m.assetDir(), names)
-			if err == nil {
-				m.TriggerReconcile()
-				return
-			}
-			logWarn("geo: could not fetch a database the rules need", "err", err, "retry", extraGeoRetry)
-			if !m.wait(extraGeoRetry) {
-				return
-			}
-		}
-	}()
 }

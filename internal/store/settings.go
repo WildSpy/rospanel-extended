@@ -63,7 +63,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	var subShowConfigs, statusEn, maintenanceMode, probeDetect, watchdogEnabled int
 	var probeBlock int
 	var routingCfg, subRulesJSON, subDPIJSON, clashAutoGroupsJSON string
-	var layoutsJSON, monitorJSON string
+	var layoutsJSON, monitorJSON, geoSourcesJSON string
 	var reachCountries string
 	var mtprotoEn, mtprotoWeb, mtprotoWebOnly int
 	var snellEn int
@@ -126,7 +126,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       traffic_packs, plan_change, miniapp_path, tg_menu_url, sub_tg_bind, sub_tg_rebind,
 		       sub_page_url, sub_show_clash, legal_path, tg_mailing_switch,
 		       naive_enabled, naive_name, billing_return_url, renew_window_days, max_prepaid_days,
-		       mieru_enabled, mieru_port, mieru_transport, mieru_name, mieru_pattern,
+		       mieru_enabled, mieru_port, mieru_transport, mieru_name, mieru_pattern, geo_sources,
 		       anytls_enabled, anytls_name, trusttunnel_enabled, trusttunnel_name,
 		       xhttp_enabled, xhttp_name, xhttp_path,
 		       reach_countries, reach_probes, reach_every, reach_threshold, reach_token,
@@ -192,7 +192,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&trafficPacksJSON, &planChange, &st.MiniAppPath, &st.TGMenuURL, &subTGBind, &subTGRebind,
 		&st.SubPageURL, &subShowClash, &st.LegalPath, &tgMailingSwitch,
 		&naiveEn, &st.NaiveName, &st.BillingReturnURL, &st.RenewWindowDays, &st.MaxPrepaidDays,
-		&mieruEn, &st.MieruPort, &st.MieruTransport, &st.MieruName, &st.MieruPattern,
+		&mieruEn, &st.MieruPort, &st.MieruTransport, &st.MieruName, &st.MieruPattern, &geoSourcesJSON,
 		&anytlsEn, &st.AnyTLSName, &ttEn, &st.TrustTunnelName,
 		&xhttpEn, &st.XHTTPName, &st.XHTTPPath,
 		&reachCountries, &st.Reach.Probes, &st.Reach.Every, &st.Reach.Threshold, &st.Reach.Token,
@@ -215,6 +215,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	st.SubHideOffline = hideOffline != 0
 	_ = json.Unmarshal([]byte(clashAutoGroupsJSON), &st.SubClashAutoGroups)
 	_ = json.Unmarshal([]byte(layoutsJSON), &st.SubLayouts)
+	_ = json.Unmarshal([]byte(geoSourcesJSON), &st.GeoSources)
 	st.SubPageEnabled = subPageEnabled != 0
 	st.SubTGBind, st.SubTGRebind = subTGBind != 0, subTGRebind != 0
 	st.SubShowClash = subShowClash != 0
@@ -850,6 +851,15 @@ func (s *Store) SetMasterNote(note string) error { return s.setSetting("master_n
 
 // SetGeoRefresh persists the geo auto-refresh cadence in hours (0 ⇒ never).
 func (s *Store) SetGeoRefresh(hours int) error { return s.setSetting("geo_refresh_hours", hours) }
+
+// SetGeoSources persists the operator's own geo databases.
+func (s *Store) SetGeoSources(list []model.GeoSource) error {
+	b, err := json.Marshal(list)
+	if err != nil {
+		return err
+	}
+	return s.setSetting("geo_sources", string(b))
+}
 
 // SetIPListRefresh persists the iplist auto-refresh cadence (hours; 0 ⇒ never).
 func (s *Store) SetIPListRefresh(hours int) error {

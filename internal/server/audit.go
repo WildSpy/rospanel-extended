@@ -130,6 +130,10 @@ var auditActions = map[string]auditRoute{
 	"POST /api/connections":                    set("connections"),
 	"POST /api/connections/reset":              set("connections"),
 	"POST /api/geo/update":                     set("geo"),
+	"POST /api/geo/sources":                    set("geo"),
+	"POST /api/geo/sources/{name}/fetch":       set("geo"),
+	"DELETE /api/geo/sources/{name}":           set("geo"),
+	"POST /api/routing/probe":                  skip, // a question, changes nothing
 	"POST /api/geo/lists/update":               set("iplist"),
 	"POST /api/geo/lists/cadence":              set("iplistCadence"),
 	"POST /api/geo/cadence":                    set("geoCadence"),

@@ -60,10 +60,10 @@ type Options struct {
 	// drop those rules — see expandGroups.
 	Groups geo.GroupSet
 
-	// MissingGeo are the on-demand databases (geo.ExtraFiles) this server does not have
-	// yet. Rules reading them are left out until it does: Xray refuses the whole config
-	// over one rule whose file it cannot open.
-	MissingGeo []string
+	// HaveGeo are the extra geo databases (geo.ExtraFiles) this server has. Rules reading
+	// any other are left out until it has it: Xray refuses the whole config over one rule
+	// whose file it cannot open. nil: not known, nothing is left out.
+	HaveGeo []string
 
 	// Custom are this server's operator-defined inbounds (already filtered to the
 	// enabled ones). Each gets its own listener beside the built-in lanes; none of
@@ -486,7 +486,7 @@ func Generate(set *model.Settings, users []model.User, opts Options, proxies map
 	// Keep API dispatch first and scope the relay exception to its own listener.
 	routing.Rules = slices.Insert(routing.Rules, 1, relayRules...)
 	extraGeo := ruleGeoFiles(routing.Rules)
-	routing.Rules = dropMissingGeo(routing.Rules, opts.MissingGeo)
+	routing.Rules = dropMissingGeo(routing.Rules, opts.HaveGeo)
 	return &Config{
 		ExtraGeo: extraGeo,
 		Log:      &Log{Loglevel: "warning"},

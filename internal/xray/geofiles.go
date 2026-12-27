@@ -1,14 +1,22 @@
 package xray
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"io"
 	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 )
 
-// ruleGeoFiles lists the on-demand databases the rules read.
+// ruleGeoFiles lists the extra databases the rules read.
 func ruleGeoFiles(rules []RouteRule) []string {
 	lists := make([][]string, 0, 2*len(rules))
 	for _, r := range rules {
@@ -17,15 +25,16 @@ func ruleGeoFiles(rules []RouteRule) []string {
 	return geo.ExtraFiles(lists...)
 }
 
-// dropMissingGeo leaves out the entries read from databases the server does not have,
-// and a rule with no destination left: without one it would match everything.
-func dropMissingGeo(rules []RouteRule, missing []string) []RouteRule {
-	if len(missing) == 0 {
+// dropMissingGeo leaves out the entries read from extra databases that are not in have,
+// and a rule with no destination left: without one it would match everything. A nil have
+// is not known, and leaves out nothing.
+func dropMissingGeo(rules []RouteRule, have []string) []RouteRule {
+	if have == nil {
 		return rules
 	}
 	absent := func(e string) bool {
 		f := geo.ExtraOf(e)
-		return f != "" && slices.Contains(missing, f)
+		return f != "" && !slices.Contains(have, f)
 	}
 	out := make([]RouteRule, 0, len(rules))
 	for _, r := range rules {
@@ -66,4 +75,116 @@ func (s *Supervisor) ValidateRules(domains, ips []string) error {
 		return err
 	}
 	return s.ValidateBytes(data)
+}
+
+// configReads reports whether a config reads a geo database.
+func configReads(config []byte, name string) bool {
+	switch name {
+	case "geosite.dat":
+		return bytes.Contains(config, []byte(`geosite:`))
+	case "geoip.dat":
+		return bytes.Contains(config, []byte(`geoip:`))
+	}
+	return bytes.Contains(config, []byte(":"+name+":"))
+}
+
+// CheckGeo asks Xray whether the config on disk still loads with staged in place of the
+// geo database called name: a new version may lack a category the rules read, and Xray
+// would not start on it. nil when it does, when nothing reads the database, and when the
+// config does not load on the present ones either — that is not the new file's doing.
+func (s *Supervisor) CheckGeo(name, staged string) error {
+	if s == nil || s.bin == "" || s.assetDir == "" {
+		return nil
+	}
+	config, err := os.ReadFile(s.configPath)
+	if err != nil || !configReads(config, name) {
+		return nil
+	}
+	// Named after the file, whose updates are made one at a time: what an interrupted
+	// check left behind is cleared here.
+	dir := filepath.Join(s.assetDir, ".check-"+name)
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	entries, err := os.ReadDir(s.assetDir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.Name() != name && e.Type().IsRegular() && strings.HasSuffix(e.Name(), ".dat") {
+			if err := linkOrCopy(filepath.Join(s.assetDir, e.Name()), filepath.Join(dir, e.Name())); err != nil {
+				return err
+			}
+		}
+	}
+	if err := linkOrCopy(staged, filepath.Join(dir, name)); err != nil {
+		return err
+	}
+	refusal := s.testWithAssets(config, dir)
+	if refusal == nil || s.testWithAssets(config, s.assetDir) != nil {
+		return nil
+	}
+	return refusal
+}
+
+// testWithAssets runs `xray -test` on config with the geo databases of dir.
+func (s *Supervisor) testWithAssets(config []byte, dir string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), validateTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, s.bin, "run", "-test", "-format", "json", "-c", "stdin:")
+	cmd.Stdin = bytes.NewReader(config)
+	cmd.Env = append(s.env(), "XRAY_LOCATION_ASSET="+dir) // the last one wins
+	out, err := cmd.CombinedOutput()
+	if ctx.Err() != nil {
+		return errors.New("xray took too long to read the config")
+	}
+	if err != nil {
+		return errors.New(cleanValidationError(string(out)))
+	}
+	return nil
+}
+
+func linkOrCopy(from, to string) error {
+	if os.Link(from, to) == nil {
+		return nil
+	}
+	in, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(to)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	return errors.Join(err, out.Close())
+}
+
+// ReadsGeo reports whether the config on disk reads any of these databases: whether a
+// new version of one means anything to this Xray.
+func (s *Supervisor) ReadsGeo(names []string) bool {
+	if s == nil {
+		return false
+	}
+	config, err := os.ReadFile(s.configPath)
+	return err == nil && slices.ContainsFunc(names, func(n string) bool { return configReads(config, n) })
+}
+
+// GeoChanged tells the supervisor that these databases were replaced. Xray reads them
+// only when it starts, so if its config reads one, the next Apply restarts it even
+// though the config is the same.
+func (s *Supervisor) GeoChanged(names []string) {
+	if !s.ReadsGeo(names) {
+		return
+	}
+	s.runMu.Lock()
+	defer s.runMu.Unlock()
+	s.mu.Lock()
+	s.appliedCfg = nil
+	s.mu.Unlock()
 }

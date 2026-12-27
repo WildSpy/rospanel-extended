@@ -300,12 +300,16 @@ type Manager struct {
 	vpnViewers  atomic.Int32 // active dashboard-stream subscribers; gates vpnSpeedLoop
 
 	geoMu     sync.Mutex
-	geoSite   []string     // cached geosite category codes
-	geoIP     []string     // cached geoip category codes
-	geoGroups geo.GroupSet // cached iplist groups ("<source>/<group>" → rules)
-	geoGen    uint64       // counts changes of geoGroups, so a node state knows its groups are current
+	geoSite   []string             // cached geosite category codes
+	geoIP     []string             // cached geoip category codes
+	geoExtra  []GeoExtraCategories // cached categories of the extra databases
+	geoGroups geo.GroupSet         // cached iplist groups ("<source>/<group>" → rules)
+	geoGen    uint64               // counts changes of geoGroups, so a node state knows its groups are current
 
-	geoFetching atomic.Bool // an on-demand geo database is being fetched (fetchMissingGeo)
+	geoFetching   atomic.Bool // an extra geo database is being fetched (fetchMissingGeo)
+	geoRefreshing atomic.Bool // the geo databases are being updated (StartGeoRefresh)
+	geoSourceMu   sync.Mutex  // serializes changes of the operator's geo sources
+	routeProbeMu  sync.Mutex  // one TestRoute at a time: each starts an Xray
 
 	// countryLookup resolves connection IPs to countries for the geo breakdown, built
 	// lazily from geoip.dat and rebuilt when the file changes (a geo refresh).
@@ -509,8 +513,9 @@ type Manager struct {
 	nodeLogsWanted map[int64]int64 // node id → unix time the operator last asked
 
 	// nodeGeoFiles holds each node's last-reported geo database status.
-	nodeGeoMu    sync.Mutex
-	nodeGeoFiles map[int64][]nodeapi.GeoFile
+	nodeGeoMu      sync.Mutex
+	nodeGeoFiles   map[int64][]nodeapi.GeoFile
+	nodeGeoSources map[int64]bool // the agent takes the operator's own sources
 	// nodeSyncFails holds each node's last-reported count of sync failures in the past
 	// hour — the "limping transport" signal that a still-online node is degraded.
 	nodeSyncFails map[int64]int
@@ -584,6 +589,7 @@ func New(st *store.Store, sup *xray.Supervisor, opts xray.Options, tls TLSPaths,
 		nodeRestart:    map[int64]*nodeRestartReq{},
 		nodeLogs:       map[int64]nodeLogEntry{},
 		nodeGeoFiles:   map[int64][]nodeapi.GeoFile{},
+		nodeGeoSources: map[int64]bool{},
 		nodeHostStats:  map[int64]nodeapi.HostStats{},
 		nodeAWG:        map[int64]nodeAWGState{},
 		nodeAWGRunning: map[int64]bool{},
@@ -1305,7 +1311,7 @@ func (m *Manager) reconcileLocked() error {
 		_ = m.store.SetConfigError(err.Error())
 		return err
 	}
-	m.fetchMissingGeo(cfg.ExtraGeo, opts.MissingGeo)
+	m.fetchMissingGeo(wantedGeo(cfg.ExtraGeo, &set.Routing), opts.HaveGeo)
 	if err := m.reverseGuard.Apply(xray.ReverseNetworkPolicy(opts.ReverseChains), func() error { return m.sup.Apply(cfg) }); err != nil {
 		logErr("reconcile: applying config failed", "err", err)
 		_ = m.store.SetConfigError(err.Error())

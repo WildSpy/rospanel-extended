@@ -21,6 +21,7 @@ import { canonicalDns, DnsEditor } from "./DnsEditor";
 import { decoyLabel } from "./GeneralSettings";
 import { errMessage, notifyError, notifySuccess } from "./notify";
 import { TLSPanel } from "./TLSPanel";
+import { RouteProbe } from "./RouteProbe";
 import { type CascadeServer, hydrateRouting, RoutingEditor, type StatusBadge } from "./RoutingEditor";
 import {
   ReadOnly, Drawer, Section, Select, SettingRow, Textarea, TextInput } from "./ui";
@@ -339,10 +340,12 @@ export function NodeSettingsDialog({
             geosite={geo.geosite}
             geoip={geo.geoip}
             iplist={geo.iplist}
+            extra={geo.extra}
             applying={saving}
             cascadeServers={servers?.filter((x) => x.id !== node.id)}
             liveStatus={false}
           />
+          <RouteProbe serverId={node.id} dirty={r.dirty} />
           {routingManage && peers && (
             <CopyRoutingFrom self={node.id} peers={peers} busy={saving} onCopy={r.load} />
           )}

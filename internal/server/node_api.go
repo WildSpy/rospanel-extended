@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/core"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/nodeapi"
 )
 
@@ -43,7 +44,7 @@ func nodeSyncHold() time.Duration {
 }
 
 // handleNodeAPI dispatches the node sync surface, mounted under the random
-// node-API segment. Only two routes exist; anything else falls through to the
+// node-API segment. Only three routes exist; anything else falls through to the
 // decoy (the segment itself is the obscurity layer, same as apiPath).
 func (rt *Router) handleNodeAPI(w http.ResponseWriter, r *http.Request, rest string) {
 	leaf, afterLeaf := firstSegment(rest) // rest "/v1/join" → leaf "v1", afterLeaf "/join"
@@ -57,6 +58,8 @@ func (rt *Router) handleNodeAPI(w http.ResponseWriter, r *http.Request, rest str
 		rt.handleNodeJoin(w, r)
 	case "sync":
 		rt.handleNodeSync(w, r)
+	case "geo":
+		rt.handleNodeGeo(w, r)
 	default:
 		rt.currentDecoy().ServeHTTP(w, r)
 	}
@@ -93,6 +96,41 @@ func (rt *Router) handleNodeJoin(w http.ResponseWriter, r *http.Request) {
 		HoldSec:  nodeSyncHoldSec,
 		NodeAPI:  nodePath,
 	})
+}
+
+// handleNodeGeo gives a node the panel's copy of a geo database (nodeapi.GeoRequest).
+func (rt *Router) handleNodeGeo(w http.ResponseWriter, r *http.Request) {
+	node, err := rt.mgr.Store().LookupNodeByToken(apiKeyFromRequest(r))
+	if err != nil || node == nil || !node.Enabled {
+		rt.currentDecoy().ServeHTTP(w, r)
+		return
+	}
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(30 * time.Second))
+	var req nodeapi.GeoRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<12)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "bad request"})
+		return
+	}
+	_ = rc.SetReadDeadline(time.Time{})
+	f, hash, err := rt.mgr.OpenGeoFile(req.Name)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	defer f.Close()
+	w.Header().Set(geo.HashHeader, hash)
+	if req.Have != "" && strings.EqualFold(req.Have, hash) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	if st, err := f.Stat(); err == nil {
+		w.Header().Set("Content-Length", strconv.FormatInt(st.Size(), 10))
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	// A node that stops reading must not hold the file open forever.
+	_ = rc.SetWriteDeadline(time.Now().Add(10 * time.Minute))
+	_, _ = io.Copy(w, f)
 }
 
 // handleNodeSync is the long-poll: authenticate the node by bearer token, ingest

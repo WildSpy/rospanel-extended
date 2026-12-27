@@ -541,8 +541,12 @@ export function NodeGeoCard({ node, onChanged }: { node: NodeView; onChanged: ()
   const [info, setInfo] = useState<GeoInfo | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // The node reports with every sync, so a download under way shows here as it goes.
   useEffect(() => {
-    getNodeGeo(node.id).then(setInfo).catch(() => {});
+    const load = () => getNodeGeo(node.id).then(setInfo).catch(() => {});
+    load();
+    const id = setInterval(load, 5000);
+    return () => clearInterval(id);
   }, [node.id]);
 
   const refresh = async () => {
@@ -575,6 +579,7 @@ export function NodeGeoCard({ node, onChanged }: { node: NodeView; onChanged: ()
       status={info?.files ?? []}
       onRefresh={refresh}
       refreshing={busy}
+      note={info?.old_agent ? <span className="text-warning">{t("route.geoOldAgent")}</span> : undefined}
       cadence={info?.refresh_hours ?? node.geo_refresh_hours}
       onCadence={changeCadence}
     />

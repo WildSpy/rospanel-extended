@@ -301,8 +301,10 @@ func (m *Manager) generateNodeState(n *model.Node, x *nodeStateInputs, users []m
 	if n.ACMEProvider != "" {
 		acmeProvider, eabKID, eabHMAC = n.ACMEProvider, n.ZeroSSLEABKID, n.ZeroSSLEABHMAC
 	}
+	geoExtra := wantedGeo(cfg.ExtraGeo, &ns.Routing)
 	meta := nodeapi.NodeMeta{
-		GeoExtra:          cfg.ExtraGeo,
+		GeoExtra:          geoExtra,
+		GeoSources:        nodeGeoSources(set.GeoSources, geoExtra),
 		ReversePolicy:     xray.ReverseNetworkPolicy(opts.ReverseChains),
 		MultiHopAcks:      opts.MultiHopAcks,
 		Host:              n.Host,

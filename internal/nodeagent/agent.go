@@ -17,7 +17,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -146,9 +145,10 @@ type Agent struct {
 	keyPath   string
 	acmeDir   string
 	geoDir    string
-	// geoFetching ⇒ an on-demand geo database is being fetched (fetchExtraGeo).
-	geoFetching atomic.Bool
-	certMu      sync.Mutex // serializes cert-file writes (applyState vs certLoop)
+	// geoFetching ⇒ an extra geo database is being fetched (fetchExtraGeo);
+	// geoRefreshing ⇒ the databases are being updated (refreshGeo).
+	geoFetching, geoRefreshing atomic.Bool
+	certMu                     sync.Mutex // serializes cert-file writes (applyState vs certLoop)
 
 	// certErr is the last TLS/ACME failure, reported to the panel so it can raise the
 	// operator's "TLS certificate" alert for this node. Under its own mutex, not
@@ -424,61 +424,6 @@ func Run(ctx context.Context, dataDir string) error {
 	return nil
 }
 
-// fetchExtraGeo fetches the on-demand databases the panel asked for and this node
-// lacks, in the background: the largest is ~100 MB, and the syncs must go on meanwhile.
-// The panel sends the rules that read them once a sync reports them present.
-func (a *Agent) fetchExtraGeo(names []string) {
-	missing := geo.MissingExtra(a.geoDir)
-	if !slices.ContainsFunc(names, func(n string) bool { return slices.Contains(missing, n) }) ||
-		!a.geoFetching.CompareAndSwap(false, true) {
-		return
-	}
-	go func() {
-		err := geo.EnsureExtra(a.geoDir, names)
-		a.geoFetching.Store(false)
-		if err == nil {
-			slog.Info("node: on-demand geo databases ready", "files", names)
-			return
-		}
-		slog.Warn("node: could not fetch a geo database, will retry", "err", err, "retry", extraGeoRetry)
-		time.Sleep(extraGeoRetry)
-		if meta, ok := a.currentMeta(); ok {
-			a.fetchExtraGeo(meta.GeoExtra)
-		}
-	}()
-}
-
-// extraGeoRetry is the pause between attempts at a database that would not download.
-const extraGeoRetry = 10 * time.Minute
-
-// geoLoop auto-refreshes the node's geo databases on the cadence the panel pushes
-// (meta.GeoRefreshHours; 0 ⇒ off), then reloads Xray so routing rules pick up the
-// new data. Sleeps first — the agent already ensured geo exists at apply time.
-func (a *Agent) geoLoop(ctx context.Context) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Hour):
-		}
-		meta, ok := a.currentMeta()
-		if !ok || meta.GeoRefreshHours <= 0 {
-			continue
-		}
-		if !geoStale(a.geoDir, time.Duration(meta.GeoRefreshHours)*time.Hour) {
-			continue
-		}
-		if err := geo.Refresh(a.geoDir); err != nil {
-			slog.Warn("node: geo auto-refresh failed", "err", err)
-			continue
-		}
-		slog.Info("node: geo auto-refreshed", "cadence_hours", meta.GeoRefreshHours)
-		if err := a.sup.Restart(); err != nil {
-			slog.Warn("node: xray restart after geo refresh failed", "err", err)
-		}
-	}
-}
-
 // watchXray ends the held sync as soon as this node's Xray goes down or comes back,
 // so the panel learns within a second instead of on the next poll — which, on a
 // quiet node, is up to the full 45-second hold away.
@@ -591,17 +536,6 @@ func (a *Agent) hostStats() *nodeapi.HostStats {
 		BBR:       tuning.Active(),
 		Firewall:  &firewall,
 	}
-}
-
-// geoStale reports whether any geo database in dir is missing or older than maxAge.
-func geoStale(dir string, maxAge time.Duration) bool {
-	cutoff := time.Now().Add(-maxAge).Unix()
-	for _, f := range geo.Status(dir) {
-		if !f.Present || f.ModifiedAt < cutoff {
-			return true
-		}
-	}
-	return false
 }
 
 // syncTransport builds the transport for the node's long-poll. It forces HTTP/1.1.
@@ -1091,11 +1025,7 @@ func (a *Agent) syncLoop(ctx context.Context) {
 			a.stashConfigCheck(a.runConfigCheck(*resp.CheckConfig))
 		}
 		if resp.RefreshGeo {
-			if err := geo.Refresh(a.geoDir); err != nil {
-				slog.Warn("node: geo refresh (on request) failed", "err", err)
-			} else if err := a.sup.Restart(); err != nil {
-				slog.Warn("node: xray restart after geo refresh failed", "err", err)
-			}
+			a.refreshGeo(0)
 		}
 		// A restart the operator asked for, with the config unchanged — so it runs
 		// before applyState, whose own reload would make this one redundant.
@@ -1306,13 +1236,6 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 		logs = a.logTail()
 	}
 
-	var geoFiles []nodeapi.GeoFile
-	for _, f := range geo.Status(a.geoDir) {
-		geoFiles = append(geoFiles, nodeapi.GeoFile{
-			Name: f.Name, Present: f.Present, Size: f.Size, ModifiedAt: f.ModifiedAt,
-		})
-	}
-
 	a.retryAWG()
 	awgUp, awgErr := a.awgState()
 	a.retryMieru()
@@ -1371,7 +1294,8 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 		Conns:          conns,
 		ConnsMore:      connsMore,
 		Logs:           logs,
-		GeoFiles:       geoFiles,
+		GeoFiles:       a.geoReport(),
+		GeoSources:     true,
 		Host:           a.hostStats(),
 		ProbeResults:   a.takeProbeResults(),
 		ConfigCheck:    a.takeConfigCheck(),
@@ -1460,10 +1384,10 @@ func (a *Agent) applyState(st *nodeapi.NodeState) error {
 	m := st.Meta
 
 	// Geo databases first — routing rules may reference geosite/geoip.
-	if err := geo.Ensure(a.geoDir); err != nil {
+	if err := a.geoSet(m).Ensure(geo.Defaults()); err != nil {
 		slog.Warn("node: geo databases", "err", err)
 	}
-	a.fetchExtraGeo(m.GeoExtra)
+	a.fetchExtraGeo(m)
 
 	// Obtain the TLS cert for this node's host. Non-fatal: a self-signed fallback is
 	// written so Xray still comes up, the panel pins it via the fingerprint we report,

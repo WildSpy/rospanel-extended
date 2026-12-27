@@ -4,8 +4,6 @@
 package geo
 
 import (
-	"crypto/sha256"
-	"encoding/binary"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -13,8 +11,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"slices"
-	"sort"
 	"strings"
 	"time"
 )
@@ -23,20 +19,21 @@ import (
 // the bytes must be checksum-verified before being written.
 type source struct {
 	urls []string
-	// verify demands a companion "<url>.sha256sum" from the same host and refuses
-	// the download on mismatch. The iplist services publish no checksum, so their
-	// lists are taken on trust — see downloadPlain.
+	// verify demands a companion "<url>.sha256sum" from the same host: the databases
+	// are read by a root-run Xray, so a tampered mirror or a corrupt transfer must not
+	// be written. (The source serves both over TLS, so this is no defence against the
+	// upstream itself.) The iplist services publish no checksum, so their lists are
+	// taken on trust — see downloadPlain.
 	verify bool
 	// timeout bounds one download; 0 means downloadTimeout.
 	timeout time.Duration
+	// custom marks the operator's own URL, fetched through netguard.
+	custom bool
 }
 
-// downloadTimeout is enough for the default databases (~30 MB) on a slow link; the
-// Russian geosite is three times that.
-const (
-	downloadTimeout   = 90 * time.Second
-	downloadTimeoutRU = 5 * time.Minute
-)
+// downloadTimeout is enough for the default databases (~30 MB) on a slow link; see also
+// extraTimeout.
+const downloadTimeout = 90 * time.Second
 
 // Mirrors for the rule databases, tried in order (GitHub raw is sometimes
 // DPI-degraded in RU, so jsDelivr is a fallback).
@@ -51,11 +48,11 @@ var sources = map[string]source{
 	}},
 	// Fetched only where a rule names them, see extra.go. No jsDelivr mirror: it does
 	// not serve a file this large.
-	GeositeRU: {verify: true, timeout: downloadTimeoutRU, urls: []string{
+	GeositeRU: {verify: true, timeout: extraTimeout, urls: []string{
 		"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat",
 		"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/geosite.dat",
 	}},
-	GeoipRU: {verify: true, timeout: downloadTimeoutRU, urls: []string{
+	GeoipRU: {verify: true, timeout: extraTimeout, urls: []string{
 		"https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat",
 		"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-rules-dat/release/geoip.dat",
 	}},
@@ -114,15 +111,13 @@ type FileInfo struct {
 	Name       string `json:"name"`
 	Present    bool   `json:"present"`
 	Size       int64  `json:"size"`
-	ModifiedAt int64  `json:"modified_at"` // unix seconds ≈ last successful download
-}
-
-// Status returns metadata for the Xray asset databases in dir, and for the on-demand
-// ones it holds (a missing one is only a fault when a rule needs it). The file mtime
-// doubles as the "last downloaded" timestamp (download writes atomically via
-// rename).
-func Status(dir string) []FileInfo {
-	return status(dir, append(slices.Clone(dbNames), presentExtra(dir)...))
+	ModifiedAt int64  `json:"modified_at"` // unix seconds, when it was last known to be current
+	// What the last attempt to download it came to; for the .dat databases (Set.Status).
+	Source    string `json:"source,omitempty"` // the URL it came from, "panel" for the panel's copy
+	Verified  bool   `json:"verified,omitempty"`
+	CheckedAt int64  `json:"checked_at,omitempty"`
+	Error     string `json:"error,omitempty"`
+	Loading   bool   `json:"loading,omitempty"`
 }
 
 // StatusLists returns metadata for the iplist databases (panel only).
@@ -140,22 +135,6 @@ func status(dir string, names []string) []FileInfo {
 		out = append(out, fi)
 	}
 	return out
-}
-
-// Refresh re-downloads every Xray asset database into dir regardless of whether
-// it already exists, and the on-demand ones it holds, pulling the latest published
-// version. It attempts all files
-// and returns the first error encountered.
-func Refresh(dir string) error {
-	err := refresh(dir, dbNames, "geo")
-	if extra := presentExtra(dir); len(extra) > 0 {
-		extraMu.Lock()
-		defer extraMu.Unlock()
-		if e := refresh(dir, extra, "geo"); err == nil {
-			err = e
-		}
-	}
-	return err
 }
 
 // RefreshLists re-downloads the iplist databases (panel only).
@@ -185,10 +164,6 @@ func refresh(dir string, names []string, tag string) error {
 	return firstErr
 }
 
-// Ensure downloads any missing Xray asset database into dir (best-effort).
-// Existing files are left as-is; refresh is handled separately.
-func Ensure(dir string) error { return ensure(dir, dbNames, "geo") }
-
 // EnsureLists downloads any missing iplist database (panel only, best-effort).
 func EnsureLists(dir string) error { return ensure(dir, ipListNames, "iplist") }
 
@@ -213,84 +188,23 @@ func ensure(dir string, names []string, tag string) error {
 	return nil
 }
 
-// Categories parses the category names out of geosite.dat and geoip.dat in dir.
-// Both files are v2ray's GeoSiteList/GeoIPList protobuf: a flat sequence of
-// length-delimited entries (field 1), each whose first field (1) is the
-// uppercase category code (string). We only need that code, so a tiny reader
-// avoids pulling in the full xray proto. Codes are returned lowercased + sorted.
+// Categories lists the categories of geosite.dat and geoip.dat in dir.
 func Categories(dir string) (geosite, geoip []string, err error) {
-	geosite = parseCategoryFile(filepath.Join(dir, "geosite.dat"))
-	geoip = parseCategoryFile(filepath.Join(dir, "geoip.dat"))
+	_, geosite, _ = readDat(filepath.Join(dir, "geosite.dat"))
+	_, geoip, _ = readDat(filepath.Join(dir, "geoip.dat"))
 	if len(geosite) == 0 && len(geoip) == 0 {
 		return nil, nil, fmt.Errorf("no geo databases found in %s", dir)
 	}
 	return geosite, geoip, nil
 }
 
-func parseCategoryFile(path string) []string {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
-	seen := make(map[string]struct{})
-	for len(data) > 0 {
-		tag, n := binary.Uvarint(data)
-		if n <= 0 || tag != 0x0A { // expect field 1, wire type 2 (length-delimited)
-			break
-		}
-		data = data[n:]
-		msgLen, n := binary.Uvarint(data)
-		if n <= 0 || int(msgLen) > len(data[n:]) {
-			break
-		}
-		data = data[n:]
-		if code := firstStringField(data[:msgLen]); code != "" {
-			seen[strings.ToLower(code)] = struct{}{}
-		}
-		data = data[msgLen:]
-	}
-	out := make([]string, 0, len(seen))
-	for c := range seen {
-		out = append(out, c)
-	}
-	sort.Strings(out)
-	return out
-}
-
-// firstStringField reads field 1 (the country_code string) from an entry.
-func firstStringField(msg []byte) string {
-	tag, n := binary.Uvarint(msg)
-	if n <= 0 || tag != 0x0A {
-		return ""
-	}
-	msg = msg[n:]
-	l, n := binary.Uvarint(msg)
-	if n <= 0 || int(l) > len(msg[n:]) {
-		return ""
-	}
-	return string(msg[n : n+int(l)])
-}
-
 func download(src source, dest string) error {
-	var lastErr error
-	timeout := src.timeout
-	if timeout == 0 {
-		timeout = downloadTimeout
-	}
-	client := &http.Client{Timeout: timeout}
+	client := &http.Client{Timeout: downloadTimeout}
+	lastErr := fmt.Errorf("no source configured for %s", dest)
 	for _, url := range src.urls {
-		fetch := downloadPlain
-		if src.verify {
-			fetch = downloadVerified
+		if lastErr = downloadPlain(client, url, dest); lastErr == nil {
+			return nil
 		}
-		if err := fetch(client, url, dest); err != nil {
-			lastErr = err
-			continue
-		}
-		return nil
-	}
-	if lastErr == nil {
-		lastErr = fmt.Errorf("no source configured for %s", dest)
 	}
 	return lastErr
 }
@@ -329,45 +243,6 @@ func downloadPlain(client *http.Client, url, dest string) error {
 	return os.Rename(tmp, dest)
 }
 
-// downloadVerified fetches url to dest atomically, but only after verifying its
-// bytes against the SHA-256 published in the companion "<url>.sha256sum" file from
-// the SAME source. The geo databases are loaded by root-run Xray, so a tampered
-// mirror/CDN or a corrupt/truncated transfer must be rejected rather than written.
-// (Trust model, like the self-updater: the source serves both the file and its
-// checksum over TLS, so this stops mirror/transit tampering and corruption; it is
-// not a defence against the upstream repo itself being compromised.)
-func downloadVerified(client *http.Client, url, dest string) error {
-	want, err := fetchSHA256(client, url+".sha256sum")
-	if err != nil {
-		return fmt.Errorf("%s: checksum unavailable: %w", url, err)
-	}
-	resp, err := client.Get(url)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: HTTP %d", url, resp.StatusCode)
-	}
-	tmp := dest + ".new"
-	f, err := os.Create(tmp)
-	if err != nil {
-		return err
-	}
-	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(f, h), resp.Body)
-	f.Close()
-	if err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, want) {
-		os.Remove(tmp)
-		return fmt.Errorf("%s: checksum mismatch (got %s, want %s) — refusing", url, got, want)
-	}
-	return os.Rename(tmp, dest)
-}
-
 // fetchSHA256 reads a "<hex>  filename" sha256sum file and returns the hex digest.
 func fetchSHA256(client *http.Client, url string) (string, error) {
 	resp, err := client.Get(url)
@@ -384,6 +259,9 @@ func fetchSHA256(client *http.Client, url string) (string, error) {
 	}
 	fields := strings.Fields(string(b))
 	if len(fields) == 0 || len(fields[0]) != 64 {
+		return "", fmt.Errorf("malformed sha256sum")
+	}
+	if _, err := hex.DecodeString(fields[0]); err != nil {
 		return "", fmt.Errorf("malformed sha256sum")
 	}
 	return fields[0], nil

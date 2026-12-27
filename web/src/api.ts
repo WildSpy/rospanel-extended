@@ -1555,6 +1555,8 @@ export interface GeoCategories {
   // iplist group names ("russia/vk", "global/youtube"), referenced in routing
   // rules as "iplist:<name>". Empty when the iplist databases aren't downloaded.
   iplist: string[]
+  // The extra databases downloaded to the panel, referenced as "ext:<file>:<code>".
+  extra?: { file: string; kind: 'domain' | 'ip'; codes: string[] }[]
 }
 
 export const getGeoCategories = () => api<GeoCategories>('api/geo/categories')
@@ -1564,6 +1566,23 @@ export interface GeoFile {
   present: boolean
   size: number
   modified_at: number
+  // How the last download went; absent for the iplist files and from an old node.
+  source?: string // the URL, or "panel" for the panel's own copy
+  verified?: boolean // matched the hash its source publishes
+  checked_at?: number
+  error?: string
+  loading?: boolean
+}
+
+// GeoSource is an extra database: one the panel knows (builtin) or the operator's own.
+export interface GeoSource {
+  name: string
+  urls: string[]
+  builtin: boolean
+  kind: '' | 'domain' | 'ip' // empty until the panel has downloaded it
+  categories: number
+  file: GeoFile
+  used_by: string[] // servers and subscriptions whose rules read it; '' = this server
 }
 
 // GeoInfo is the databases' status plus each set's own auto-refresh cadence
@@ -1572,12 +1591,38 @@ export interface GeoFile {
 export interface GeoInfo {
   files: GeoFile[]
   iplist_files?: GeoFile[]
+  sources?: GeoSource[] // panel only
+  refreshing?: boolean // panel only: an update of all of them is under way
+  old_agent?: boolean // node only: its agent is too old to fetch the operator's own
   refresh_hours: number
   iplist_refresh_hours?: number
 }
 
 export const getGeoStatus = () => api<GeoInfo>('api/geo')
 export const updateGeo = () => api<GeoInfo>('api/geo/update', { method: 'POST' })
+export const saveGeoSource = (src: { name: string; urls: string[] }) =>
+  api<GeoInfo>('api/geo/sources', { method: 'POST', body: JSON.stringify(src) })
+export const fetchGeoSource = (name: string) =>
+  api<GeoInfo>(`api/geo/sources/${encodeURIComponent(name)}/fetch`, { method: 'POST' })
+export const deleteGeoSource = (name: string) =>
+  api<GeoInfo>(`api/geo/sources/${encodeURIComponent(name)}`, { method: 'DELETE' })
+
+export interface RouteProbeResult {
+  host: string
+  ips: string[]
+  via: string // direct | block | warp | opera | tor | lane, '' for anything else
+  name?: string
+  entry?: string // the rule's entry that matched
+  by_ip: boolean
+  skipped: string[] // geo databases the server lacks: rules reading them are not in force
+}
+
+export const probeRoute = (server_id: number, host: string) =>
+  api<RouteProbeResult>('api/routing/probe', {
+    method: 'POST',
+    body: JSON.stringify({ server_id, host }),
+  })
+
 export const updateIPLists = () => api<GeoInfo>('api/geo/lists/update', { method: 'POST' })
 
 // setIPListCadence sets how often the iplist lists auto-refresh (hours; 0 = never).

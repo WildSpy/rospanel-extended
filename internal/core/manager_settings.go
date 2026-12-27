@@ -208,7 +208,7 @@ func (m *Manager) genOpts() xray.Options {
 		opts.Groups = g
 	}
 	if dir := m.assetDir(); dir != "" {
-		opts.MissingGeo = geo.MissingExtra(dir)
+		opts.HaveGeo = geo.Set{Dir: dir}.PresentExtra()
 	}
 	return opts
 }
@@ -267,10 +267,6 @@ func (m *Manager) genOptsFor(serverID int64) (xray.Options, error) {
 	return opts, nil
 }
 
-// GeoStatus reports the on-disk state of the Xray geo databases (presence, size,
-// last-download time) for the settings UI.
-func (m *Manager) GeoStatus() []geo.FileInfo { return geo.Status(m.assetDir()) }
-
 // IPListStatus reports the on-disk state of the iplist databases. Separate from
 // GeoStatus because they are a separate concern with their own panel tab: Xray
 // reads the geo .dat files, while the iplist lists are the panel's own source for
@@ -282,7 +278,7 @@ func (m *Manager) IPListStatus() []geo.FileInfo { return geo.StatusLists(m.asset
 // atomically and independently, so whatever did land must be picked up.
 func (m *Manager) dropGeoCache() {
 	m.geoMu.Lock()
-	m.geoSite, m.geoIP, m.geoGroups = nil, nil, nil
+	m.geoSite, m.geoIP, m.geoExtra, m.geoGroups = nil, nil, nil, nil
 	m.geoGen++
 	m.geoMu.Unlock()
 }
@@ -292,17 +288,6 @@ func (m *Manager) geoGeneration() uint64 {
 	m.geoMu.Lock()
 	defer m.geoMu.Unlock()
 	return m.geoGen
-}
-
-// RefreshGeo re-downloads the Xray geo databases to their latest version, drops
-// the parsed caches, and reloads Xray so routing rules pick up the new data.
-func (m *Manager) RefreshGeo() ([]geo.FileInfo, error) {
-	if err := geo.Refresh(m.assetDir()); err != nil {
-		return m.GeoStatus(), err
-	}
-	m.dropGeoCache()
-	m.TriggerReconcile()
-	return m.GeoStatus(), nil
 }
 
 // RefreshIPLists re-downloads the iplist databases, drops the parsed caches and
@@ -364,22 +349,8 @@ func stale(files []geo.FileInfo, maxAge time.Duration) bool {
 	return false
 }
 
-// geoStale reports whether any geo database is missing or older than maxAge.
-func (m *Manager) geoStale(maxAge time.Duration) bool { return stale(m.GeoStatus(), maxAge) }
-
 // ipListStale reports whether any iplist database is missing or older than maxAge.
 func (m *Manager) ipListStale(maxAge time.Duration) bool { return stale(m.IPListStatus(), maxAge) }
-
-// geoLoop auto-refreshes the geo databases when they go stale, on the operator's
-// cadence (0 ⇒ off). It re-checks hourly so a cadence change takes effect without a
-// restart and a reboot doesn't reset a long timer. Sleeps first so boot stays quiet;
-// enabling the cadence refreshes promptly via SetGeoRefresh.
-func (m *Manager) geoLoop() {
-	refreshLoop("geo", m.wait, m.currentGeoRefresh, m.geoStale, func() error {
-		_, err := m.RefreshGeo()
-		return err
-	})
-}
 
 // ipListLoop is geoLoop's twin for the iplist databases, on their OWN cadence —
 // they follow a different upstream clock (~12h) and are panel-only, so tying them
@@ -416,26 +387,6 @@ func refreshLoop(what string, wait func(time.Duration) bool, cadence func() time
 			logInfo(what+": auto-refreshed", "cadence_hours", int(d/time.Hour))
 		}
 	}
-}
-
-// SetGeoRefresh persists the geo auto-refresh cadence (hours; 0 ⇒ never) and, if
-// enabling with geo already stale, refreshes right away instead of waiting for the
-// loop's next tick.
-func (m *Manager) SetGeoRefresh(hours int) error {
-	if hours < 0 {
-		hours = 0
-	}
-	if err := m.store.SetGeoRefresh(hours); err != nil {
-		return err
-	}
-	if d := time.Duration(hours) * time.Hour; d > 0 && m.geoStale(d) {
-		m.runAsync(func() {
-			if _, err := m.RefreshGeo(); err != nil {
-				logWarn("geo: refresh on enable failed", "err", err)
-			}
-		})
-	}
-	return nil
 }
 
 // SetIPListRefresh persists the iplist auto-refresh cadence (hours; 0 ⇒ never),

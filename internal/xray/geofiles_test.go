@@ -18,10 +18,13 @@ func TestDropMissingGeo(t *testing.T) {
 	if got := ruleGeoFiles(rules); !reflect.DeepEqual(got, []string{geo.GeositeRU}) {
 		t.Errorf("files = %v", got)
 	}
-	if got := dropMissingGeo(rules, []string{geo.GeoipRU}); !reflect.DeepEqual(got, rules) {
+	if got := dropMissingGeo(rules, []string{geo.GeositeRU}); !reflect.DeepEqual(got, rules) {
 		t.Errorf("a present database's rules were touched: %+v", got)
 	}
-	got := dropMissingGeo(rules, []string{geo.GeositeRU})
+	if got := dropMissingGeo(rules, nil); !reflect.DeepEqual(got, rules) {
+		t.Errorf("rules dropped although what is present is not known: %+v", got)
+	}
+	got := dropMissingGeo(rules, []string{geo.GeoipRU})
 	// "only" must go entirely: with no destination it would match all of u1's traffic.
 	if len(got) != 2 || got[0].RuleTag != "mixed" || got[1].RuleTag != "all" ||
 		!reflect.DeepEqual(got[0].Domain, []string{"domain:a.com"}) {

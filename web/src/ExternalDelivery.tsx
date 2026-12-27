@@ -12,6 +12,7 @@ import {
   type NodeView,
   setExternalRelay,
 } from "./api";
+import { extraGeoOpts } from "./RoutingEditor";
 import { useAction } from "./hooks";
 import { NAME_VARS, NameVarsHint } from "./namevars";
 import { errMessage, notifyError, notifySuccess } from "./notify";
@@ -89,6 +90,7 @@ export function ExternalDeliveryDialog({
   const domainOpts = useMemo(
     () => [
       ...geo.geosite.map((c) => ({ value: `geosite:${c}`, label: c })),
+      ...extraGeoOpts(geo.extra, "domain"),
       ...geo.iplist.map((g) => ({ value: `iplist:${g}`, label: `iplist: ${g}` })),
     ],
     [geo],
@@ -96,6 +98,7 @@ export function ExternalDeliveryDialog({
   const ipOpts = useMemo(
     () => [
       ...geo.geoip.map((c) => ({ value: `geoip:${c}`, label: c })),
+      ...extraGeoOpts(geo.extra, "ip"),
       ...geo.iplist.map((g) => ({ value: `iplist:${g}`, label: `iplist: ${g}` })),
     ],
     [geo],

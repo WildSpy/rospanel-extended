@@ -139,15 +139,22 @@ func (rt *Router) geoCategories(w http.ResponseWriter, _ *http.Request) {
 	if g, err := rt.mgr.GeoGroups(); err == nil {
 		iplist = g.GroupNames()
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"geosite": geosite, "geoip": geoip, "iplist": iplist})
+	writeJSON(w, http.StatusOK, map[string]any{"geosite": geosite, "geoip": geoip, "iplist": iplist, "extra": rt.mgr.ExtraGeoCategories()})
 }
 
 // geoStatus reports both database sets' presence + last-download time and each
 // set's own auto-refresh cadence. They are reported separately because they are
 // separate concerns with separate tabs and separate schedules.
 func (rt *Router) geoStatus(w http.ResponseWriter, _ *http.Request) {
+	sources, err := rt.mgr.GeoSources()
+	if err != nil {
+		writeManagerErr(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"files":                rt.mgr.GeoStatus(),
+		"sources":              sources,
+		"refreshing":           rt.mgr.GeoRefreshing(),
 		"iplist_files":         rt.mgr.IPListStatus(),
 		"refresh_hours":        rt.mgr.GeoRefreshHours(),
 		"iplist_refresh_hours": rt.mgr.IPListRefreshHours(),
@@ -168,17 +175,58 @@ func (rt *Router) updateIPLists(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
-// updateGeo re-downloads the geo databases to the latest version and reloads Xray.
-func (rt *Router) updateGeo(w http.ResponseWriter, _ *http.Request) {
-	info, err := rt.mgr.RefreshGeo()
+// updateGeo starts updating the geo databases and answers with their status, which tells
+// how it goes: they are too large for one request to wait for.
+func (rt *Router) updateGeo(w http.ResponseWriter, r *http.Request) {
+	rt.mgr.StartGeoRefresh()
+	rt.geoStatus(w, r)
+}
+
+// saveGeoSource adds or changes one of the operator's own geo databases.
+func (rt *Router) saveGeoSource(w http.ResponseWriter, r *http.Request) {
+	var req model.GeoSource
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if err := rt.mgr.SaveGeoSource(req); err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	rt.geoStatus(w, r)
+}
+
+// fetchGeoSource downloads one extra geo database now.
+func (rt *Router) fetchGeoSource(w http.ResponseWriter, r *http.Request) {
+	if err := rt.mgr.FetchGeoSource(r.PathValue("name")); err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	rt.geoStatus(w, r)
+}
+
+func (rt *Router) deleteGeoSource(w http.ResponseWriter, r *http.Request) {
+	if err := rt.mgr.DeleteGeoSource(r.PathValue("name")); err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	rt.geoStatus(w, r)
+}
+
+// probeRoute answers which rule of a server takes the traffic to a host.
+func (rt *Router) probeRoute(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ServerID int64  `json:"server_id"`
+		Host     string `json:"host"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	res, err := rt.mgr.ProbeRoute(r.Context(), req.ServerID, req.Host)
 	if err != nil {
 		writeManagerErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"files":         info,
-		"refresh_hours": rt.mgr.GeoRefreshHours(),
-	})
+	writeJSON(w, http.StatusOK, res)
 }
 
 // setGeoCadence persists how often the geo databases auto-refresh (hours; 0 = never).

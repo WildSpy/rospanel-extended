@@ -386,8 +386,10 @@ func (rt *Router) nodeGeoInfo(w http.ResponseWriter, _ *http.Request, id int64) 
 		writeErrCode(w, http.StatusNotFound, "err.nodeNotFound", "нода не найдена")
 		return
 	}
+	files, oldAgent := rt.mgr.NodeGeoView(node)
 	writeJSON(w, http.StatusOK, map[string]any{
-		"files":         rt.mgr.NodeGeoFiles(id),
+		"files":         files,
+		"old_agent":     oldAgent,
 		"refresh_hours": node.GeoRefreshHours,
 	})
 }

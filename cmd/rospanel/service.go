@@ -194,7 +194,7 @@ func runServer(dataDir string) {
 
 	// Geo databases for geosite/geoip routing rules. Done synchronously before the
 	// first reconcile so the builtin geoip rule resolves and Xray can start.
-	if err := geo.Ensure(geoDir); err != nil {
+	if err := (geo.Set{Dir: geoDir}).Ensure(geo.Defaults()); err != nil {
 		log.Printf("geo: %v", err)
 	}
 	// The iplist databases are fetched separately, below: Xray never reads them

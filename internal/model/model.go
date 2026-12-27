@@ -1516,6 +1516,8 @@ type Settings struct {
 	// GeoRefreshHours is how often to auto-refresh the geo databases (hours; 0 ⇒
 	// never — manual only). Applies to the master and is pushed to nodes.
 	GeoRefreshHours int `json:"-"`
+	// GeoSources are the operator's own geo databases, beside the default ones.
+	GeoSources []GeoSource `json:"-"`
 
 	// IPListRefreshHours is how often to auto-refresh the iplist databases (hours;
 	// 0 ⇒ never — manual only). Its own cadence, not the geo one: the lists sit on a

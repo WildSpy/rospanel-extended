@@ -3,7 +3,6 @@ package core
 import (
 	"fmt"
 	"net"
-	"slices"
 	"strings"
 	"time"
 
@@ -310,7 +309,8 @@ func bbrHealth() HealthCheck {
 
 func (m *Manager) geoHealth() HealthCheck {
 	const label = "health.geo"
-	files := geo.Status(m.sup.AssetDir())
+	own := geo.Set{Dir: m.sup.AssetDir()}
+	files := own.Status()
 	var missing []string
 	var oldest int64
 	now := time.Now().Unix()
@@ -324,12 +324,7 @@ func (m *Manager) geoHealth() HealthCheck {
 		}
 	}
 	if set, err := m.store.GetSettings(); err == nil {
-		absent := geo.MissingExtra(m.sup.AssetDir())
-		for _, name := range routingGeoExtras(&set.Routing) {
-			if slices.Contains(absent, name) {
-				missing = append(missing, name)
-			}
-		}
+		missing = append(missing, missingGeo(routingGeoExtras(&set.Routing), own.PresentExtra())...)
 	}
 	if len(missing) > 0 {
 		return HealthCheck{Key: "geo", LabelKey: label, Status: healthError,

@@ -42,6 +42,20 @@ export function NodesPanel() {
   // Geo categories feed the routing editor's domain/IP suggestions (same list for
   // the master and every node — one panel-side geosite/geoip).
   const [geo, setGeo] = useState<GeoCategories>({ geosite: [], geoip: [], iplist: [] });
+  // The routing editor's suggestions — routing's to read.
+  const loadGeo = () => {
+    if (!canRouting) return;
+    getGeoCategories()
+      .then((g) =>
+        setGeo({
+          geosite: g.geosite ?? [],
+          geoip: g.geoip ?? [],
+          iplist: g.iplist ?? [],
+          extra: g.extra ?? [],
+        }),
+      )
+      .catch(() => {});
+  };
   const [adding, setAdding] = useState(false);
   const canRoute = useCan("routing.manage");
   const [cdnOpen, setCdnOpen] = useState(false);
@@ -91,16 +105,7 @@ export function NodesPanel() {
           setUpdateRepo(u.repo || "");
         })
         .catch(() => {});
-    // The routing editor's suggestions — routing's to read.
-    if (canRouting) getGeoCategories()
-      .then((g) =>
-        setGeo({
-          geosite: g.geosite ?? [],
-          geoip: g.geoip ?? [],
-          iplist: g.iplist ?? [],
-        }),
-      )
-      .catch(() => {});
+    loadGeo();
   }, []);
 
   // A requested restart resolves in a couple of seconds and its outcome is only
@@ -284,6 +289,7 @@ export function NodesPanel() {
           node={n}
           decoys={decoys}
           geo={geo}
+          onGeo={loadGeo}
           panelVersion={panelVersion}
           reachOn={reachOn}
           peers={nodes}
