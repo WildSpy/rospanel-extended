@@ -176,9 +176,9 @@ func (s *Supervisor) probeRules(ctx context.Context, rules []RouteRule, strategy
 		i, err := ask("", ips)
 		return i, true, err
 	}
-	first := -1
 	if !strings.EqualFold(strategy, "IPOnDemand") {
-		if first, err = ask(domain, nil); err != nil {
+		first, err := ask(domain, nil)
+		if err != nil {
 			return -1, false, err
 		}
 		// By name alone the last rule, which takes everything, wins over any rule by
