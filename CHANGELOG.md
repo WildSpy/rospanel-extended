@@ -7,6 +7,24 @@
 
 * **routing:** принимать списки правил 3X-UI и гео-базы runetfreedom ([918dc20](https://github.com/WildSpy/rospanel-extended/commit/918dc2005e0d9c40615673347bbef46034bdbc48))
 
+### Подробнее
+
+- **Списки из 3X-UI и Xray.** В поля доменов и IP на вкладке маршрутизации можно вставить список целиком. Кавычки, запятые, двойные обратные косые и ссылки Markdown убираются при вставке, каждая строка становится отдельной записью.
+- **Базы runetfreedom.** Правила `ext:geosite_RU.dat:…` и `ext:geoip_RU.dat:…` теперь работают. Панель и ноды сами скачивают нужную базу, когда на неё ссылается правило, и проверяют её SHA256. Без таких правил ничего дополнительно не скачивается. `geosite_RU.dat` занимает около 97 МБ на диске.
+- **Проверка при сохранении.** Запись, которую не принимает Xray или которая ни с чем не совпадёт, не сохраняется, а в ошибке указано, какая именно. Раньше панель сообщала об успехе, а Xray продолжал работать на прежнем конфиге.
+- **Уже сохранённые правила.** После обновления панель скачает базу для сохранённых ранее правил `ext:geosite_RU.dat:…`, и они начнут действовать. Записи, сохранённые с кавычками, нужно удалить и вставить заново.
+
+> **Обновите агенты нод.** Нода со старым агентом продолжит работать, но правила с базами runetfreedom на ней действовать не будут.
+
+### Details
+
+- **Lists from 3X-UI and Xray.** You can paste a whole list into the domain and IP fields on the routing tab. Quotes, commas, doubled backslashes and Markdown links are removed on paste, and each line becomes its own entry.
+- **runetfreedom databases.** Rules such as `ext:geosite_RU.dat:…` and `ext:geoip_RU.dat:…` now work. The panel and the nodes download the database themselves when a rule refers to it, and verify its SHA256. Without such rules nothing extra is downloaded. `geosite_RU.dat` takes about 97 MB on disk.
+- **Checks on save.** An entry that Xray rejects or that can never match is not saved, and the error names it. Previously the panel reported success while Xray kept running on the old config.
+- **Rules you already saved.** After the update the panel downloads the database for `ext:geosite_RU.dat:…` rules saved earlier, and they take effect. Entries saved with quotes have to be removed and pasted again.
+
+> **Update the node agents.** A node with an old agent keeps working, but rules that use the runetfreedom databases have no effect on it.
+
 ## [5.25.0](https://github.com/WildSpy/rospanel-extended/compare/v5.24.1...v5.25.0) (2026-12-23)
 
 
