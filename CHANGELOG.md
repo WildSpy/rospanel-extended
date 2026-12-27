@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.26.0](https://github.com/WildSpy/rospanel-extended/compare/v5.25.0...v5.26.0) (2026-12-27)
+
+
+### Features
+
+* **routing:** принимать списки правил 3X-UI и гео-базы runetfreedom ([918dc20](https://github.com/WildSpy/rospanel-extended/commit/918dc2005e0d9c40615673347bbef46034bdbc48))
+
 ## [5.25.0](https://github.com/WildSpy/rospanel-extended/compare/v5.24.1...v5.25.0) (2026-12-23)
 
 
