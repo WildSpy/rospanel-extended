@@ -98,6 +98,12 @@ func (s Set) lookup(name string) (source, bool) {
 // Known reports whether a database can be downloaded.
 func (s Set) Known(name string) bool { _, ok := s.lookup(name); return ok }
 
+// URLs lists where a database is downloaded from, in the order tried.
+func (s Set) URLs(name string) []string {
+	src, _ := s.lookup(name)
+	return slices.Clone(src.urls)
+}
+
 // Present reports whether the server has a database.
 func (s Set) Present(name string) bool {
 	if !isDefault(name) && !ValidExtraName(name) {

@@ -390,6 +390,7 @@ func (rt *Router) nodeGeoInfo(w http.ResponseWriter, _ *http.Request, id int64) 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"files":         files,
 		"old_agent":     oldAgent,
+		"urls":          rt.mgr.GeoURLs(),
 		"refresh_hours": node.GeoRefreshHours,
 	})
 }

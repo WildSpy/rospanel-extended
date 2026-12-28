@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import i18n, { locale } from "./i18n";
 import { inPanelTz } from "./tz";
@@ -268,6 +268,68 @@ export const iplistCadence = (): Opt[] => [
   { value: "168", label: i18n.t("route.onceAWeek") },
 ];
 
+// repoOf returns the GitHub repository a download address belongs to, "" for any other.
+function repoOf(url: string): string {
+  const m =
+    /^https:\/\/(?:github\.com|raw\.githubusercontent\.com|cdn\.jsdelivr\.net\/gh)\/([^/]+\/[^/@]+)/.exec(url);
+  return m ? `github.com/${m[1]}` : "";
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+}
+
+function OriginLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      title={href}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="break-all underline decoration-dotted underline-offset-2 hover:text-ink"
+    >
+      {children}
+    </a>
+  );
+}
+
+// GeoOrigin says whose database a file is, which addresses it is downloaded from, in the
+// order tried, and which of them the copy on disk came from.
+function GeoOrigin({ file, urls }: { file: GeoFile; urls: string[] }) {
+  const { t } = useTranslation();
+  const repos = [...new Set(urls.map(repoOf).filter(Boolean))];
+  const from = file.present && file.source && file.source !== "panel" ? file.source : "";
+  return (
+    <>
+      {repos.length > 0 && (
+        <span className="mt-0.5 block">
+          {t("route.geoOrigin")}{" "}
+          {repos.map((r, i) => (
+            <Fragment key={r}>
+              {i > 0 && ", "}
+              <OriginLink href={`https://${r}`}>{r}</OriginLink>
+            </Fragment>
+          ))}
+        </span>
+      )}
+      <span className="mt-0.5 block">
+        {t("route.geoAddresses")}{" "}
+        {urls.map((u, i) => (
+          <Fragment key={u}>
+            {i > 0 && ", "}
+            <OriginLink href={u}>{hostOf(u)}</OriginLink>
+          </Fragment>
+        ))}
+        {from && ` · ${t("route.geoLastFrom", { host: hostOf(from) })}`}
+      </span>
+    </>
+  );
+}
+
 // FileRow reports one database's on-disk state, with an optional note beneath it.
 //
 // `label` overrides what leads the row. The Geo tab leaves it alone — there the
@@ -283,9 +345,11 @@ export function FileRow({
   label,
   note,
   control,
+  urls,
 }: {
   file: GeoFile;
   label?: string;
+  urls?: string[]; // where it is downloaded from
   note?: ReactNode;
   control?: ReactNode;
 }) {
@@ -313,6 +377,7 @@ export function FileRow({
             </span>
           )}
           {note && <span className="mt-0.5 block">{note}</span>}
+          {urls && urls.length > 0 && <GeoOrigin file={file} urls={urls} />}
         </>
       }
     />
@@ -321,11 +386,11 @@ export function FileRow({
 
 // GeoFileRows reports one database set's on-disk state. Shared by the Geo and
 // iplist tabs so both read identically.
-function GeoFileRows({ status }: { status: GeoFile[] }) {
+function GeoFileRows({ status, urls }: { status: GeoFile[]; urls?: Record<string, string[]> }) {
   return (
     <>
       {status.map((f) => (
-        <FileRow key={f.name} file={f} />
+        <FileRow key={f.name} file={f} urls={urls?.[f.name]} />
       ))}
     </>
   );
@@ -363,6 +428,7 @@ function CadenceSelect({
 // master AND every node.
 export function GeoSection({
   status,
+  urls,
   onRefresh,
   refreshing,
   cadence,
@@ -375,6 +441,7 @@ export function GeoSection({
   cadence: number;
   onCadence: (hours: number) => void;
   note?: ReactNode;
+  urls?: Record<string, string[]>;
 }) {
   const { t } = useTranslation();
   return (
@@ -388,7 +455,7 @@ export function GeoSection({
       }
       flush
     >
-      <GeoFileRows status={status} />
+      <GeoFileRows status={status} urls={urls} />
       {note && <SettingRow hint={note} />}
       <CadenceSelect cadence={cadence} onCadence={onCadence} options={geoCadence()} />
     </Section>

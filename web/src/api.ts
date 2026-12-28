@@ -1592,6 +1592,7 @@ export interface GeoInfo {
   files: GeoFile[]
   iplist_files?: GeoFile[]
   sources?: GeoSource[] // panel only
+  urls: Record<string, string[]> // where each .dat file is downloaded from, in the order tried
   refreshing?: boolean // panel only: an update of all of them is under way
   old_agent?: boolean // node only: its agent is too old to fetch the operator's own
   refresh_hours: number

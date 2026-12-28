@@ -22,9 +22,11 @@ import {
 // read it, so there is nothing to switch on or off here.
 export function GeoSources({
   sources,
+  urls,
   onInfo,
 }: {
   sources: GeoSource[];
+  urls?: Record<string, string[]>;
   onInfo: (info: GeoInfo) => void;
 }) {
   const { t } = useTranslation();
@@ -87,6 +89,7 @@ export function GeoSources({
         <FileRow
           key={s.name}
           file={s.file}
+          urls={urls?.[s.name]}
           note={note(s)}
           control={
             <div className="flex gap-1">

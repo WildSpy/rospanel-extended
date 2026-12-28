@@ -475,6 +475,7 @@ export function MasterSettingsDialog({
             <div className="flex flex-col gap-3.5">
               <GeoSection
                 status={geoInfo?.files.filter((f) => !extraNames.has(f.name)) ?? []}
+                urls={geoInfo?.urls}
                 onRefresh={refreshGeo}
                 refreshing={applying || !!geoInfo?.refreshing}
                 cadence={geoCadence}
@@ -482,6 +483,7 @@ export function MasterSettingsDialog({
               />
               <GeoSources
                 sources={geoInfo?.sources ?? []}
+                urls={geoInfo?.urls}
                 onInfo={(g) => {
                   setGeoInfo(g);
                   onGeo();

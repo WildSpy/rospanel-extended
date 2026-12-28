@@ -38,6 +38,21 @@ func (m *Manager) GeoStatus() []geo.FileInfo {
 	return s.Status(names...)
 }
 
+// GeoURLs maps every database with a source to the addresses it is downloaded from. Nodes
+// use the same ones.
+func (m *Manager) GeoURLs() map[string][]string {
+	s := m.geoSet()
+	names := append(geo.Defaults(), geo.BuiltinExtra()...)
+	for _, c := range s.Custom {
+		names = append(names, c.Name)
+	}
+	out := make(map[string][]string, len(names))
+	for _, n := range names {
+		out[n] = s.URLs(n)
+	}
+	return out
+}
+
 // updateGeo downloads the named databases and has Xray pick up those that changed. What
 // arrived is applied whatever became of the rest.
 func (m *Manager) updateGeo(names []string) error {

@@ -154,6 +154,7 @@ func (rt *Router) geoStatus(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"files":                rt.mgr.GeoStatus(),
 		"sources":              sources,
+		"urls":                 rt.mgr.GeoURLs(),
 		"refreshing":           rt.mgr.GeoRefreshing(),
 		"iplist_files":         rt.mgr.IPListStatus(),
 		"refresh_hours":        rt.mgr.GeoRefreshHours(),

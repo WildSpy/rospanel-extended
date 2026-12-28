@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/nodeapi"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/store"
@@ -73,6 +74,17 @@ func TestDeleteGeoSourceInUse(t *testing.T) {
 	}
 	if !reflect.DeepEqual(st.Meta.GeoExtra, []string{"mine.dat"}) || !reflect.DeepEqual(st.Meta.GeoSources, list[:1]) {
 		t.Errorf("extra %v, sources %+v", st.Meta.GeoExtra, st.Meta.GeoSources)
+	}
+
+	// The Geo tab says where every database comes from.
+	urls := m.GeoURLs()
+	if !reflect.DeepEqual(urls["mine.dat"], list[0].URLs) {
+		t.Errorf("mine.dat comes from %v", urls["mine.dat"])
+	}
+	for _, name := range append(geo.Defaults(), geo.BuiltinExtra()...) {
+		if len(urls[name]) == 0 {
+			t.Errorf("%s has no address", name)
+		}
 	}
 
 	// An agent too old to fetch it is told apart from one that has yet to.

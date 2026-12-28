@@ -577,6 +577,7 @@ export function NodeGeoCard({ node, onChanged }: { node: NodeView; onChanged: ()
   return (
     <GeoSection
       status={info?.files ?? []}
+      urls={info?.urls}
       onRefresh={refresh}
       refreshing={busy}
       note={info?.old_agent ? <span className="text-warning">{t("route.geoOldAgent")}</span> : undefined}
