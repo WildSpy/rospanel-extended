@@ -4313,6 +4313,8 @@ const zh: Dict = {
     blocks: "屏蔽",
     blockAds: "屏蔽广告",
     blockTorrent: "屏蔽 BitTorrent",
+    blockTorrentHint:
+      "拦截未加密的 BitTorrent、公共 Tracker 和 DHT 网络，AmneziaWG 同样适用。节点之间的加密连接无法识别，因此部分下载仍可能通过。每台服务器单独设置。",
     blockedIps: "屏蔽的 IP 地址",
     blockedDomains: "屏蔽的域名",
     ruleListHint: "可以一次粘贴整个列表，包括来自 Xray 或 3X-UI 配置的列表。使用“RU”分类时，服务器会下载 runetfreedom 数据库：geosite_RU.dat 约 100 MB。",

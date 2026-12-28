@@ -4223,6 +4223,8 @@ const ar: Dict = {
     blocks: "الحظر",
     blockAds: "حظر الإعلانات",
     blockTorrent: "حظر BitTorrent",
+    blockTorrentHint:
+      "BitTorrent غير المشفّر والمتتبّعات العامة وشبكة DHT، بما في ذلك عبر AmneziaWG. لا يمكن التعرّف على الاتصالات المشفّرة بين الأقران، لذلك قد تمرّ بعض التنزيلات. لكل خادم إعداده الخاص.",
     blockedIps: "عناوين IP المحظورة",
     blockedDomains: "النطاقات المحظورة",
     ruleListHint: "يمكنك لصق القائمة كاملة دفعة واحدة، بما في ذلك من إعدادات Xray أو 3X-UI. لفئات «RU» ينزّل الخادم قواعد runetfreedom: حجم geosite_RU.dat نحو 100 ميغابايت.",

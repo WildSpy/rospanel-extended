@@ -626,6 +626,10 @@ type NodeMeta struct {
 	// node is the exit of (connguard.Limits.Exempt).
 	ConnGuardExempt []string `json:"connguard_exempt,omitempty"`
 
+	// BlockBittorrent is the node's routing switch, for the part of it that is the
+	// host's (internal/btguard). An older agent ignores it and has Xray's rules alone.
+	BlockBittorrent bool `json:"block_bittorrent,omitempty"`
+
 	// TurnRelays are the relays the node's WireGuard inbounds need, the complete set:
 	// the agent stops any it runs that is not listed. An older agent ignores it, and
 	// its WireGuard inbounds are unreachable until it updates.

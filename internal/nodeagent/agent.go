@@ -25,6 +25,7 @@ import (
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/anytls"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/awg"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/btguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/connguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/decoy"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
@@ -1418,6 +1419,9 @@ func (a *Agent) applyState(st *nodeapi.NodeState) error {
 		if err := connguard.Ensure(m.ConnGuardPorts, lim); err != nil {
 			slog.Warn("node: connection guard setup failed", "err", err)
 		}
+	}
+	if err := btguard.Ensure(m.BlockBittorrent); err != nil {
+		slog.Warn("node: BitTorrent rules not installed", "err", err)
 	}
 
 	// Decoy server on the loopback fallback dest (the config's VLESS fallback points

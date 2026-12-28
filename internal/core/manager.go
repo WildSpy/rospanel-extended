@@ -14,6 +14,7 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/abuse"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/anytls"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/awg"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/btguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/connguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/hostfw"
@@ -1322,6 +1323,9 @@ func (m *Manager) reconcileLocked() error {
 	m.setApplied(users, seq)
 	logInfo("reconcile: config applied", "users", len(users))
 	m.syncTurnLocked(opts.Custom)
+	if err := btguard.Ensure(set.Routing.BlockBittorrent); err != nil {
+		logErr("reconcile: BitTorrent rules not installed", "err", err)
+	}
 	m.syncAWGLocked(set, users)
 	m.syncNaive(cfg)
 	m.syncMieru(set, cfg)

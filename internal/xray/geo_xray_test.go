@@ -107,6 +107,8 @@ func TestProbeRouteAgainstXray(t *testing.T) {
 		BlockDomains:  []string{"domain:blocked.example", "geosite:vk"},
 		BlockIPs:      []string{"203.0.113.0/24", "198.51.100.0/24"},
 		DirectDomains: []string{"direct.example"},
+
+		BlockBittorrent: true,
 	}
 	routing := compileRouting(rc, []string{"direct", "warp", "opera"}, false, false, nil, nil, nil,
 		func(l []string, _ bool) []string { return l }, nil, nil, nil)
@@ -124,6 +126,8 @@ func TestProbeRouteAgainstXray(t *testing.T) {
 		byIP       bool
 	}{
 		{"www.vk.com", at("1.1.1.1"), "block", "geosite:vk", false},
+		{"tracker.opentrackr.org", nil, "block", "geosite:category-public-tracker", false},
+		{"dht.libtorrent.org", nil, "block", "full:dht.libtorrent.org", false},
 		{"a.blocked.example", nil, "block", "domain:blocked.example", false},
 		{"other.example", at("198.51.100.7"), "block", "198.51.100.0/24", true},
 		{"", at("203.0.113.5"), "block", "203.0.113.0/24", true},

@@ -1,6 +1,7 @@
 package xray
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
@@ -52,5 +53,29 @@ func TestRoutingProfileIsolationAndSecurityFloor(t *testing.T) {
 
 	if firstDirectIdx != -1 && lastBlockIdx > firstDirectIdx {
 		t.Errorf("block rule at %d appeared after direct rule at %d", lastBlockIdx, firstDirectIdx)
+	}
+}
+
+// The handshake rule alone misses encrypted peers, so the switch also covers the
+// trackers by name — never a port, which another protocol may use; switched off, it leaves
+// nothing behind.
+func TestBlockBittorrentCoversPeerDiscovery(t *testing.T) {
+	rules := func(on bool) (protocol, domains, ports bool) {
+		rc := model.RoutingConfig{BlockBittorrent: on}
+		for _, r := range compileRouting(rc, []string{"direct"}, false, false, nil, nil, nil, nil, nil, nil, nil).Rules {
+			if r.OutboundTag != "block" {
+				continue
+			}
+			protocol = protocol || slices.Contains(r.Protocol, "bittorrent")
+			domains = domains || slices.Contains(r.Domain, "geosite:category-public-tracker")
+			ports = ports || r.Port != ""
+		}
+		return protocol, domains, ports
+	}
+	if a, b, c := rules(true); !a || !b || c {
+		t.Errorf("on: protocol=%v domains=%v ports=%v", a, b, c)
+	}
+	if a, b, c := rules(false); a || b || c {
+		t.Errorf("off: protocol=%v domains=%v ports=%v", a, b, c)
 	}
 }

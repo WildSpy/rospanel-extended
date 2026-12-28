@@ -824,6 +824,7 @@ export function RoutingEditor({
         />
         <ToggleRow
           label={t("route.blockTorrent")}
+          hint={t("route.blockTorrentHint")}
           checked={cfg.block_bittorrent}
           onChange={(v) => set({ block_bittorrent: v })}
         />

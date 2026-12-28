@@ -1711,6 +1711,9 @@ func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaAct
 		out.Rules = append(out.Rules, RouteRule{
 			Type: "field", OutboundTag: "block", Protocol: []string{"bittorrent"},
 		})
+		// Xray recognises only a plaintext handshake and a uTP SYN that opens its UDP
+		// session, so the trackers are refused by name too. The rest is internal/btguard's.
+		addDomainRule(out, "block", model.BittorrentDomains)
 	}
 	if rc.BlockAds {
 		addDomainRule(out, "block", []string{"geosite:category-ads-all"})
