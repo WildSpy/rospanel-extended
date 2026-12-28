@@ -20,8 +20,9 @@ import (
 	"golang.org/x/crypto/curve25519"
 )
 
-// regURL is Cloudflare's device-registration endpoint (the v0a2158 client API).
-const regURL = "https://api.cloudflareclient.com/v0a2158/reg"
+// RegistrationURL is Cloudflare's device-registration endpoint (the v0a2158 client
+// API). Tests replace it, before anything runs, to register against a local stub.
+var RegistrationURL = "https://api.cloudflareclient.com/v0a2158/reg"
 
 // Well-known fallbacks if the API omits them (it usually returns its own).
 const (
@@ -150,7 +151,7 @@ func Register(ctx context.Context) (*Account, error) {
 		"locale":     "en_US",
 	})
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, regURL, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, RegistrationURL, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}

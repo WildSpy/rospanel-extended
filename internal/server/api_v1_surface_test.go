@@ -692,6 +692,9 @@ func TestAPINodeRoutingKeepsTheRestOfTheNode(t *testing.T) {
 	if !after.WarpEnabled {
 		t.Error("warp_enabled did not land on the node")
 	}
+	if !after.WarpRegistered() || after.WarpAddressV4 != stubWarpV4 {
+		t.Errorf("the node's WARP account did not land: address %q, want %q", after.WarpAddressV4, stubWarpV4)
+	}
 }
 
 // Three settings have a live side the manager does not own: the decoy handler, the

@@ -511,6 +511,14 @@ func resolveObfs(v string, regen bool) (string, error) {
 // bare IPs, and single labels.
 var realityHostRe = regexp.MustCompile(`^([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$`)
 
+// RealityDonorDial opens the connection the donor check runs its TLS handshake over.
+// Tests replace it, before anything runs, to answer for a donor without the internet.
+var RealityDonorDial = (&net.Dialer{}).DialContext
+
+func donorNoTLS13(host string, err error) error {
+	return invalidCode("err.donorNoTLS13", "донор {{host}} недоступен по TLS 1.3 на :443 ({{err}})", map[string]any{"host": host, "err": err})
+}
+
 // validateRealityDestLive checks the donor domain actually serves TLS 1.3 +
 // HTTP/2 on :443 — the requirements for a working REALITY camouflage. The
 // syntactic check (realityHostRe) is done separately by the caller.
@@ -521,7 +529,12 @@ func validateRealityDestLive(host string) error {
 }
 
 func validateRealityDest(ctx context.Context, host string) error {
-	d := tls.Dialer{Config: &tls.Config{
+	raw, err := RealityDonorDial(ctx, "tcp", net.JoinHostPort(host, "443"))
+	if err != nil {
+		return donorNoTLS13(host, err)
+	}
+	defer raw.Close()
+	conn := tls.Client(raw, &tls.Config{
 		ServerName:         host,
 		InsecureSkipVerify: true,
 		MinVersion:         tls.VersionTLS13, // handshake fails if the donor lacks TLS 1.3
@@ -532,13 +545,12 @@ func validateRealityDest(ctx context.Context, host string) error {
 			}
 			return cs.PeerCertificates[0].VerifyHostname(host)
 		},
-	}}
-	conn, err := d.DialContext(ctx, "tcp", net.JoinHostPort(host, "443"))
-	if err != nil {
-		return invalidCode("err.donorNoTLS13", "донор {{host}} недоступен по TLS 1.3 на :443 ({{err}})", map[string]any{"host": host, "err": err})
+	})
+	if err := conn.HandshakeContext(ctx); err != nil {
+		return donorNoTLS13(host, err)
 	}
 	defer conn.Close()
-	state := conn.(*tls.Conn).ConnectionState()
+	state := conn.ConnectionState()
 	if state.NegotiatedProtocol != "h2" {
 		return invalidCode("err.donorNoHTTP2", "донор {{host}} не поддерживает HTTP/2 — выберите другой сайт", map[string]any{"host": host})
 	}
