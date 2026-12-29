@@ -44,8 +44,9 @@ check TestRealFireholFeed "${run[@]}" --user 65534:65534 "$image" sh -ec 'cp /bi
 check TestClashAWGAgainstRealMihomo "${run[@]}" --cap-add NET_ADMIN --device /dev/net/tun -e RP_MIHOMO_BIN=/binlab/mihomo "$image" /binlab/sub.test -test.v -test.run '^TestClashAWGAgainstRealMihomo$'
 check TestCDNPresetsCarryTraffic "${run[@]}" --user 65534:65534 -e RP_XRAY_BIN=/binlab/xray -e RP_MIHOMO_BIN=/binlab/mihomo "$image" /binlab/core.test -test.v -test.run '^TestCDNPresetsCarryTraffic$' -test.timeout 100s
 # The test target must be outside reserved ranges. Only loopback exists.
-check TestMultiHopAgainstRealXray "${run[@]}" --cap-add NET_ADMIN -e RP_XRAY_BIN=/binlab/xray -e RP_MULTI_HOP_TEST_IP=11.0.0.10 "$image" sh -ec 'ip addr add 11.0.0.10/32 dev lo; /binlab/xray.test -test.v -test.run "^Test(Reverse)?MultiHopAgainstRealXray$" -test.timeout 150s'
+check TestMultiHopAgainstRealXray "${run[@]}" --cap-add NET_ADMIN -e RP_XRAY_BIN=/binlab/xray -e RP_MULTI_HOP_TEST_IP=11.0.0.10 "$image" sh -ec 'ip addr add 11.0.0.10/32 dev lo; /binlab/xray.test -test.v -test.run "^Test(MultiHop|ReverseMultiHop|MultiHopEntryRouting)AgainstRealXray$" -test.timeout 150s'
 grep -q '^--- PASS: TestReverseMultiHopAgainstRealXray ' "$work/output"
+grep -q '^--- PASS: TestMultiHopEntryRoutingAgainstRealXray ' "$work/output"
 # Ephemeral trust for the Go test harness, Chromium NSS and the Xray client.
 check TestAgainstRealXrayAndNaive "${run[@]}" --user 65534:65534 -i "$image" sh -s <<'INSIDE'
 set -eu
@@ -69,4 +70,4 @@ INSIDE
 [[ $(grep -c '^--- PASS: TestAgainstRealXrayAndNaive ' "$work/output") == 2 ]]
 bash scripts/torrent-lab/run.sh "$work" 2>&1 | tee "$work/output"
 grep -q '^PASS: torrent lab$' "$work/output"
-echo "PASS: six integration tests, including both NaiveProxy modes, and the torrent lab"
+echo "PASS: seven integration tests, including both NaiveProxy modes, and the torrent lab"

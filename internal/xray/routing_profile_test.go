@@ -17,7 +17,7 @@ func TestRoutingProfileIsolationAndSecurityFloor(t *testing.T) {
 	}
 
 	order := []string{"direct"}
-	routing := compileRouting(rc, order, false, false, map[string]bool{}, map[string]bool{}, nil, nil, nil, nil, nil)
+	routing := compileRouting(rc, order, false, false, map[string]bool{}, map[string]bool{}, nil, nil, nil, nil, nil, nil)
 
 	if len(routing.Rules) < 4 {
 		t.Fatalf("expected at least 4 routing rules, got %d", len(routing.Rules))
@@ -62,7 +62,7 @@ func TestRoutingProfileIsolationAndSecurityFloor(t *testing.T) {
 func TestBlockBittorrentCoversPeerDiscovery(t *testing.T) {
 	rules := func(on bool) (protocol, domains, ports bool) {
 		rc := model.RoutingConfig{BlockBittorrent: on}
-		for _, r := range compileRouting(rc, []string{"direct"}, false, false, nil, nil, nil, nil, nil, nil, nil).Rules {
+		for _, r := range compileRouting(rc, []string{"direct"}, false, false, nil, nil, nil, nil, nil, nil, nil, nil).Rules {
 			if r.OutboundTag != "block" {
 				continue
 			}

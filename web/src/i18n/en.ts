@@ -4326,7 +4326,7 @@ const en: Dict = {
     iplistSourcesTail:
       "; they re-resolve their addresses roughly every 12 hours. The lists are needed by the panel only: it expands the groups into concrete domains and subnets when building the config, so nodes receive the finished result and never need to download them.",
     laneN: "Lane {{n}}",
-    catchAllNote: "This lane is last: all unmatched traffic already lands in it, so its own rules change nothing. Move it up to take traffic from the lane above.",
+    catchAllNote: "This lane is last: all unmatched traffic already lands in it, so its own rules change nothing. Move it up to take traffic from the lane above. The exception is a multi-hop route that enters at this server: these rules do apply to it.",
     laneOff: "off",
     unsaved: "unsaved",
     laneOn: "on",
@@ -4521,7 +4521,7 @@ const en: Dict = {
       offline: "The node is offline. Status is unavailable.",
     },
     multiHop: "Multi-hop",
-    multiHopHint: "Choose an entry in the client’s country. Servers after the entry need VLESS TCP-TLS.",
+    multiHopHint: "Choose an entry in the client’s country. Servers after the entry need VLESS TCP-TLS. Destinations listed in the entry server’s routing lanes use those lanes; everything else goes down the chain.",
     multiHopTransit: "Transit server",
     multiHopExit: "Exit server",
     multiHopEntry: "Entry in the client’s country",

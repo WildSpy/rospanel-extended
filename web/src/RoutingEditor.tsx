@@ -787,7 +787,8 @@ export function RoutingEditor({
 
   // The last lane in the routing order is the catch-all: everything unmatched
   // already goes there, so the generator deliberately emits no rules of its own
-  // for it (see compileRouting in xray/generate.go). Say so next to the inputs —
+  // for it — except for multi-hop routes entering here, whose "everything else" is
+  // their chain (see compileRouting in xray/generate.go). Say so next to the inputs —
   // rules that are silently discarded are how an operator concludes the panel is
   // broken. "direct" is last by DEFAULT, so this is the common case, not an edge.
   //

@@ -111,7 +111,7 @@ func TestProbeRouteAgainstXray(t *testing.T) {
 		BlockBittorrent: true,
 	}
 	routing := compileRouting(rc, []string{"direct", "warp", "opera"}, false, false, nil, nil, nil,
-		func(l []string, _ bool) []string { return l }, nil, nil, nil)
+		func(l []string, _ bool) []string { return l }, nil, nil, nil, nil)
 	cfg := &Config{Routing: routing}
 	at := func(ips ...string) (out []net.IP) {
 		for _, ip := range ips {

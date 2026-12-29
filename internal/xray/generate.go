@@ -410,7 +410,7 @@ func Generate(set *model.Settings, users []model.User, opts Options, proxies map
 	reverseIn, reverseOut, relayRules, reverseRules := reverseChainConfig(opts.ReverseChains, sharedCert, rc)
 	inbounds = append(inbounds, reverseIn...)
 	outbounds = append(outbounds, reverseOut...)
-	hopOuts, hopRules := multiHopRouting(opts, rc)
+	hopOuts, hopEntryRules, hopRules := multiHopRouting(opts, rc)
 	outbounds = append(outbounds, hopOuts...)
 
 	var observatory *Observatory
@@ -482,7 +482,7 @@ func Generate(set *model.Settings, users []model.User, opts Options, proxies map
 			RouteRule{Type: "field", RuleTag: "tor-deny", InboundTag: torTags, OutboundTag: "block"})
 	}
 	routing := compileRouting(expandGroups(rc, opts.Groups), order, warpActive, operaActive, active, unusable,
-		relayPlans, groupExpander(opts.Groups), opts.Bridges, scopes, append(reverseRules, hopRules...))
+		relayPlans, groupExpander(opts.Groups), opts.Bridges, scopes, append(reverseRules, hopRules...), hopEntryRules)
 	// Keep API dispatch first and scope the relay exception to its own listener.
 	routing.Rules = slices.Insert(routing.Rules, 1, relayRules...)
 	extraGeo := ruleGeoFiles(routing.Rules)
@@ -1636,7 +1636,7 @@ var privateEgressDomains = []string{
 	"full:instance-data.ec2.internal",
 }
 
-func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaActive bool, active, unusable map[string]bool, relay []relayPlan, expand func([]string, bool) []string, bridges []Bridge, scopes map[string]laneScope, hopRules []RouteRule) *Routing {
+func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaActive bool, active, unusable map[string]bool, relay []relayPlan, expand func([]string, bool) []string, bridges []Bridge, scopes map[string]laneScope, hopRules []RouteRule, entries hopEntries) *Routing {
 	out := &Routing{DomainStrategy: "IPIfNonMatch"}
 	strict := rc.StrictEgress
 	byID := make(map[string]model.EgressLane, len(rc.Lanes))
@@ -1754,7 +1754,7 @@ func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaAct
 	}, expand)...)
 
 	// Egress lanes in the configured precedence (first-match-wins).
-	emitLane := func(lane string) {
+	emitLane := func(out *Routing, lane string) {
 		switch lane {
 		case "direct":
 			addDomainRule(out, "direct", rc.DirectDomains)
@@ -1771,6 +1771,7 @@ func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaAct
 			default:
 				// No account provisioned: the lane's traffic keeps flowing out directly
 				// rather than black-holing, which is how every inactive lane behaves.
+				entries.capture(out, rc.WarpDomains, rc.WarpIPs)
 				addDomainRule(out, "direct", rc.WarpDomains)
 				addIPRule(out, "direct", rc.WarpIPs)
 			}
@@ -1785,6 +1786,9 @@ func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaAct
 			case !ok:
 			case scoped:
 				// Only its members' connections.
+				if sc.all && (active[lane] || strictLane(lane) && unusable[lane]) {
+					entries.captureUsers(out, lane, sc.users)
+				}
 				switch {
 				case active[lane]:
 					addScopedRules(out, "", laneBalancerTag(lane), l, sc)
@@ -1804,7 +1808,16 @@ func compileRouting(rc model.RoutingConfig, order []string, warpActive, operaAct
 	// Every lane but the last emits its specific rules; the last lane is the
 	// catch-all for "everything else".
 	for _, lane := range order[:len(order)-1] {
-		emitLane(lane)
+		emitLane(out, lane)
+	}
+	if len(entries) > 0 {
+		// The chain is these connections' "everything else", so what the last lane names
+		// is not already covered by a catch-all, as it is for the rest of the traffic.
+		var last Routing
+		if id := order[len(order)-1]; !scopes[id].all {
+			emitLane(&last, id)
+		}
+		out.Rules = append(append(out.Rules, entries.only(last.Rules)...), entries...)
 	}
 	// A catch-all that cannot be built drops everything under StrictEgress: the
 	// operator sent all remaining traffic to that lane, and "all of it leaves
