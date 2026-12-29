@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the six environment-dependent tests on Linux/arm64 (Docker with TUN).
+# Run the environment-dependent tests on Linux/arm64 (Docker with TUN).
 # Requires Go from go.mod, Docker, curl, tar, unzip, gzip, shasum and a built web/dist.
 # Optional RP_FIREHOL_FILE: use a previously downloaded FireHOL snapshot.
 set -euo pipefail
@@ -67,4 +67,6 @@ for mode in '' 1; do
 done
 INSIDE
 [[ $(grep -c '^--- PASS: TestAgainstRealXrayAndNaive ' "$work/output") == 2 ]]
-echo "PASS: six integration tests, including both NaiveProxy modes"
+bash scripts/torrent-lab/run.sh "$work" 2>&1 | tee "$work/output"
+grep -q '^PASS: torrent lab$' "$work/output"
+echo "PASS: six integration tests, including both NaiveProxy modes, and the torrent lab"

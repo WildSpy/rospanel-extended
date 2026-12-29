@@ -16,7 +16,7 @@ Before pushing changes to a branch that triggers a RosPanel release, merging a r
 - Версию поднимает только release-please по Conventional Commits в `main` (`feat` → minor, `fix` → patch); `internal/version/version.go`, `docs/openapi.json` и `.release-please-manifest.json` вручную не правятся. Merge release PR публикует GitHub Release, бинарники `rospanel-linux-{amd64,arm64}` с `SHA256SUMS` и образ `ghcr.io/wildspy/rospanel-extended`.
 - После push в `main` release-please сам создаёт и обновляет release PR — перед локальной сборкой или новой работой подтягивать `origin/main`, иначе бинарник получит устаревший номер версии.
 - Перед публикацией dev и стабильной версии обязателен `BASELINE_IMAGE=ghcr.io/wildspy/rospanel-extended:<предыдущая стабильная версия> bash scripts/release-preflight.sh`. Укажи фактическую версию вместо заполнителя. Запускай на чистом кандидате, сохрани лог и SHA.
-- Общий сценарий собирает SPA, запускает Go-тесты, затем **обязательный** `scripts/integration-lab.sh` (FireHOL, AmneziaWG через Mihomo, прямой и обратный Multi-Hop, NaiveProxy с VLESS и без него) и `scripts/release-lab.sh` для Linux arm64 и amd64. Пропущенный интеграционный тест не считается успешным. Нужны Docker с поддержкой обеих архитектур и TUN. Остальные проверки навыка сохраняются.
+- Общий сценарий собирает SPA, запускает Go-тесты, затем **обязательный** `scripts/integration-lab.sh` (FireHOL, AmneziaWG через Mihomo, прямой и обратный Multi-Hop, NaiveProxy с VLESS и без него, блокировка BitTorrent против настоящих клиентов) и `scripts/release-lab.sh` для Linux arm64 и amd64. Пропущенный интеграционный тест не считается успешным. Нужны Docker с поддержкой обеих архитектур и TUN. Остальные проверки навыка сохраняются.
 - Самообновление ставит только строго более новую версию: локальная сборка с тем же номером, что и опубликованный релиз, не перезаписывается до следующего релиза.
 
 ---
@@ -86,6 +86,11 @@ Before pushing changes to a branch that triggers a RosPanel release, merging a r
    - Пока файла нет, `dropMissingGeo` (`internal/xray/geofiles.go`, `Options.HaveGeo`) не выдаёт читающие его правила: из-за одного такого правила Xray отвергает весь конфиг. Правило без оставшихся адресов удаляется целиком, иначе оно совпало бы со всем трафиком. Ноде нужные файлы называют `NodeMeta.GeoExtra` и `GeoSources`; правила уходят ей, когда `SyncRequest.GeoFiles` сообщит о файле, поэтому старый агент работает без них. Если источники ноде недоступны, она берёт копию мастера (`POST …/v1/geo`, токен ноды).
    - «Проверить домен» (`POST /api/routing/probe`, `internal/xray/route_probe.go`): временный Xray с одними правилами сервера отвечает через `RoutingService.TestRoute`; своего разбора правил нет намеренно.
    - Перед сохранением записи проверяются (`manager_routing_check.go`): не совпадающие ни с чем (кавычки, `\\`) и отвергнутые Xray не сохраняются. Вставку списка разбирает `web/src/ruleList.ts`.
+
+9. **Блокировка BitTorrent по содержимому** (`feat(routing)`): `internal/btguard` в дополнение к правилу Xray `protocol: bittorrent` и доменам `model.BittorrentDomains` (трекеры, DHT, Zona). Порт не признак торрента: другие протоколы на тех же портах опция не затрагивает.
+   - Таблица `rospanel_bittorrent` — подписи открытого протокола (рукопожатие, uTP, DHT, UDP-трекер) для клиентов AmneziaWG (`forward`) и для того, что отправляет Xray (`output`).
+   - Шифрованные пиры (`peers.go`, таблица `rospanel_btpeers`): первый пакет, похожий на ключ MSE, приходит через NFLOG (нужен только `CAP_NET_ADMIN`, как в юните systemd), сервер сам спрашивает этот адрес. Пир молчит до 96-го байта ключа и сразу отвечает своим; только доказанный адрес с портом блокируется, на час. По одному виду трафика не блокировать: Shadowsocks и MTProto выглядят так же. Частные адреса не опрашиваются.
+   - Стенд — `scripts/torrent-lab/` (libtorrent, Transmission, aria2 через Xray и `awg0`), запускается из `scripts/integration-lab.sh`.
 
 ---
 

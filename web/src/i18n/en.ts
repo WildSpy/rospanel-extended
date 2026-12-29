@@ -4336,7 +4336,7 @@ const en: Dict = {
     blockAds: "Block ads",
     blockTorrent: "Block BitTorrent",
     blockTorrentHint:
-      "Unencrypted BitTorrent, public trackers and the DHT, AmneziaWG included. Encrypted connections between peers cannot be recognised, so some downloads may still get through. Each server has its own setting.",
+      "Unencrypted BitTorrent, public trackers and the DHT, AmneziaWG included. The server finds encrypted peers itself: it briefly connects to a suspicious address and, if a torrent client answers, blocks that address and port for an hour. The start of a download may get through. Each server has its own setting.",
     blockedIps: "Blocked IP addresses",
     blockedDomains: "Blocked domains",
     ruleListHint: "You can paste a whole list at once, including one from an Xray or 3X-UI config. For the “RU” categories the server downloads the runetfreedom databases: geosite_RU.dat is about 100 MB.",

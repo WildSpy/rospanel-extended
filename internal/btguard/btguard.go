@@ -5,8 +5,8 @@
 // all; the AmneziaWG tunnel bypasses it altogether.
 //
 // Everything is recognised by content, never by port: another protocol on a port
-// torrents like is left alone. Encrypted peer connections have nothing to recognise and
-// pass.
+// torrents like is left alone. Encrypted peer connections have nothing to recognise in
+// passing; those endpoints are found out by asking them (see peers.go).
 //
 // Best-effort like internal/connguard: a no-op without nft or off Linux. The table is
 // the panel's own and is replaced as a whole.
@@ -19,6 +19,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/awg"
 )
@@ -39,6 +40,13 @@ var matches = []string{
 	"udp length 38 @th,64,16 0x4102 @th,128,32 0x0",         // uTP SYN with extension bits
 }
 
+// What the rules apply to: the AmneziaWG clients' packets as they are forwarded, and what
+// this process's user sends. Loopback carries the panel's own lanes to Xray, which judges
+// them itself.
+var fromTunnel = fmt.Sprintf("iifname %q", awg.Iface)
+
+func fromProcess(uid int) string { return fmt.Sprintf(`oifname != "lo" meta skuid %d`, uid) }
+
 // Ruleset is the table: the AmneziaWG clients' packets as they are forwarded, and what
 // this process's user (Xray runs as the same one) sends out. A torrent client the
 // operator runs on the server under another user is not touched.
@@ -52,14 +60,18 @@ func Ruleset(uid int) string {
 		}
 		b.WriteString("\t}\n")
 	}
-	chain("forward", fmt.Sprintf("iifname %q", awg.Iface))
-	// Loopback carries the panel's own lanes to Xray, which judges them itself.
-	chain("output", fmt.Sprintf(`oifname != "lo" meta skuid %d`, uid))
+	chain("forward", fromTunnel)
+	chain("output", fromProcess(uid))
 	b.WriteString("}\n")
 	return b.String()
 }
 
-// Ensure installs the rules, or removes them.
+var running struct {
+	sync.Mutex
+	peers *peerGuard
+}
+
+// Ensure installs the rules and starts looking for encrypted peers, or undoes both.
 func Ensure(on bool) error {
 	if runtime.GOOS != "linux" {
 		return nil
@@ -70,15 +82,35 @@ func Ensure(on bool) error {
 		}
 		return nil
 	}
+	running.Lock()
+	defer running.Unlock()
 	if !on {
-		_ = exec.Command("nft", "delete", "table", "inet", tableName).Run() // fails when there is none
+		dropTable(tableName)
+		if running.peers != nil {
+			running.peers.remove()
+			running.peers = nil
+		} else {
+			dropTable(peerTable) // of an earlier run
+		}
 		return nil
 	}
-	cmd := exec.Command("nft", "-f", "-")
-	// One transaction; declared first, so that the delete works when there is no table.
-	cmd.Stdin = strings.NewReader(fmt.Sprintf("table inet %[1]s {}\ndelete table inet %[1]s\n", tableName) + Ruleset(os.Getuid()))
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("btguard: nft load: %w: %s", err, strings.TrimSpace(string(out)))
+	if err := replaceTable(tableName, Ruleset(os.Getuid())); err != nil {
+		return err
+	}
+	// Apart from the rules above, which must hold where the kernel cannot do this.
+	g := running.peers
+	if g == nil {
+		g = newPeerGuard()
+	}
+	if err := g.install(); err != nil {
+		return fmt.Errorf("encrypted peers are not looked for: %w", err)
+	}
+	if running.peers == nil {
+		if err := listen(g.ctx, g.saw); err != nil {
+			g.remove()
+			return fmt.Errorf("btguard: encrypted peers are not looked for: %w", err)
+		}
+		running.peers = g
 	}
 	return nil
 }
