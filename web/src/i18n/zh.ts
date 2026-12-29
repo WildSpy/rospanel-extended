@@ -1654,7 +1654,7 @@ const zh: Dict = {
     countModeHWID: "仅按 HWID",
     countModeHint: "按最近 2 分钟内的不同 IP 计数；超限持续 2.5 分钟才会断开，因此切换网络不会影响用户。“仅按 HWID”不再按 IP 计数：HWID 限制的是谁能获取订阅，而不是同时连接数。",
     hwidRequire: "要求提供 ID",
-    hwidRequireHint: "没有 HWID 的客户端（v2rayN、Clash、curl）无法获取订阅，否则换个应用就能绕过限制。如需支持这些客户端请关闭：它们将按 IP 计数。",
+    hwidRequireHint: "没有 HWID 的客户端（v2rayN、Clash、curl）无法获取订阅，否则换个应用就能绕过限制。如需支持这些客户端请关闭：它们将按 IP 计数。启用期间，订阅页面会隐藏各协议链接和 Clash 配置。",
     hwidFallback: "默认 HWID 限制",
     ipFallback: "默认 IP 限制",
     ipFallbackHint: "适用于未单独设置 IP 限制的用户和套餐。0 表示不限。",

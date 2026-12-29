@@ -1654,7 +1654,7 @@ const en: Dict = {
     countModeHWID: "HWID only",
     countModeHint: "Counted by distinct IPs over the last 2 minutes; the cut-off needs 2.5 minutes of excess, so a network change does not hit the subscriber. “HWID only” drops IP counting: HWID limits who gets the subscription, not concurrent connections.",
     hwidRequire: "Require an id",
-    hwidRequireHint: "A client with no HWID (v2rayN, Clash, curl) gets no subscription — otherwise the limit is dodged by switching apps. Turn off if you need those clients: they are counted by IP.",
+    hwidRequireHint: "A client with no HWID (v2rayN, Clash, curl) gets no subscription — otherwise the limit is dodged by switching apps. Turn off if you need those clients: they are counted by IP. While on, the subscription page hides the per-protocol links and the Clash config.",
     hwidFallback: "Default HWID limit",
     ipFallback: "Default IP limit",
     ipFallbackHint: "For users and tariffs with no IP limit of their own. 0 — no limit.",
