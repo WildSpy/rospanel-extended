@@ -824,6 +824,13 @@ egress backend off because a body did not mention it is how tunnelled traffic st
 leaving from the server's own IP. So send `routing` to change rules, and name only the
 backends you actually mean to move.
 
+Rule entries take the same forms as in the panel, `ext:<file>.dat:<category>` included; an
+entry Xray cannot read or that can match nothing is refused with an error. The operator's own
+geo databases are added in the panel only (the master's **Geo** tab). `block_bittorrent`
+covers Xray and AmneziaWG on this server alone. A multi-hop route follows the `routing` of
+the server it enters at: blocks first, then the destinations its lanes list, and its chain
+for everything else (a protected route through R sends everything not blocked down the chain).
+
 A **cascade** is a lane whose upstreams are our own servers instead of proxies: users
 connect to this server and leave through the servers in `via`, each over one of its
 built-in connections.

@@ -12,7 +12,7 @@
 
 [Русский](README.md) · **简体中文** · [العربية](README-AR.md) · [فارسی](README-FA.md)
 
-[安装](#安装) · [从其他版本迁移](#从其他版本迁移) · [更新](#更新) · [节点](#节点) · [网络监控](#网络监控) · [迁移主服务器](#迁移主服务器) · [功能](#功能) · [CLI](#cli) · [开发](#开发)
+[安装](#安装) · [从其他版本迁移](#从其他版本迁移) · [更新](#更新) · [节点](#节点) · [网络监控](#网络监控) · [路由](#路由与屏蔽) · [迁移主服务器](#迁移主服务器) · [功能](#功能) · [CLI](#cli) · [开发](#开发)
 
 </div>
 
@@ -102,7 +102,7 @@ sudo mv -f /usr/local/bin/rospanel.prev /usr/local/bin/rospanel && sudo systemct
 
 ## 节点
 
-在**服务器 → 添加节点**中获取命令并在新服务器上运行，也可通过 SSH 安装。一次性令牌有效期为 24 小时。仅对可信主服务器使用 `--insecure`。节点主动连接主服务器获取配置和用户，客户端直接连接节点。用 `rospanel node status` 检查本地代理。多服务器路由请参阅[多跳](docs/MULTIHOP.md)。
+在**服务器 → 添加节点**中获取命令并在新服务器上运行，也可通过 SSH 安装。一次性令牌有效期为 24 小时。仅对可信主服务器使用 `--insecure`。节点主动连接主服务器获取配置和用户，客户端直接连接节点。用 `rospanel node status` 检查本地代理。如需经过多台服务器，可使用[多跳](#多跳)或 [CDN 级联](#cdn-级联)。
 
 ### 网络监控
 
@@ -112,6 +112,18 @@ sudo mv -f /usr/local/bin/rospanel.prev /usr/local/bin/rospanel && sudo systemct
 - **丢包率**仅通过 ICMP 测量。破折号表示没有测量数据。主服务器卡片显示平均延迟和丢包率。
 - **健康度**以 0 至 100 分表示服务器状态。
 - 在网络监控设置中可选择测量方式和间隔、节点间探测及主服务器 ICMP 自动配置。关闭探测后仍会统计流量。
+
+### 多跳
+
+多跳让流量依次经过多台服务器：客户端 → 入口 → 中转 → 出口，中转服务器可以有多台，也可以没有。在**服务器 → 多跳**中创建路由，它会作为单独的配置出现在订阅中。
+
+路由流量遵循**入口**服务器的“路由”设置：
+
+1. 首先应用屏蔽规则。
+2. 通道中列出的地址走对应通道。例如，**直连**通道中的本地网站直接从入口服务器出站，即使该通道排在最后也有效。
+3. 其余流量走链路。
+
+中转和出口服务器对这些流量只应用屏蔽规则。在经由 R 的受保护路由中，所有未被屏蔽的流量都走链路。配置、IP 规则和诊断见[多跳指南](docs/MULTIHOP.md)（俄语）。
 
 ### CDN 级联
 
@@ -129,6 +141,31 @@ CDN 级联将入口节点的地址隐藏在 CDN 之后，并通过另一节点�
 - **在订阅中隐藏直连 XHTTP** 后，用户只会看到经 CDN 的链接。
 - 客户端须支持 XHTTP，sing-box 不支持。INCY 可能忽略 `extra` 参数，请添加订阅规则 `user_agent contains incy → xray-json`。
 - 如需更换入口、出口或网桥，请重建级联。更改路径后，请更新 CDN 设置和订阅。
+
+## 路由与屏蔽
+
+每台服务器的**路由**选项卡用于设置屏蔽规则和通道：直连、WARP、Opera、代理池和级联。规则自上而下匹配，屏蔽规则优先，最后一个通道接收所有未匹配的流量。**检查域名**会显示服务器将普通连接发往何处，以及命中了哪条规则。该检查不包含多跳路由。
+
+### 规则与自定义 Geo 数据库
+
+规则支持域名、IP 和子网、`regexp:`、`geosite:` 与 `geoip:` 分类、`iplist:` 列表，以及附加数据库分类 `ext:文件.dat:分类`。可一次粘贴整个列表，包括来自 Xray 或 3X-UI 配置的列表。无法生效或 Xray 不接受的条目不会保存，面板会显示错误。
+
+附加数据库与默认的 `geosite.dat` 和 `geoip.dat` 并存：
+
+- 面板已内置 **runetfreedom 数据库** `geosite_RU.dat` 和 `geoip_RU.dat` 的来源，无需填写链接。
+- 在主服务器设置的 **Geo** 选项卡中添加**自定义数据库**：填写文件名和 `.dat` 文件的 `https` 链接。第一个链接不可用时会使用下一个。然后在规则中引用分类，例如 `ext:mybase.dat:mylist`。
+- 只有规则需要时，服务器才会下载数据库。节点无法访问来源时，会从主服务器获取副本。节点代理须为新版本。
+- 新文件通过检查后才会安装，出错时保留原文件。数据库下载完成前，引用它的规则不生效。
+- `geosite_RU.dat` 约占 100 MB 磁盘空间，`ru-blocked-all` 等大型分类在 Xray 启动时最多占用 200 MB 内存。小型服务器请留意。
+
+### 屏蔽 BitTorrent
+
+**路由**选项卡中的**屏蔽 BitTorrent** 对经由 Xray 和 AmneziaWG 的连接生效：
+
+- 拦截未加密的 BitTorrent、公共 Tracker 和 DHT 网络。按内容识别流量，不封锁端口。
+- 服务器会自行识别加密节点：短暂连接可疑地址，如果对方是 BT 客户端，就将该地址和端口屏蔽一小时。下载开头的部分数据可能仍会通过。
+- 完整屏蔽需要 Linux、`nftables` 软件包和 `NET_ADMIN` 权限。缺少时仅 Xray 规则生效，AmneziaWG 流量不受检查。节点代理须为新版本。
+- 每台服务器单独设置。使用多跳和级联时，入口服务器也要启用：从入口直接出站的流量不会到达出口。
 
 ## 迁移主服务器
 
@@ -154,7 +191,7 @@ CDN 级联将入口节点的地址隐藏在 CDN 之后，并通过另一节点�
 
 ### 管理与集成
 
-- WARP、Opera、代理池路由和可用性检查。
+- 通过 WARP、Opera、代理池和[多跳链路](#多跳)进行[路由](#路由与屏蔽)，支持自定义 Geo 数据库，可屏蔽广告和 BitTorrent。
 - 套餐、流量包、钱包、优惠码、推荐计划、YooMoney 和 Telegram Stars。
 - 角色、TOTP、审计、滥用检测和备份。
 - Telegram 机器人、Mini App、通知、[HTTP API](docs/api/zh.md)、[OpenAPI](docs/openapi.json)、Webhook、MCP、Prometheus 和 [Grafana](docs/grafana/README-zh.md)。
@@ -193,7 +230,7 @@ BASELINE_VERSION=5.22.0
 BASELINE_IMAGE="ghcr.io/wildspy/rospanel-extended:$BASELINE_VERSION" bash scripts/release-preflight.sh
 ```
 
-脚本检查前端和 Go 代码，运行[集成测试](scripts/integration-lab.sh)，并在两种架构上验证全新安装和升级。参阅[更新日志](CHANGELOG.md)和[提交规范](.agents/rules/changelog-and-commits.md)。
+脚本检查前端和 Go 代码，运行[集成测试](scripts/integration-lab.sh)（包括多跳，以及使用真实 BT 客户端的 BitTorrent 屏蔽测试），并在两种架构上验证全新安装和升级。参阅[更新日志](CHANGELOG.md)和[提交规范](.agents/rules/changelog-and-commits.md)。
 
 ## 免责声明
 
