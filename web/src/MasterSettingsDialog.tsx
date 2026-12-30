@@ -321,7 +321,7 @@ export function MasterSettingsDialog({
     <Drawer
       open
       onClose={onClose}
-      wide
+      wide="tabs"
       title={t("nodes.masterSettings")}
       subtitle={node.host}
       toolbar={

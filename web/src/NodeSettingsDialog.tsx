@@ -210,7 +210,7 @@ export function NodeSettingsDialog({
     <Drawer
       open
       onClose={onClose}
-      wide
+      wide="tabs"
       title={t("nodes.settingsOf", { name: node.name })}
       subtitle={node.host}
       toolbar={

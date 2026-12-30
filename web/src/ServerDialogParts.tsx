@@ -56,7 +56,7 @@ export function DialogTabs({
   onChange: (v: string) => void;
 }) {
   return (
-    <div data-rp-ui="tabs" className="no-scrollbar -mx-5 flex gap-0.5 overflow-x-auto px-5">
+    <div data-rp-ui="tabs" className="no-scrollbar -mx-5 flex gap-0.5 overflow-x-auto px-5 sm:flex-wrap">
       {tabs.map((t) => (
         <button
           type="button"

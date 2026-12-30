@@ -2668,9 +2668,10 @@ export function Drawer({
   footer?: ReactNode;
   children: ReactNode;
   full?: boolean;
-  // wide is for a drawer that holds a form rather than a card: the server settings
-  // carry nine tabs of fields, and 520px turns every one of them into a column.
-  wide?: boolean;
+  // wide is for a drawer that holds a form rather than a card: 520px turns its fields
+  // into a column. "tabs" is for the server settings, whose ten tabs have to be in sight
+  // at once in every language.
+  wide?: boolean | "tabs";
 }) {
   useLockBody(open);
   useEscape(onClose, open);
@@ -2689,7 +2690,7 @@ export function Drawer({
           side === "right"
             ? "end-0 animate-slide-in-right rtl:animate-slide-in-left"
             : "start-0 animate-slide-in-left rtl:animate-slide-in-right",
-          full ? "w-full" : wide ? "w-full max-w-[760px]" : "w-full max-w-[520px]",
+          full ? "w-full" : wide === "tabs" ? "w-full max-w-[900px]" : wide ? "w-full max-w-[760px]" : "w-full max-w-[520px]",
           // Rounded inner edge on desktop only (on mobile the drawer is full-width).
           !full && (side === "right" ? "sm:rounded-s-2xl" : "sm:rounded-e-2xl"),
         )}

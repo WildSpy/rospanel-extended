@@ -42,6 +42,10 @@ test.describe("console", () => {
     await page.waitForTimeout(1500);
     const drawer = page.locator("div.fixed.inset-0").last();
     await expect(drawer.locator("div.absolute.top-0")).toBeVisible();
+    // Every tab in sight, in one row.
+    const tabs = drawer.locator('[data-rp-ui="tabs"]');
+    expect(await tabs.evaluate((t) => t.scrollWidth - t.clientWidth)).toBe(0);
+    expect((await tabs.boundingBox())?.height ?? 99, "the tabs take two rows").toBeLessThan(50);
 
     for (const tab of [
       "Основное",
