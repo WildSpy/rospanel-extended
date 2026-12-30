@@ -1909,11 +1909,42 @@ export const deleteBrandingLogo = () =>
 export const getSettings = () => api<SettingsInfo>('api/settings')
 export const regenSecret = () =>
   api<{ secret_path: string }>('api/settings/secret', { method: 'POST' })
-export const setDecoy = (template: string) =>
-  api<{ ok: boolean }>('api/settings/decoy', {
+
+// A server's decoy: a bundled template, or in its place the operator's own site.
+export type DecoyMode = '' | 'archive' | 'dir' | 'proxy'
+
+export interface DecoySite {
+  mode: DecoyMode
+  archive?: string // SHA-256 of the uploaded ZIP
+  archive_name?: string
+  archive_size?: number
+  dir?: string
+  proxy?: string
+}
+
+export interface DecoyView {
+  template: string
+  templates: string[]
+  site: DecoySite
+  // A node that does not serve the site yet: it has not synced, or its agent is too old.
+  state?: 'pending' | 'old_agent'
+  // Why the site is not being served; detail is the raw reason.
+  problem?: { code: string; detail?: string }
+  cascade?: string // the template a CDN cascade puts on this server instead
+  max_archive_mb: number
+}
+
+export const getServerDecoy = (id: number) => api<DecoyView>(`api/nodes/${id}/decoy`)
+export const setServerDecoy = (id: number, template: string, site: DecoySite) =>
+  api<DecoyView>(`api/nodes/${id}/decoy`, {
     method: 'POST',
-    body: JSON.stringify({ template }),
+    body: JSON.stringify({ template, site }),
   })
+export const uploadDecoyArchive = (file: File) => {
+  const fd = new FormData()
+  fd.append('site', file)
+  return apiForm<DecoySite>('api/decoy/archive', fd)
+}
 
 export interface TelegramInfo {
   enabled: boolean
@@ -3452,9 +3483,9 @@ export const createNode = (name: string, host: string, note = '') =>
     body: JSON.stringify({ name, host, note }),
   })
 
-// NodePatch carries a node edit (name/host/decoy). Protocols are edited on the
+// NodePatch carries a node edit (name/host). Protocols are edited on the
 // Connections tab and are OPTIONAL here: omitting them tells the panel to preserve the
-// node's current values, so a name/decoy save can't revert a just-made protocol change.
+// node's current values, so a name save can't revert a just-made protocol change.
 // Placement is where a server sits in subscriptions: country (ISO-2, blank =
 // detect from the address on save), a manual weight, capacity in users and
 // whether a full server drops out until it has room again.
@@ -3477,7 +3508,6 @@ export interface Placement {
 export interface NodePatch {
   name: string
   host: string
-  decoy_template?: string
   vless_enabled?: boolean
   hysteria_enabled?: boolean
   reality_enabled?: boolean

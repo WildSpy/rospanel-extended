@@ -125,10 +125,10 @@ func (m *Manager) SetPanelTheme(light, dark branding.Theme) error {
 	return m.store.SetPanelTheme(js)
 }
 
-// SetDecoyTemplate persists the chosen masquerade template (caller swaps the
+// SetDecoyTemplate puts the master on a bundled masquerade template (caller swaps the
 // live decoy handler).
 func (m *Manager) SetDecoyTemplate(name string) error {
-	return m.store.SetDecoyTemplate(name)
+	return m.UseDecoyTemplate(model.LocalNodeID, name)
 }
 
 // SetXrayDNS persists the Xray DNS servers and reloads Xray with the new config.

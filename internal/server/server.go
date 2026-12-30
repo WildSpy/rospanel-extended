@@ -101,7 +101,11 @@ type Router struct {
 
 // New builds the masquerade router for the given secret path and decoy template.
 func New(mgr *core.Manager, secret, decoyTemplate, dataDir string) (http.Handler, error) {
-	d, err := decoy.New(decoyTemplate, decoy.LoadStamp(dataDir))
+	var site model.DecoySite
+	if set, err := mgr.Store().GetSettings(); err == nil {
+		site = set.DecoySite.Active()
+	}
+	d, err := decoy.Build(dataDir, decoyTemplate, site)
 	if err != nil {
 		return nil, err
 	}
@@ -302,10 +306,12 @@ func (rt *Router) PublicDecoy() http.Handler {
 // value is two words — reading it unlocked while SetDecoy writes it is a real data race
 // that can hand a request a torn handler. ServeHTTP snapshots it once for its own use;
 // every other handler goes through here.
+//
+// These are requests to the panel's own addresses that it turned away, hence covertDecoy.
 func (rt *Router) currentDecoy() http.Handler {
 	rt.mu.RLock()
 	defer rt.mu.RUnlock()
-	return rt.decoy
+	return covertDecoy(rt.decoy)
 }
 
 // standbyController reuses the direct-IP proxy for one migration session.
@@ -356,7 +362,7 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rt.mu.RLock()
-	secret, decoy, subPath, paySecret, apiPath, nodePath := rt.secret, rt.decoy, rt.subPath, rt.paySecret, rt.apiPath, rt.nodePath
+	secret, site, subPath, paySecret, apiPath, nodePath := rt.secret, rt.decoy, rt.subPath, rt.paySecret, rt.apiPath, rt.nodePath
 	statusPath := rt.statusPath
 	maintenance := rt.maintenance
 	maintDecoy := rt.maintDecoy
@@ -368,7 +374,7 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// external API, node sync and payment webhooks all keep working, and so do the
 	// tunnels themselves — a maintenance banner is not an outage. maintDecoy is what the
 	// subscription/status/fallback branches below serve when this is set.
-	publicDecoy := decoy
+	publicDecoy, decoy := site, covertDecoy(site)
 	if maintenance && maintDecoy != nil {
 		publicDecoy = maintDecoy
 	}
@@ -511,7 +517,7 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// changes the reply (the scanner still gets the same decoy), so the masquerade is
 	// untouched; it only makes the scanning visible to the operator.
 	if probeDetect {
-		if m, ok := decoy.(misser); ok && m.Miss(r.URL.Path) {
+		if m, ok := site.(misser); ok && m.Miss(r.URL.Path) {
 			ip := clientIP(r)
 			if crossed, n := rt.probes.observe(ip, r.URL.Path); crossed {
 				go rt.mgr.RecordProbe(ip, n)
@@ -524,7 +530,8 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // misser is the read-only decoy capability the probe detector needs: whether a path
 // resolves to no asset (a miss). Kept as a local interface so ServeHTTP can use it
-// even though the `decoy` local variable shadows the decoy package name.
+// even though the `decoy` local variable shadows the decoy package name. A reverse
+// proxy has none: what its site answers is not known before it is asked.
 type misser interface {
 	Miss(urlPath string) bool
 }

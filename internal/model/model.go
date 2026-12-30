@@ -1039,9 +1039,11 @@ type Settings struct {
 	PanelName     string `json:"-"`
 	PanelTheme    string `json:"-"` // JSON {accent,text,muted,bg,surface}, empty ⇒ defaults
 	DecoyTemplate string `json:"decoy_template"`
-	HysteriaPort  int    `json:"hysteria_port"`
-	HopStart      int    `json:"hop_start"`
-	HopEnd        int    `json:"hop_end"`
+	// DecoySite is the master's own decoy site, instead of the template (see decoy.go).
+	DecoySite    DecoySite `json:"-"`
+	HysteriaPort int       `json:"hysteria_port"`
+	HopStart     int       `json:"hop_start"`
+	HopEnd       int       `json:"hop_end"`
 	// HopInterval is the port-hopping rotation interval in seconds ("min-max"),
 	// embedded in the Hysteria2 share link's quicParams.
 	HopInterval string `json:"-"`

@@ -63,7 +63,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	var subShowConfigs, statusEn, maintenanceMode, probeDetect, watchdogEnabled int
 	var probeBlock int
 	var routingCfg, subRulesJSON, subDPIJSON, clashAutoGroupsJSON string
-	var layoutsJSON, monitorJSON, geoSourcesJSON, nodeOrderJSON string
+	var layoutsJSON, monitorJSON, geoSourcesJSON, nodeOrderJSON, decoySiteJSON string
 	var reachCountries string
 	var mtprotoEn, mtprotoWeb, mtprotoWebOnly int
 	var snellEn int
@@ -133,7 +133,8 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       mtproto_enabled, mtproto_port, mtproto_name, mtproto_domain, mtproto_web, mtproto_web_only,
 		       sub_self_rotate, monthly_report_sent, sub_tg_rebind_hours, sub_page_enabled,
 		       sub_moved_to, sub_apps, sub_custom_apps, sub_app_links, sub_wizard_apps,
-		       snell_enabled, snell_version, snell_obfs, snell_obfs_host, snell_mode, snell_port_base, snell_name
+		       snell_enabled, snell_version, snell_obfs, snell_obfs_host, snell_mode, snell_port_base, snell_name,
+		       decoy_site
 		FROM settings WHERE id = 1`,
 	).Scan(
 		&st.ID, &st.Host, &st.SNI, &st.TLSMode, &st.ACMEEmail, &st.CertPath, &st.KeyPath,
@@ -200,6 +201,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&st.SubSelfRotateHours, &st.MonthlyReportSent, &st.SubTGRebindHours, &subPageEnabled,
 		&st.SubMovedTo, &st.SubApps, &customAppsJSON, &appLinksJSON, &wizardAppsJSON,
 		&snellEn, &st.SnellVersion, &st.SnellObfs, &st.SnellObfsHost, &st.SnellMode, &st.SnellPortBase, &st.SnellName,
+		&decoySiteJSON,
 	)
 
 	if err != nil {
@@ -217,6 +219,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	_ = json.Unmarshal([]byte(layoutsJSON), &st.SubLayouts)
 	_ = json.Unmarshal([]byte(geoSourcesJSON), &st.GeoSources)
 	_ = json.Unmarshal([]byte(nodeOrderJSON), &st.NodeOrder)
+	_ = json.Unmarshal([]byte(decoySiteJSON), &st.DecoySite)
 	st.SubPageEnabled = subPageEnabled != 0
 	st.SubTGBind, st.SubTGRebind = subTGBind != 0, subTGRebind != 0
 	st.SubShowClash = subShowClash != 0
@@ -908,6 +911,18 @@ func (s *Store) SetXrayDNS(dns string) error { return s.setSetting("xray_dns", d
 
 // SetDecoyTemplate persists the masquerade (decoy) template slug.
 func (s *Store) SetDecoyTemplate(name string) error { return s.setSetting("decoy_template", name) }
+
+// SetDecoy persists the master's decoy: the template and its own site.
+func (s *Store) SetDecoy(template string, site model.DecoySite) error {
+	raw, err := json.Marshal(site)
+	if err != nil {
+		return err
+	}
+	defer s.invalidateSettingsCache()
+	_, err = s.db.Exec(`UPDATE settings SET decoy_template = ?, decoy_site = ?, updated_at = unixepoch() WHERE id = 1`,
+		template, string(raw))
+	return err
+}
 
 func (s *Store) SetPanelName(name string) error { return s.setSetting("panel_name", name) }
 

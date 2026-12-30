@@ -747,26 +747,6 @@ func (rt *Router) regenSecret(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"secret_path": p})
 }
 
-func (rt *Router) setDecoyTemplate(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Template string `json:"template"`
-	}
-	if !decodeJSON(w, r, &req) {
-		return
-	}
-	h, err := decoy.New(req.Template, decoy.LoadStamp(rt.dataDir)) // validates the slug exists
-	if err != nil {
-		writeErrCode(w, http.StatusBadRequest, "err.unknownTemplate", "неизвестный шаблон")
-		return
-	}
-	if err := rt.mgr.SetDecoyTemplate(req.Template); err != nil {
-		writeManagerErr(w, err)
-		return
-	}
-	rt.setDecoy(h) // swap the live decoy immediately
-	writeOK(w)
-}
-
 func (rt *Router) updateCredentials(w http.ResponseWriter, r *http.Request) {
 	id, ok := rt.adminID(r)
 	if !ok {

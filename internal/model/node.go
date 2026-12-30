@@ -121,6 +121,8 @@ type Node struct {
 	SeenIP string `json:"-"`
 
 	DecoyTemplate string `json:"decoy_template"`
+	// DecoySite is the node's own decoy site, instead of the template (see decoy.go).
+	DecoySite DecoySite `json:"-"`
 
 	// Routing is the node's own routing config. nil ⇒ the node gets an EMPTY routing
 	// config, NOT the master's (see manager.nodeSettings) — a node must never silently

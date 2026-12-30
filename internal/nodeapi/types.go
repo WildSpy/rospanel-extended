@@ -257,6 +257,9 @@ type SyncRequest struct {
 	GeoFiles []GeoFile `json:"geo_files,omitempty"`
 	// GeoSources ⇒ the agent downloads the operator's own databases (NodeMeta.GeoSources).
 	GeoSources bool `json:"geo_sources,omitempty"`
+	// Decoy is how the node's decoy site stands; nil from an agent that only knows the
+	// bundled templates.
+	Decoy *DecoyReport `json:"decoy,omitempty"`
 
 	// Host is the node's own machine state for its diagnostics page. The panel can't
 	// stat a remote node's disk or read its nftables, so the node reports the same
@@ -458,6 +461,19 @@ type GeoRequest struct {
 	Have string `json:"have,omitempty"`
 }
 
+// DecoyRequest asks the panel for an uploaded decoy site (POST …/v1/decoy) by its
+// SHA-256. Only the site set for the asking node is given out; the answer is the ZIP.
+type DecoyRequest struct {
+	Archive string `json:"archive"`
+}
+
+// DecoyReport is the decoy site a node has taken (NodeMeta.DecoySite, zero for the
+// template) and why it is serving the template instead, if it is.
+type DecoyReport struct {
+	Site    model.DecoySite     `json:"site"`
+	Problem *model.DecoyProblem `json:"problem,omitempty"`
+}
+
 // LaneDelta is one lane's traffic since the last report: an Xray inbound tag, or "awg".
 type LaneDelta struct {
 	Lane string `json:"lane"`
@@ -640,6 +656,9 @@ type NodeMeta struct {
 	LoopbackDest string `json:"loopback_dest"`
 
 	DecoyTemplate string `json:"decoy_template"`
+	// DecoySite is the node's own site in place of the template; nil for none. An older
+	// agent ignores it and serves the template.
+	DecoySite *model.DecoySite `json:"decoy_site,omitempty"`
 
 	// Opera egress: when enabled, the agent runs the opera-proxy helper locally on
 	// OperaPort in the given country. The generated Xray config's "opera" outbound

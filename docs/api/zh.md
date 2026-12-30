@@ -717,6 +717,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
   "xray_dns": "https://dns.example/dns-query\n1.1.1.1",
   "decoy_template": "coming-soon",
   "decoy_templates": ["coming-soon", "YouTube", "…"],
+  "decoy_mode": "",
   "maintenance_mode": true,
   "probe_detect": true, "probe_block": false,
   "watchdog_enabled": true, "watchdog_restarts": 0,
@@ -757,7 +758,8 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
 `status` 只有在切断真正生效后才会变成 `device_limited`。
 
 其中三项的效果无法仅由数据库承载——伪装模板、扫描器检测和维护模式在每次请求时都会被查询——因此
-API 会和面板一样实时切换它们。未知的 `decoy_template` 会在写入任何内容之前被拒绝；不符合 IP、
+API 会和面板一样实时切换它们。`decoy_mode` 为只读：`""` 表示模板，`archive`、`dir` 和 `proxy`
+表示在面板中设置的自有网站；写入 `decoy_template` 会让服务器切换回模板。未知的 `decoy_template` 会在写入任何内容之前被拒绝；不符合 IP、
 `host:port`、URL 或 `localhost` 的 `xray_dns` 条目也会以面板拒绝它的同样方式被拒绝，因为 Xray
 无法解析的 DNS 服务器会让之后每一次配置重新生成都失败。
 

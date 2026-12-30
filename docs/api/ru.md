@@ -887,6 +887,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
   "xray_dns": "https://dns.example/dns-query\n1.1.1.1",
   "decoy_template": "coming-soon",
   "decoy_templates": ["coming-soon", "YouTube", "…"],
+  "decoy_mode": "",
   "maintenance_mode": true,
   "probe_detect": true, "probe_block": false,
   "watchdog_enabled": true, "watchdog_restarts": 0,
@@ -942,7 +943,9 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
 
 Три из этих настроек имеют эффект, которого не несёт одна лишь база данных, —
 шаблон маскировки, обнаружение сканеров и режим обслуживания проверяются на каждом
-запросе, — поэтому API подменяет их вживую точно как панель. Неизвестный
+запросе, — поэтому API подменяет их вживую точно как панель. `decoy_mode` доступен
+только для чтения: `""` — шаблон, `archive`, `dir` и `proxy` — свой сайт, заданный в
+панели; запись `decoy_template` возвращает сервер к шаблону. Неизвестный
 `decoy_template` отклоняется до записи чего-либо; запись `xray_dns`, которая не
 является IP, `host:port`, URL или `localhost`, отклоняется так же, как её
 отклоняет панель, потому что DNS-сервер, который Xray не может разобрать, ломает

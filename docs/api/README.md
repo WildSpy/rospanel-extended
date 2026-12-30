@@ -749,6 +749,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
   "xray_dns": "https://dns.example/dns-query\n1.1.1.1",
   "decoy_template": "coming-soon",
   "decoy_templates": ["coming-soon", "YouTube", "…"],
+  "decoy_mode": "",
   "maintenance_mode": true,
   "probe_detect": true, "probe_block": false,
   "watchdog_enabled": true, "watchdog_restarts": 0,
@@ -799,7 +800,9 @@ cut has actually landed.
 
 Three of these have an effect the database alone does not carry — the masquerade
 template, scanner detection and maintenance mode are consulted on every request — so the
-API swaps them live exactly as the panel does. An unknown `decoy_template` is refused
+API swaps them live exactly as the panel does. `decoy_mode` is read-only: `""` is the
+template, `archive`, `dir` and `proxy` are your own site, set in the panel; writing
+`decoy_template` switches the server back to the template. An unknown `decoy_template` is refused
 before anything is written; a `xray_dns` entry that is not an IP, `host:port`, URL or
 `localhost` is refused the same way the panel refuses it, because a DNS server Xray
 cannot parse makes every later config regeneration fail.

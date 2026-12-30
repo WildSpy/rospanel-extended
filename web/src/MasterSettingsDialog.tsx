@@ -7,7 +7,6 @@ import {
   getGeoStatus,
   getRouting,
   saveRouting,
-  setDecoy as saveDecoy,
   setGeoCadence as saveGeoCadence,
   setMasterName,
   setMasterPlacement,
@@ -31,7 +30,7 @@ import { InboundsEditor } from "./InboundsEditor";
 import { ServerSnapshots } from "./ServerSnapshots";
 import { canonicalDns, DnsEditor } from "./DnsEditor";
 import { helperStatus } from "./egress";
-import { decoyLabel } from "./GeneralSettings";
+import { DecoyEditor } from "./DecoyEditor";
 import { errMessage, notifyError, notifySuccess } from "./notify";
 import { TLSPanel } from "./TLSPanel";
 import {
@@ -44,7 +43,7 @@ import {
   type StatusBadge,
 } from "./RoutingEditor";
 import {
-  ReadOnly, CenterLoader, Drawer, Section, Select, SettingRow, Textarea, TextInput } from "./ui";
+  ReadOnly, CenterLoader, Drawer, Section, SettingRow, Textarea, TextInput } from "./ui";
 import { PlacementFields, placementOf } from "./PlacementFields";
 import {
   CopyRoutingFrom,
@@ -63,7 +62,6 @@ import { SystemProxyEditor, systemProxyIssue } from "./SystemProxyEditor";
 // own tabs), so here we only set its config-label name and point at the rest.
 export function MasterSettingsDialog({
   node,
-  decoys,
   geo,
   onGeo,
   servers,
@@ -72,7 +70,6 @@ export function MasterSettingsDialog({
   onRefresh,
 }: {
   node: NodeView;
-  decoys: string[];
   geo: GeoCategories;
   // The databases changed: their categories are to be read again.
   onGeo: () => void;
@@ -83,20 +80,18 @@ export function MasterSettingsDialog({
 }) {
   const { t } = useTranslation();
   const { applying, apply } = useXrayApply();
-  // The general tab (name + decoy) doesn't touch the Xray config, so it saves without the
+  // The general tab (name + note) doesn't touch the Xray config, so it saves without the
   // xray-restart wait that `apply` blocks on — otherwise it hangs polling for a
   // restart that never comes.
   const [savingGeneral, setSavingGeneral] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [name, setName] = useState(node.master_label ?? "");
-  const [decoy, setDecoy] = useState(node.decoy_template);
   const [note, setNote] = useState(node.note ?? "");
   const [pl, setPl] = useState<Placement>(placementOf(node));
   const [plBase, setPlBase] = useState<Placement>(placementOf(node));
   const plDirty = JSON.stringify(pl) !== JSON.stringify(plBase);
   const [genBase, setGenBase] = useState({
     name: node.master_label ?? "",
-    decoy: node.decoy_template,
     note: node.note ?? "",
   });
   // The system proxy is part of this tab, so its draft rides the tab's single save.
@@ -109,7 +104,7 @@ export function MasterSettingsDialog({
   // The server's own fields (servers.manage) and the system proxy (routing.manage)
   // save through different routes, so a role holding one saves only its part.
   const ownDirty =
-    name !== genBase.name || decoy !== genBase.decoy || note !== genBase.note || plDirty;
+    name !== genBase.name || note !== genBase.note || plDirty;
   const genDirty = ownDirty || proxyDirty;
   const dnsDirty = dns !== dnsBase;
   // Live egress status for the badges (master's egress runs locally, so the panel
@@ -142,6 +137,7 @@ export function MasterSettingsDialog({
       { value: "geo", label: "Geo" },
       { value: "iplist", label: t("nodes.tabLists") },
       { value: "domain", label: t("restore.domain") },
+      { value: "decoy", label: t("nodes.decoy") },
       { value: "snapshots", label: t("nodes.tabSnapshots") },
     ],
     tab,
@@ -287,7 +283,6 @@ export function MasterSettingsDialog({
           await setMasterPlacement(pl);
           setPlBase(pl);
         }
-        await saveDecoy(decoy);
       }
       // Only when it actually changed: the proxy write reconciles Xray, which a
       // rename has no business doing.
@@ -295,7 +290,7 @@ export function MasterSettingsDialog({
         await setServerProxy(0, proxy);
         setProxyBase(proxy);
       }
-      setGenBase({ name, decoy, note });
+      setGenBase({ name, note });
       notifySuccess(t("nodes.generalSaved"));
       onRefresh();
     } catch (e) {
@@ -357,16 +352,6 @@ export function MasterSettingsDialog({
                     />
                   }
                 />
-                <SettingRow
-                  label={t("nodes.decoy")}
-                  field={
-                    <Select
-                      value={decoy}
-                      onChange={setDecoy}
-                      data={decoys.map((d) => ({ value: d, label: decoyLabel(d) }))}
-                    />
-                  }
-                />
                 <SettingRow label={t("nodes.note")}>
                   <Textarea
                     value={note}
@@ -400,7 +385,6 @@ export function MasterSettingsDialog({
                 onSave={saveGeneral}
                 onReset={() => {
                   setName(genBase.name);
-                  setDecoy(genBase.decoy);
                   setNote(genBase.note);
                   setPl(plBase);
                   setProxy(proxyBase);
@@ -505,6 +489,8 @@ export function MasterSettingsDialog({
           {/* Domain / TLS — its own load + change-domain button (page redirects
               on success), independent of this dialog's Save. */}
           {shown === "domain" && <TLSPanel />}
+
+          {shown === "decoy" && <DecoyEditor serverId={0} onSaved={onRefresh} />}
 
           {shown === "snapshots" && (
             <ServerSnapshots

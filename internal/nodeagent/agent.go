@@ -194,6 +194,8 @@ type Agent struct {
 	decoySrv     *http.Server
 	decoyHandler atomic.Pointer[http.Handler]
 	decoyTmpl    string
+	decoySite    model.DecoySite
+	decoyFetch   decoyFetches
 	decoyMu      sync.Mutex
 
 	// Traffic accounting. Deltas accumulate into `pending`; when a sync goes out and
@@ -1297,6 +1299,7 @@ func (a *Agent) buildSyncRequest() nodeapi.SyncRequest {
 		Logs:           logs,
 		GeoFiles:       a.geoReport(),
 		GeoSources:     true,
+		Decoy:          a.decoyReport(),
 		Host:           a.hostStats(),
 		ProbeResults:   a.takeProbeResults(),
 		ConfigCheck:    a.takeConfigCheck(),
@@ -1426,7 +1429,7 @@ func (a *Agent) applyState(st *nodeapi.NodeState) error {
 
 	// Decoy server on the loopback fallback dest (the config's VLESS fallback points
 	// here for non-VPN traffic).
-	if err := a.ensureDecoy(m.LoopbackDest, m.DecoyTemplate); err != nil {
+	if err := a.ensureDecoy(m.LoopbackDest, m.DecoyTemplate, m.DecoySite); err != nil {
 		slog.Warn("node: decoy server", "err", err)
 	}
 
@@ -1652,7 +1655,7 @@ func substituteCertPaths(raw []byte, certPath, keyPath string) []byte {
 // swapped atomically — so the masquerade is never briefly down and there's no
 // same-port relisten race. The listener is wrapped with proxyproto so Xray's
 // fallback PROXY header (xver=1) is stripped before the decoy sees the request.
-func (a *Agent) ensureDecoy(dest, template string) error {
+func (a *Agent) ensureDecoy(dest, template string, own *model.DecoySite) error {
 	if dest == "" {
 		dest = "127.0.0.1:8080"
 	}
@@ -1660,19 +1663,17 @@ func (a *Agent) ensureDecoy(dest, template string) error {
 	defer a.decoyMu.Unlock()
 	// This runs on every pushed config change — on a busy panel that is one per user
 	// edit — and building a handler now walks and stamps the whole template. There is
-	// nothing to redo while the server is already up on that same template.
-	if a.decoySrv != nil && a.decoyTmpl == template {
+	// nothing to redo while the server is already up on that same decoy.
+	var ownSite model.DecoySite
+	if own != nil {
+		ownSite = own.Active()
+	}
+	if a.decoySrv != nil && a.decoyTmpl == template && a.decoySite == ownSite {
 		return nil
 	}
-	// Stamped with THIS node's seed, not the panel's: a fleet running one template
-	// must not serve one body hash, or finding any node finds them all.
-	h, err := decoy.New(template, decoy.LoadStamp(a.dataDir)) // validates the template too
-	if err != nil {
+	if err := a.setDecoy(template, ownSite); err != nil { // validates the template too
 		return err
 	}
-	var hh http.Handler = h
-	a.decoyHandler.Store(&hh) // swap the live handler (nil-safe until first set)
-	a.decoyTmpl = template
 	if a.decoySrv != nil {
 		return nil // already listening; the handler swap above is enough
 	}

@@ -53,7 +53,7 @@ const nodeColumns = `id, name, host, enabled,
 	awg_enabled, awg_private_key, awg_public_key, awg_params, naive_enabled, serves_naive,
 	mieru_enabled, serves_mieru, anytls_enabled, serves_anytls, seen_ip,
 	mtproto_enabled, serves_mtproto, mtproto_domain, trusttunnel_enabled, serves_trusttunnel, xhttp_enabled, serves_xhttp, note,
-	serves_mtproto_web, snell_enabled, serves_snell,
+	serves_mtproto_web, snell_enabled, serves_snell, decoy_site,
  COALESCE((SELECT json_set(config,'$.id',id) FROM cdn_cascades WHERE entry_node_id=nodes.id AND json_extract(config,'$.enabled')), ''),
  EXISTS(SELECT 1 FROM cdn_cascades WHERE exit_node_id=nodes.id AND json_extract(config,'$.enabled') AND json_extract(config,'$.bridge')='vision')`
 
@@ -76,7 +76,7 @@ func scanNode(sc interface{ Scan(...any) error }) (*model.Node, error) {
 	var proxyAccounts string
 	var vlessEn, hysteriaEn, realityEn, awgEn, naiveEn, mieruEn, anytlsEn, mtprotoEn, ttEn, xhttpEn, snellEn sql.NullBool
 	var awgParamsJSON string
-	var routingJSON, connectionsJSON string
+	var routingJSON, connectionsJSON, decoySiteJSON string
 	var xrayDNS sql.NullString
 	if err := sc.Scan(
 		&n.ID, &n.Name, &n.Host, &enabled,
@@ -98,7 +98,7 @@ func scanNode(sc interface{ Scan(...any) error }) (*model.Node, error) {
 		&awgEn, &n.AWGPrivateKey, &n.AWGPublicKey, &awgParamsJSON, &naiveEn, &servesNaive,
 		&mieruEn, &servesMieru, &anytlsEn, &servesAnyTLS, &n.SeenIP,
 		&mtprotoEn, &servesMTProto, &n.MTProtoDomain, &ttEn, &servesTT, &xhttpEn, &servesXHTTP, &n.Note,
-		&servesMTProtoWeb, &snellEn, &servesSnell, &cdn, &n.CDNVision,
+		&servesMTProtoWeb, &snellEn, &servesSnell, &decoySiteJSON, &cdn, &n.CDNVision,
 	); err != nil {
 		return nil, err
 	}
@@ -134,6 +134,7 @@ func scanNode(sc interface{ Scan(...any) error }) (*model.Node, error) {
 	n.ServesMTProtoWeb = servesMTProtoWeb != 0
 	n.SnellEnabled = nullBoolPtr(snellEn)
 	n.ServesSnell = servesSnell != 0
+	_ = json.Unmarshal([]byte(decoySiteJSON), &n.DecoySite)
 	if awgParamsJSON != "" {
 		_ = json.Unmarshal([]byte(awgParamsJSON), &n.AWGParams)
 	}
@@ -511,6 +512,16 @@ func (s *Store) SetNodeDNS(id int64, dns *string) error {
 		v = sql.NullString{String: *dns, Valid: true}
 	}
 	_, err := s.db.Exec(`UPDATE nodes SET xray_dns = ? WHERE id = ?`, v, id)
+	return err
+}
+
+// SetNodeDecoy persists a node's decoy: the template and its own site.
+func (s *Store) SetNodeDecoy(id int64, template string, site model.DecoySite) error {
+	raw, err := json.Marshal(site)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`UPDATE nodes SET decoy_template = ?, decoy_site = ? WHERE id = ?`, template, string(raw), id)
 	return err
 }
 

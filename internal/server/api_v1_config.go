@@ -34,26 +34,30 @@ import (
 // and deliberately no credentials: bot tokens, provider configs and the REALITY/WARP
 // private keys live behind their own panel screens and are encrypted at rest.
 type apiSettingsView struct {
-	XrayDNS            string   `json:"xray_dns"`
-	DecoyTemplate      string   `json:"decoy_template"`
-	DecoyTemplates     []string `json:"decoy_templates"`
-	MaintenanceMode    bool     `json:"maintenance_mode"`
-	ProbeDetect        bool     `json:"probe_detect"`
-	ProbeBlock         bool     `json:"probe_block"`
-	WatchdogEnabled    bool     `json:"watchdog_enabled"`
-	WatchdogRestarts   int      `json:"watchdog_restarts"`
-	UserAutoDeleteDays int      `json:"user_autodelete_days"`
-	HWIDEnabled        bool     `json:"hwid_enabled"`
-	HWIDRequire        bool     `json:"hwid_require"`
-	HWIDFallbackLimit  int      `json:"hwid_fallback_limit"`
-	IPFallbackLimit    int      `json:"ip_fallback_limit"` // address cap for users on 0 (0 = none)
-	HWIDTTLDays        int      `json:"hwid_ttl_days"`
-	DeviceCountMode    string   `json:"device_count_mode"`
-	LocalBackupCron    string   `json:"local_backup_cron"`
-	LocalBackupKeep    int      `json:"local_backup_keep"`
-	SubPath            string   `json:"sub_path"`
-	WarpEnabled        bool     `json:"warp_enabled"`
-	WarpRegistered     bool     `json:"warp_registered"`
+	XrayDNS        string   `json:"xray_dns"`
+	DecoyTemplate  string   `json:"decoy_template"`
+	DecoyTemplates []string `json:"decoy_templates"`
+	// DecoyMode is what the server serves in place of the template: "archive" (an
+	// uploaded site), "dir" (a directory), "proxy" (a reverse proxy), "" for the template
+	// itself. Writing decoy_template brings the template back.
+	DecoyMode          string `json:"decoy_mode"`
+	MaintenanceMode    bool   `json:"maintenance_mode"`
+	ProbeDetect        bool   `json:"probe_detect"`
+	ProbeBlock         bool   `json:"probe_block"`
+	WatchdogEnabled    bool   `json:"watchdog_enabled"`
+	WatchdogRestarts   int    `json:"watchdog_restarts"`
+	UserAutoDeleteDays int    `json:"user_autodelete_days"`
+	HWIDEnabled        bool   `json:"hwid_enabled"`
+	HWIDRequire        bool   `json:"hwid_require"`
+	HWIDFallbackLimit  int    `json:"hwid_fallback_limit"`
+	IPFallbackLimit    int    `json:"ip_fallback_limit"` // address cap for users on 0 (0 = none)
+	HWIDTTLDays        int    `json:"hwid_ttl_days"`
+	DeviceCountMode    string `json:"device_count_mode"`
+	LocalBackupCron    string `json:"local_backup_cron"`
+	LocalBackupKeep    int    `json:"local_backup_keep"`
+	SubPath            string `json:"sub_path"`
+	WarpEnabled        bool   `json:"warp_enabled"`
+	WarpRegistered     bool   `json:"warp_registered"`
 	// SubOrderMode is how a subscription orders servers: manual | nearest | load |
 	// nearest_load | random.
 	SubOrderMode string `json:"sub_order_mode"`
@@ -106,6 +110,7 @@ func (rt *Router) apiSettingsPayload() (*apiSettingsView, error) {
 		XrayDNS:            set.XrayDNS,
 		DecoyTemplate:      set.DecoyTemplate,
 		DecoyTemplates:     templates,
+		DecoyMode:          set.DecoySite.Mode,
 		MaintenanceMode:    set.MaintenanceMode,
 		ProbeDetect:        set.ProbeDetect,
 		ProbeBlock:         set.ProbeBlock,
@@ -689,10 +694,10 @@ func storeNodeEditFrom(n *model.Node) store.NodeEdit {
 	}
 }
 
-// syncDecoyFromSettings rebuilds the live decoy handler from the stored template.
+// syncDecoyFromSettings rebuilds the live decoy handler from the stored settings.
 //
 // The masquerade is a handler held by the router, not a value the manager can reach, so
-// any path that changes decoy_template WITHOUT going through the settings write — a
+// any path that changes the decoy WITHOUT going through the settings write — a
 // config-snapshot rollback restores it along with everything else — has to re-swap it
 // here, or the panel keeps serving the previous site until it restarts.
 func (rt *Router) syncDecoyFromSettings() {
@@ -700,7 +705,7 @@ func (rt *Router) syncDecoyFromSettings() {
 	if err != nil {
 		return
 	}
-	h, err := decoy.New(set.DecoyTemplate, decoy.LoadStamp(rt.dataDir))
+	h, err := decoy.Build(rt.dataDir, set.DecoyTemplate, set.DecoySite.Active())
 	if err != nil {
 		return // an unknown template: keep serving the one that works
 	}

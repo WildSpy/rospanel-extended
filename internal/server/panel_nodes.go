@@ -187,6 +187,9 @@ func (rt *Router) updateNode(w http.ResponseWriter, r *http.Request, id int64) {
 		TrafficCoefficient: req.TrafficCoefficient,
 		Placement:          node.Placement,
 	}
+	if edit.DecoyTemplate == "" { // edited on the decoy's own tab
+		edit.DecoyTemplate = node.DecoyTemplate
+	}
 	if req.Placement != nil {
 		if err := req.Placement.Validate(); err != nil {
 			writeManagerErr(w, err)

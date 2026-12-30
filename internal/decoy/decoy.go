@@ -20,6 +20,7 @@ import (
 	"math/big"
 	"mime"
 	"net/http"
+	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -152,9 +153,13 @@ func newAsset(name string, body []byte, st Stamp) *asset {
 		body:    body,
 		ct:      contentType(name),
 		modTime: mod,
-		// Caddy's static ETag: base-36 modification time followed by the hex size.
-		etag: fmt.Sprintf("%q", strconv.FormatInt(mod.Unix(), 36)+strconv.FormatInt(int64(len(body)), 16)),
+		etag:    etagOf(mod, int64(len(body))),
 	}
+}
+
+// etagOf is Caddy's static ETag: base-36 modification time followed by the hex size.
+func etagOf(mod time.Time, size int64) string {
+	return fmt.Sprintf("%q", strconv.FormatInt(mod.Unix(), 36)+strconv.FormatInt(size, 16))
 }
 
 // stampHTML inserts the per-install mark just before </body>, or appends it when
@@ -189,27 +194,59 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		// A static host has nothing to POST to, and OPTIONS isn't something a file
-		// server implements either — nginx and Caddy both answer 405. Serving the full
-		// front page under a 200 for every method, as this used to, is not something
-		// either does.
-		w.Header().Set("Allow", "GET, HEAD")
-		w.Header().Set("Content-Length", "0")
-		w.WriteHeader(http.StatusMethodNotAllowed)
+	if !staticMethod(w, r) {
 		return
 	}
 
-	name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
-	if name == "" {
-		name = "index.html"
+	name := cleanName(r.URL.Path)
+	a := h.files[name]
+	if a == nil {
+		// A folder of an uploaded site.
+		if a = h.files[path.Join(name, "index.html")]; a != nil && !strings.HasSuffix(r.URL.Path, "/") {
+			redirectToFolder(w, r, name)
+			return
+		}
 	}
-	a, ok := h.files[name]
-	if !ok {
+	if a == nil {
 		h.serveMiss(w, r, name)
 		return
 	}
 	h.serve(w, r, a, http.StatusOK)
+}
+
+// cleanName is the file a request path names, relative to the site's root.
+func cleanName(urlPath string) string {
+	if name := strings.TrimPrefix(path.Clean("/"+urlPath), "/"); name != "" {
+		return name
+	}
+	return "index.html"
+}
+
+// staticMethod answers a method a file server does not implement, and reports whether
+// the request is one it does.
+func staticMethod(w http.ResponseWriter, r *http.Request) bool {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		return true
+	}
+	// A static host has nothing to POST to, and OPTIONS isn't something a file
+	// server implements either — nginx and Caddy both answer 405. Serving the full
+	// front page under a 200 for every method, as this used to, is not something
+	// either does.
+	w.Header().Set("Allow", "GET, HEAD")
+	emptyAnswer(w, http.StatusMethodNotAllowed)
+	return false
+}
+
+// redirectToFolder adds the slash a folder's address ends with, the way Caddy does.
+func redirectToFolder(w http.ResponseWriter, r *http.Request, name string) {
+	to := url.URL{Path: "/" + name + "/", RawQuery: r.URL.RawQuery}
+	w.Header().Set("Location", to.String())
+	emptyAnswer(w, http.StatusPermanentRedirect)
+}
+
+func emptyAnswer(w http.ResponseWriter, status int) {
+	w.Header().Set("Content-Length", "0")
+	w.WriteHeader(status)
 }
 
 // Miss reports whether urlPath would be served as a genuine "not found" (a 404) rather
@@ -223,11 +260,8 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // (a path with an extension), is. Counting extensionless SPA fallbacks would flag a
 // visitor following an internal client-route link as a scanner.
 func (h *Handler) Miss(urlPath string) bool {
-	name := strings.TrimPrefix(path.Clean("/"+urlPath), "/")
-	if name == "" {
-		name = "index.html"
-	}
-	if _, ok := h.files[name]; ok {
+	name := cleanName(urlPath)
+	if h.files[name] != nil || h.files[path.Join(name, "index.html")] != nil {
 		return false // a real page or asset the template ships
 	}
 	return h.notFound != nil || path.Ext(name) != ""
@@ -251,8 +285,7 @@ func (h *Handler) serveMiss(w http.ResponseWriter, r *http.Request, name string)
 
 	// A missing asset is a genuine 404, with the empty body such hosts return.
 	default:
-		w.Header().Set("Content-Length", "0")
-		w.WriteHeader(http.StatusNotFound)
+		emptyAnswer(w, http.StatusNotFound)
 	}
 }
 

@@ -60,3 +60,12 @@ func (n *Node) EffectiveDecoy() string {
 	}
 	return n.DecoyTemplate
 }
+
+// EffectiveDecoySite is the node's own site as the node is told of it. A cascade that
+// names a template of its own puts that template on the entry.
+func (n *Node) EffectiveDecoySite() DecoySite {
+	if n.CDN != nil && n.CDN.DecoyTemplate != "" {
+		return DecoySite{}
+	}
+	return n.DecoySite.Active()
+}

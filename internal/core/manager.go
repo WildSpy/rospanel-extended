@@ -517,6 +517,8 @@ type Manager struct {
 	nodeGeoMu      sync.Mutex
 	nodeGeoFiles   map[int64][]nodeapi.GeoFile
 	nodeGeoSources map[int64]bool // the agent takes the operator's own sources
+	// nodeDecoy is each node's last word on its decoy site (see manager_decoy.go).
+	nodeDecoy map[int64]*nodeapi.DecoyReport
 	// nodeSyncFails holds each node's last-reported count of sync failures in the past
 	// hour — the "limping transport" signal that a still-online node is degraded.
 	nodeSyncFails map[int64]int

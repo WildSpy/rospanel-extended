@@ -5027,6 +5027,9 @@
       },
       "apiSettingsView": {
         "properties": {
+          "decoy_mode": {
+            "type": "string"
+          },
           "decoy_template": {
             "type": "string"
           },
@@ -5110,6 +5113,7 @@
           "xray_dns",
           "decoy_template",
           "decoy_templates",
+          "decoy_mode",
           "maintenance_mode",
           "probe_detect",
           "probe_block",

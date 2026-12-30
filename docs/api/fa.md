@@ -485,6 +485,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
   "xray_dns": "https://dns.example/dns-query\n1.1.1.1",
   "decoy_template": "coming-soon",
   "decoy_templates": ["coming-soon", "YouTube", "…"],
+  "decoy_mode": "",
   "maintenance_mode": true,
   "probe_detect": true, "probe_block": false,
   "watchdog_enabled": true, "watchdog_restarts": 0,
@@ -505,7 +506,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
 
 `active_devices` روی کاربر عدد خام نشانی‌هایی است که در پنجره دیده شده و گزارش می‌شود چه چیزی در حال اعمال باشد چه نه؛ `status` فقط وقتی `device_limited` می‌شود که قطع واقعاً اعمال شده باشد.
 
-سه تا از این‌ها اثری دارند که فقط پایگاه داده حمل نمی‌کند — قالب طعمه، تشخیص اسکنر و حالت تعمیر در هر درخواست خوانده می‌شوند — پس API آن‌ها را دقیقاً مثل پنل زنده عوض می‌کند. `decoy_template` ناشناس پیش از هر نوشتنی رد می‌شود؛ مدخل `xray_dns` که IP، `host:port`، URL یا `localhost` نباشد همان‌طور رد می‌شود که پنل ردش می‌کند، چون سرور DNSی که Xray نمی‌تواند تجزیه کند هر بازتولید پیکربندی بعدی را به شکست می‌کشاند.
+سه تا از این‌ها اثری دارند که فقط پایگاه داده حمل نمی‌کند — قالب طعمه، تشخیص اسکنر و حالت تعمیر در هر درخواست خوانده می‌شوند — پس API آن‌ها را دقیقاً مثل پنل زنده عوض می‌کند. `decoy_mode` فقط خواندنی است: `""` یعنی قالب، و `archive`، `dir` و `proxy` یعنی سایت خودتان که در پنل تنظیم شده؛ نوشتن `decoy_template` سرور را به قالب برمی‌گرداند. `decoy_template` ناشناس پیش از هر نوشتنی رد می‌شود؛ مدخل `xray_dns` که IP، `host:port`، URL یا `localhost` نباشد همان‌طور رد می‌شود که پنل ردش می‌کند، چون سرور DNSی که Xray نمی‌تواند تجزیه کند هر بازتولید پیکربندی بعدی را به شکست می‌کشاند.
 
 **مسیریابی** به ازای هر سرور است، و سرور `0` همان ماشین خود پنل است — همان شماره‌گذاری‌ای که `/v1/servers/{id}/inbounds` استفاده می‌کند. `GET` و `POST` هر دو یک شکل دارند:
 

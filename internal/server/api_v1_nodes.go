@@ -340,6 +340,13 @@ func (rt *Router) apiPatchNode(w http.ResponseWriter, r *http.Request, id int64)
 		writeAPIManagerErr(w, err)
 		return
 	}
+	if req.DecoyTemplate != nil {
+		// Naming a template means serving it, not the node's own site.
+		if err := rt.mgr.UseDecoyTemplate(id, *req.DecoyTemplate); err != nil {
+			writeAPIManagerErr(w, err)
+			return
+		}
+	}
 	if req.Note != nil {
 		if err := rt.mgr.SetServerNote(id, *req.Note); err != nil {
 			writeAPIManagerErr(w, err)

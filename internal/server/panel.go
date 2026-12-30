@@ -485,9 +485,6 @@ func (rt *Router) panelMux() http.Handler {
 	canSettingsManage("POST /api/setup/finish", rt.setupFinish)
 	canConfigView("GET /api/settings", rt.getSettings)
 	canSettingsManage("POST /api/settings/secret", rt.regenSecret)
-	// The decoy is per server (the master's here; a node's rides PATCH /api/nodes/{id}),
-	// so it is the servers' like the rest of a server card.
-	canServersManage("POST /api/settings/decoy", rt.setDecoyTemplate)
 	canSettingsManage("POST /api/settings/subscription", rt.saveSubSettings)
 	canSettingsView("GET /api/settings/subscription/servers", rt.subServerChoices)
 	canSettingsView("GET /api/settings/legal", rt.getLegal)
@@ -715,6 +712,10 @@ func (rt *Router) panelMux() http.Handler {
 	// System proxy, per server: {id} 0 is the master, anything else a node.
 	canRoutingManage("POST /api/nodes/{id}/proxy", withID(rt.setServerProxy))
 	canServersManage("POST /api/nodes/{id}/reality", withID(rt.setNodeReality))
+	// The decoy site, per server like the proxy.
+	canServersView("GET /api/nodes/{id}/decoy", withID(rt.serverDecoy))
+	canServersManage("POST /api/nodes/{id}/decoy", withID(rt.setServerDecoy))
+	canServersManage("POST /api/decoy/archive", rt.uploadDecoyArchive)
 	canServersView("GET /api/nodes/{id}/connections", withID(rt.nodeConnections))
 	canServersManage("POST /api/nodes/{id}/connections", withID(rt.applyNodeConnections))
 	canServersManage("POST /api/nodes/{id}/connections/reset", withID(rt.resetNodeConnections))

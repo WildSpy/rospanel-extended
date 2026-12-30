@@ -76,7 +76,7 @@ var auditActions = map[string]auditRoute{
 	"POST /api/settings/branding/logo":         set("brandingLogo"),
 	"DELETE /api/settings/branding/logo":       set("brandingLogoDeleted"),
 	"POST /api/settings/secret":                set("secretPath"),
-	"POST /api/settings/decoy":                 set("decoy"),
+	"POST /api/nodes/{id}/decoy":               set("decoy"),
 	"POST /api/settings/subscription":          set("subscriptions"),
 	"POST /api/settings/legal":                 set("legal"),
 	"POST /api/settings/legal/preview":         skip, // renders Markdown, changes nothing
@@ -279,6 +279,7 @@ var auditActions = map[string]auditRoute{
 	"POST /api/update/auto":             set("autoUpdate"),
 	"POST /api/reach":                   set("reach"),
 	"POST /api/nodes/{id}/reach":        skip, // measures, changes nothing
+	"POST /api/decoy/archive":           skip, // a file no server uses until the decoy is saved
 	"POST /api/xray/restart":            act(model.AuditXrayRestarted),
 	"POST /api/panel/restart":           act(model.AuditPanelRestarted),
 	"POST /api/migration/start":         set("migration"),

@@ -52,6 +52,7 @@ test.describe("console", () => {
       "Geo",
       "Списки",
       "Домен",
+      "Заглушка",
       "Снимки",
     ]) {
       await drawer.getByRole("button", { name: tab, exact: true }).first().click();

@@ -81,7 +81,6 @@ function RestartChip({ node }: { node: NodeView }) {
 
 export function NodeCard({
   node,
-  decoys,
   geo,
   onGeo,
   panelVersion,
@@ -94,7 +93,6 @@ export function NodeCard({
   handle,
 }: {
   node: NodeView;
-  decoys: string[];
   geo: GeoCategories;
   onGeo: () => void;
   panelVersion: string;
@@ -489,7 +487,6 @@ export function NodeCard({
         (node.is_local ? (
           <MasterSettingsDialog
             node={node}
-            decoys={decoys}
             geo={geo}
             onGeo={onGeo}
             servers={servers}
@@ -500,7 +497,6 @@ export function NodeCard({
         ) : (
           <NodeSettingsDialog
             node={node}
-            decoys={decoys}
             geo={geo}
             servers={servers}
             peers={peers}

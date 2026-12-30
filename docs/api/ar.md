@@ -498,6 +498,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
   "xray_dns": "https://dns.example/dns-query\n1.1.1.1",
   "decoy_template": "coming-soon",
   "decoy_templates": ["coming-soon", "YouTube", "…"],
+  "decoy_mode": "",
   "maintenance_mode": true,
   "probe_detect": true, "probe_block": false,
   "watchdog_enabled": true, "watchdog_restarts": 0,
@@ -518,7 +519,7 @@ curl -X PATCH $BASE/v1/settings -H "Authorization: Bearer $KEY" \
 
 و`active_devices` في المستخدم هو العدد الخام للعناوين المرئية في النافذة، ويبلغ عنه سواء كان هناك إنفاذ أم لا؛ ولا يصير `status` مساويا `device_limited` إلا بعد أن يقع القطع فعلا.
 
-وثلاثة من هذه لها أثر لا تحمله قاعدة البيانات وحدها — فاستمارة التمويه، وكشف الماسحات، ووضع الصيانة تستشار في كل طلب — لذا تبدلها API حيا تماما كما تفعل اللوحة. و`decoy_template` المجهول يرفض قبل كتابة أي شيء؛ ومدخل `xray_dns` الذي ليس IP ولا `host:port` ولا URL ولا `localhost` يرفض كما ترفضه اللوحة، لأن خادم DNS لا يستطيع Xray تحليله يجعل كل إعادة توليد للتهيئة لاحقا تفشل.
+وثلاثة من هذه لها أثر لا تحمله قاعدة البيانات وحدها — فاستمارة التمويه، وكشف الماسحات، ووضع الصيانة تستشار في كل طلب — لذا تبدلها API حيا تماما كما تفعل اللوحة. و`decoy_mode` للقراءة فقط: `""` يعني القالب، و`archive` و`dir` و`proxy` تعني موقعك الخاص المضبوط في اللوحة؛ وكتابة `decoy_template` تعيد الخادم إلى القالب. و`decoy_template` المجهول يرفض قبل كتابة أي شيء؛ ومدخل `xray_dns` الذي ليس IP ولا `host:port` ولا URL ولا `localhost` يرفض كما ترفضه اللوحة، لأن خادم DNS لا يستطيع Xray تحليله يجعل كل إعادة توليد للتهيئة لاحقا تفشل.
 
 **التوجيه** لكل خادم، والخادم `0` هو جهاز اللوحة نفسه — بالترقيم نفسه الذي يستخدمه `/v1/servers/{id}/inbounds`. و`GET` و`POST` يتكلمان الشكل نفسه:
 

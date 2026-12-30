@@ -328,6 +328,9 @@ func (m *Manager) generateNodeState(n *model.Node, x *nodeStateInputs, users []m
 		XrayPinnedVersion: xray.PinnedVersion,
 		SpeedLimits:       in.speed,
 	}
+	if site := n.EffectiveDecoySite(); site != (model.DecoySite{}) {
+		meta.DecoySite = &site
+	}
 	if l := mieruListen(ns); l.Port > 0 {
 		meta.Mieru = &nodeapi.MieruState{Port: l.Port, Transport: l.Transport, Pattern: l.Pattern}
 	}

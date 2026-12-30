@@ -18,13 +18,13 @@ import {
 import { ConnectionsEditor } from "./ConnectionsEditor";
 import { InboundsEditor } from "./InboundsEditor";
 import { canonicalDns, DnsEditor } from "./DnsEditor";
-import { decoyLabel } from "./GeneralSettings";
+import { DecoyEditor } from "./DecoyEditor";
 import { errMessage, notifyError, notifySuccess } from "./notify";
 import { TLSPanel } from "./TLSPanel";
 import { RouteProbe } from "./RouteProbe";
 import { type CascadeServer, hydrateRouting, RoutingEditor, type StatusBadge } from "./RoutingEditor";
 import {
-  ReadOnly, Drawer, Section, Select, SettingRow, Textarea, TextInput } from "./ui";
+  ReadOnly, Drawer, Section, SettingRow, Textarea, TextInput } from "./ui";
 import { PlacementFields, placementOf } from "./PlacementFields";
 import {
   DialogTabs,
@@ -46,7 +46,6 @@ import { SystemProxyEditor, systemProxyIssue } from "./SystemProxyEditor";
 // only meaningful with own routing, so it lives inside the routing editor.
 export function NodeSettingsDialog({
   node,
-  decoys,
   geo,
   servers,
   peers,
@@ -54,7 +53,6 @@ export function NodeSettingsDialog({
   onRefresh,
 }: {
   node: NodeView;
-  decoys: string[];
   geo: GeoCategories;
   servers?: CascadeServer[];
   peers?: NodeView[];
@@ -63,7 +61,6 @@ export function NodeSettingsDialog({
 }) {
   const { t } = useTranslation();
   const [name, setName] = useState(node.name);
-  const [decoy, setDecoy] = useState(node.decoy_template);
   // The per-node quota multiplier (1 = neutral). Kept as a string so the field can be
   // cleared while typing; parsed on save.
   const [coef, setCoef] = useState(String(node.traffic_coefficient || 1));
@@ -75,7 +72,6 @@ export function NodeSettingsDialog({
   // the General and DNS tabs (routing carries its own inside useServerRouting).
   const [genBase, setGenBase] = useState({
     name: node.name,
-    decoy: node.decoy_template,
     coef: String(node.traffic_coefficient || 1),
     note: node.note ?? "",
   });
@@ -108,6 +104,7 @@ export function NodeSettingsDialog({
       { value: "dns", label: "DNS" },
       { value: "geo", label: "Geo" },
       { value: "domain", label: t("restore.domain") },
+      { value: "decoy", label: t("nodes.decoy") },
     ],
     tab,
   );
@@ -115,7 +112,6 @@ export function NodeSettingsDialog({
   // save through different routes, so a role holding one saves only its part.
   const ownDirty =
     name !== genBase.name ||
-    decoy !== genBase.decoy ||
     coef !== genBase.coef ||
     note !== genBase.note ||
     plDirty;
@@ -141,7 +137,7 @@ export function NodeSettingsDialog({
         : { label: t("conn.off"), color: "gray" };
 
   // Each tab saves on its own (like Connections/Geo/Domain) and stays open; onRefresh
-  // updates the background list. General persists name/decoy, Routing the routing +
+  // updates the background list. General persists the name, Routing the routing +
   // egress, DNS its own endpoint — three independent saves.
   const saveGeneral = async () => {
     if (!name.trim()) return;
@@ -150,7 +146,6 @@ export function NodeSettingsDialog({
       if (ownDirty) await updateNode(node.id, {
         name: name.trim(),
         host: node.host, // domain is changed from the Domain tab
-        decoy_template: decoy,
         traffic_coefficient: clampCoefficient(coef),
         placement: pl,
         note,
@@ -163,7 +158,7 @@ export function NodeSettingsDialog({
         await setServerProxy(node.id, proxy);
         setProxyBase(proxy);
       }
-      setGenBase({ name, decoy, coef, note });
+      setGenBase({ name, coef, note });
       setPlBase(pl);
       notifySuccess(t("nodes.generalSaved"));
       onRefresh();
@@ -241,16 +236,6 @@ export function NodeSettingsDialog({
               }
             />
             <SettingRow
-              label={t("nodes.decoy")}
-              field={
-                <Select
-                  value={decoy}
-                  onChange={setDecoy}
-                  data={decoys.map((d) => ({ value: d, label: decoyLabel(d) }))}
-                />
-              }
-            />
-            <SettingRow
               label={t("nodes.coefficient")}
               hint={t("nodes.coefficientHint")}
               field={
@@ -295,7 +280,6 @@ export function NodeSettingsDialog({
             onSave={saveGeneral}
             onReset={() => {
               setName(genBase.name);
-              setDecoy(genBase.decoy);
               setCoef(genBase.coef);
               setNote(genBase.note);
               setPl(plBase);
@@ -377,6 +361,8 @@ export function NodeSettingsDialog({
           onChanged={onRefresh}
         />
       )}
+
+      {shown === "decoy" && <DecoyEditor serverId={node.id} onSaved={onRefresh} />}
       </ReadOnly>
     </Drawer>
   );

@@ -109,6 +109,7 @@ func (m *Manager) IngestNodeSync(n *model.Node, req nodeapi.SyncRequest) (*nodea
 	if len(req.Logs) > 0 {
 		m.storeNodeLogs(n.ID, req.Logs)
 	}
+	m.noteNodeDecoy(n.ID, req.Decoy)
 	m.nodeGeoMu.Lock()
 	if len(req.GeoFiles) > 0 {
 		m.nodeGeoFiles[n.ID] = req.GeoFiles

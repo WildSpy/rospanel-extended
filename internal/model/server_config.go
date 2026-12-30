@@ -53,8 +53,9 @@ type ServerConfigSnapshot struct {
 	OperaPort      int           `json:"opera_port"`
 
 	// DNS + decoy.
-	XrayDNS       string `json:"xray_dns"`
-	DecoyTemplate string `json:"decoy_template"`
+	XrayDNS       string    `json:"xray_dns"`
+	DecoyTemplate string    `json:"decoy_template"`
+	DecoySite     DecoySite `json:"decoy_site"`
 
 	// The server's custom inbounds (LocalNodeID).
 	Inbounds []Inbound `json:"inbounds"`
@@ -112,6 +113,7 @@ func ServerConfigFrom(s *Settings, inbounds []Inbound) ServerConfigSnapshot {
 
 		XrayDNS:       s.XrayDNS,
 		DecoyTemplate: s.DecoyTemplate,
+		DecoySite:     s.DecoySite,
 
 		Inbounds: inbounds,
 

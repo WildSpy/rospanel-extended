@@ -103,6 +103,10 @@ func (s *Store) RestoreServerConfig(c *model.ServerConfigSnapshot) error {
 	if err != nil {
 		return err
 	}
+	decoySite, err := json.Marshal(c.DecoySite)
+	if err != nil {
+		return err
+	}
 	return s.withTx(func(tx *sql.Tx) error {
 		if _, err := tx.Exec(`UPDATE settings SET
 			vless_enabled = ?, hysteria_enabled = ?, reality_enabled = ?,
@@ -117,7 +121,7 @@ func (s *Store) RestoreServerConfig(c *model.ServerConfigSnapshot) error {
 			warp_enabled = ?, warp_private_key = ?, warp_public_key = ?, warp_endpoint = ?,
 			warp_address_v4 = ?, warp_address_v6 = ?, warp_reserved = ?,
 			opera_enabled = ?, opera_country = ?, opera_port = ?,
-			xray_dns = ?, decoy_template = ?,
+			xray_dns = ?, decoy_template = ?, decoy_site = ?,
 			updated_at = unixepoch()
 			WHERE id = 1`,
 			boolToInt(c.VLESSEnabled), boolToInt(c.HysteriaEnabled), boolToInt(c.RealityEnabled),
@@ -132,7 +136,7 @@ func (s *Store) RestoreServerConfig(c *model.ServerConfigSnapshot) error {
 			boolToInt(c.WarpEnabled), encField(c.WarpPrivateKey), c.WarpPublicKey, c.WarpEndpoint,
 			c.WarpAddressV4, c.WarpAddressV6, c.WarpReserved,
 			boolToInt(c.OperaEnabled), c.OperaCountry, c.OperaPort,
-			c.XrayDNS, c.DecoyTemplate,
+			c.XrayDNS, c.DecoyTemplate, string(decoySite),
 		); err != nil {
 			return err
 		}

@@ -7,7 +7,6 @@ import {
   getGeoCategories,
   getMe,
   getReachConfig,
-  getSettings,
   listNodes,
   setNodeOrder,
   updateAllNodes,
@@ -40,7 +39,6 @@ export function NodesPanel() {
   const canManage = useCan("servers.manage");
   const canUpdate = useCan("system.update");
   const [nodes, setNodes] = useState<NodeView[] | null>(null);
-  const [decoys, setDecoys] = useState<string[]>([]);
   // Geo categories feed the routing editor's domain/IP suggestions (same list for
   // the master and every node — one panel-side geosite/geoip).
   const [geo, setGeo] = useState<GeoCategories>({ geosite: [], geoip: [], iplist: [] });
@@ -113,9 +111,6 @@ export function NodesPanel() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount; the loader is redefined every render, so listing it would refetch in a loop
   useEffect(() => {
     load();
-    getSettings()
-      .then((s) => setDecoys(s.decoy_templates || []))
-      .catch(() => {});
     getMe()
       .then((m) => setPanelVersion(m.version || ""))
       .catch(() => {});
@@ -316,7 +311,6 @@ export function NodesPanel() {
           <NodeCard
             handle={handle}
             node={n}
-            decoys={decoys}
             geo={geo}
             onGeo={loadGeo}
             panelVersion={panelVersion}
