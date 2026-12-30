@@ -327,7 +327,7 @@ func (s Set) fetch(src source, name, rawURL, have string, st fileState) (bool, f
 		}
 		client = customClient(timeout)
 	}
-	want, err := publishedHash(client, rawURL)
+	want, err := publishedHash(client, rawURL, src.verify)
 	if err != nil && src.verify {
 		return fail(fmt.Errorf("%s: checksum unavailable: %w", rawURL, err))
 	}
@@ -430,14 +430,19 @@ func (s Set) install(name string, resp *http.Response, want, have string) (bool,
 }
 
 // publishedHash reads the hash a source publishes beside the file, "<file>.sha256sum" or
-// "<file>.sha256".
-func publishedHash(client *http.Client, rawURL string) (string, error) {
+// "<file>.sha256". The panel's own sources (known) have the first: asking an address that
+// does not answer twice would double the wait, and at boot Xray starts only after it.
+func publishedHash(client *http.Client, rawURL string, known bool) (string, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
 		return "", err
 	}
 	path := u.Path
-	for _, suffix := range []string{".sha256sum", ".sha256"} {
+	suffixes := []string{".sha256sum", ".sha256"}
+	if known {
+		suffixes = suffixes[:1]
+	}
+	for _, suffix := range suffixes {
 		u.Path, u.RawPath = path+suffix, ""
 		sum, e := fetchSHA256(client, u.String())
 		if e == nil {

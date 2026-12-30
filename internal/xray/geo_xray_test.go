@@ -126,10 +126,10 @@ func TestProbeRouteAgainstXray(t *testing.T) {
 		byIP       bool
 	}{
 		{"www.vk.com", at("1.1.1.1"), "block", "geosite:vk", false},
-		{"tracker.opentrackr.org", nil, "block", "geosite:category-public-tracker", false},
+		{"tracker.opentrackr.org", nil, "block", "domain:opentrackr.org", false},
 		{"dht.libtorrent.org", nil, "block", "full:dht.libtorrent.org", false},
 		{"bt2.t-ru.org", nil, "block", "domain:t-ru.org", false},
-		{"api.zonasearch.com", nil, "block", model.BittorrentDomains[2], false},
+		{"api.zonasearch.com", nil, "block", `regexp:(^|\.)(zonasearch|getzona|zonacdn|zona-cdn)\.[a-z]{2,6}$`, false},
 		{"notgetzona.com", at("1.1.1.1"), "direct", "", false},
 		{"a.blocked.example", nil, "block", "domain:blocked.example", false},
 		{"other.example", at("198.51.100.7"), "block", "198.51.100.0/24", true},

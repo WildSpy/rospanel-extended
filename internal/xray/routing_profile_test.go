@@ -2,6 +2,7 @@ package xray
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
@@ -67,7 +68,11 @@ func TestBlockBittorrentCoversPeerDiscovery(t *testing.T) {
 				continue
 			}
 			protocol = protocol || slices.Contains(r.Protocol, "bittorrent")
-			domains = domains || slices.Contains(r.Domain, "geosite:category-public-tracker")
+			domains = domains || slices.Contains(r.Domain, "domain:opentrackr.org") && slices.Contains(r.Domain, "full:router.bittorrent.com")
+			// Xray would refuse the whole config on a server without the database.
+			if slices.ContainsFunc(append(r.Domain, r.IP...), func(e string) bool { return strings.HasPrefix(e, "geosite:") || strings.HasPrefix(e, "geoip:") }) {
+				t.Errorf("the switch needs a geo database: %v", r)
+			}
 			ports = ports || r.Port != ""
 		}
 		return protocol, domains, ports
