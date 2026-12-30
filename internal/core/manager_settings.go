@@ -208,7 +208,8 @@ func (m *Manager) genOpts() xray.Options {
 		opts.Groups = g
 	}
 	if dir := m.assetDir(); dir != "" {
-		opts.HaveGeo = geo.Set{Dir: dir}.PresentExtra()
+		s := geo.Set{Dir: dir}
+		opts.HaveGeo = append(s.PresentExtra(), slices.DeleteFunc(geo.Defaults(), func(n string) bool { return !s.Present(n) })...)
 	}
 	return opts
 }

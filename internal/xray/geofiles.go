@@ -25,36 +25,86 @@ func ruleGeoFiles(rules []RouteRule) []string {
 	return geo.ExtraFiles(lists...)
 }
 
-// dropMissingGeo leaves out the entries read from extra databases that are not in have,
-// and a rule with no destination left: without one it would match everything. A nil have
-// is not known, and leaves out nothing.
-func dropMissingGeo(rules []RouteRule, have []string) []RouteRule {
+// dropMissingGeo leaves out the entries read from databases that are not in have, and a
+// rule that loses a whole list of them: without its domains (or its addresses) it would
+// match more than it says. A nil have is not known, and leaves out nothing. skipped are
+// the databases that were wanted.
+func dropMissingGeo(rules []RouteRule, have []string) (kept []RouteRule, skipped []string) {
 	if have == nil {
-		return rules
+		return rules, nil
 	}
 	absent := func(e string) bool {
-		f := geo.ExtraOf(e)
-		return f != "" && !slices.Contains(have, f)
+		f := geo.FileOf(e)
+		if f == "" || slices.Contains(have, f) {
+			return false
+		}
+		if !slices.Contains(skipped, f) {
+			skipped = append(skipped, f)
+		}
+		return true
 	}
-	out := make([]RouteRule, 0, len(rules))
+	kept = make([]RouteRule, 0, len(rules))
 	for _, r := range rules {
-		hit := false
+		drop := false
 		for _, list := range []*[]string{&r.Domain, &r.IP} {
-			if !slices.ContainsFunc(*list, absent) {
-				continue
-			}
-			hit = true
-			// A copy: the list may be the stored settings' own.
-			*list = slices.DeleteFunc(slices.Clone(*list), absent)
-		}
-		if hit {
-			log.Printf("xray: rule %q reads a geo database that is not downloaded yet — its entries are skipped", r.RuleTag)
-			if len(r.Domain) == 0 && len(r.IP) == 0 {
-				continue
+			if slices.ContainsFunc(*list, absent) {
+				// A copy: the list may be the stored settings' own.
+				*list = slices.DeleteFunc(slices.Clone(*list), absent)
+				drop = drop || len(*list) == 0
 			}
 		}
-		out = append(out, r)
+		if !drop {
+			kept = append(kept, r)
+		}
 	}
+	if len(skipped) > 0 {
+		slices.Sort(skipped)
+		log.Printf("xray: not downloaded yet: %s — the routing entries that read it are skipped", strings.Join(skipped, ", "))
+	}
+	return kept, skipped
+}
+
+// DropMissingGeoRaw is dropMissingGeo for a config that arrives finished, a node's:
+// missing are the databases the node lacks. The config as given when it reads none of
+// them, or does not parse.
+func DropMissingGeoRaw(data []byte, missing []string) []byte {
+	if !slices.ContainsFunc(missing, func(n string) bool { return configReads(data, n) }) {
+		return data
+	}
+	cfg, err := decodeRaw(data)
+	if err != nil {
+		return data
+	}
+	routing, _ := cfg["routing"].(map[string]any)
+	rules, _ := routing["rules"].([]any)
+	absent := func(e any) bool {
+		s, _ := e.(string)
+		return slices.Contains(missing, geo.FileOf(s))
+	}
+	kept := make([]any, 0, len(rules))
+	hit := false
+	for _, raw := range rules {
+		r, _ := raw.(map[string]any)
+		drop := false
+		for _, key := range []string{"domain", "ip"} {
+			if list, _ := r[key].([]any); slices.ContainsFunc(list, absent) {
+				list = slices.DeleteFunc(list, absent)
+				r[key], hit, drop = list, true, drop || len(list) == 0
+			}
+		}
+		if !drop {
+			kept = append(kept, raw)
+		}
+	}
+	if !hit {
+		return data
+	}
+	routing["rules"] = kept
+	out, err := json.Marshal(cfg)
+	if err != nil {
+		return data
+	}
+	log.Printf("xray: not downloaded yet: %s — the routing entries that read it are skipped", strings.Join(missing, ", "))
 	return out
 }
 

@@ -51,7 +51,7 @@ func (a *Agent) takeConfigCheck() *nodeapi.ConfigCheckResult {
 // the operator changed.
 func (a *Agent) runConfigCheck(req nodeapi.ConfigCheckRequest) nodeapi.ConfigCheckResult {
 	res := nodeapi.ConfigCheckResult{ID: req.ID}
-	body := substituteCertPaths(req.Config, a.certPath, a.keyPath)
+	body := a.withoutMissingGeo(substituteCertPaths(req.Config, a.certPath, a.keyPath))
 	if err := a.sup.ValidateBytes(body); err != nil {
 		res.Err = err.Error()
 		return res

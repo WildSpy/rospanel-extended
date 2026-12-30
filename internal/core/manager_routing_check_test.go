@@ -1,6 +1,7 @@
 package core
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,5 +99,42 @@ func TestCheckRuleEntriesAgainstXray(t *testing.T) {
 	}
 	if m.checkRuleEntries(nil, []string{"garbage"}) == nil {
 		t.Error("a bad address accepted")
+	}
+}
+
+// Xray refuses the whole config over a database it cannot open, and the default two may
+// still be on their way when it starts.
+func TestMissingDefaultGeoIsLeftOut(t *testing.T) {
+	m := nodeTestManager(t)
+	dir := t.TempDir()
+	m.sup = xray.NewSupervisor("", filepath.Join(dir, "config.json"), dir)
+	set, err := m.store.GetSettings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set.CertPath, set.KeyPath = "cert.pem", "key.pem"
+	set.Routing.BlockDomains = []string{"kept.example", "geosite:vk"}
+	generate := func() *xray.Config {
+		cfg, err := xray.Generate(set, nil, m.genOpts(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	reads := func(cfg *xray.Config) bool {
+		b, _ := json.Marshal(cfg)
+		if !strings.Contains(string(b), "kept.example") {
+			t.Error("the other entries are gone")
+		}
+		return strings.Contains(string(b), "geosite:vk")
+	}
+	if cfg := generate(); reads(cfg) || len(cfg.SkippedGeo) != 1 || cfg.SkippedGeo[0] != "geosite.dat" {
+		t.Errorf("skipped %v", cfg.SkippedGeo)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "geosite.dat"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if cfg := generate(); !reads(cfg) || len(cfg.SkippedGeo) != 0 {
+		t.Errorf("still left out with the database here: %v", cfg.SkippedGeo)
 	}
 }

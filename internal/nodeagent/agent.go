@@ -28,7 +28,6 @@ import (
 	"github.com/Shu1t3/rospanel-shu1t3/internal/btguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/connguard"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/decoy"
-	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/h2fix"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/hop"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/hostfw"
@@ -149,7 +148,10 @@ type Agent struct {
 	// geoFetching ⇒ an extra geo database is being fetched (fetchExtraGeo);
 	// geoRefreshing ⇒ the databases are being updated (refreshGeo).
 	geoFetching, geoRefreshing atomic.Bool
-	certMu                     sync.Mutex // serializes cert-file writes (applyState vs certLoop)
+	// geoDefaults ⇒ the default databases are being fetched (fetchDefaultGeo); geoArrived
+	// ⇒ one has changed on disk, and the config is to be applied again (applyArrivedGeo).
+	geoDefaults, geoArrived atomic.Bool
+	certMu                  sync.Mutex // serializes cert-file writes (applyState vs certLoop)
 
 	// certErr is the last TLS/ACME failure, reported to the panel so it can raise the
 	// operator's "TLS certificate" alert for this node. Under its own mutex, not
@@ -894,6 +896,7 @@ func (a *Agent) syncLoop(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
+		a.applyArrivedGeo()
 		a.syncBeat(0)
 		// Cleared per attempt so the flag only ever describes the request in flight.
 		a.syncInterrupted.Store(false)
@@ -1387,10 +1390,9 @@ func (a *Agent) certStatus() (sha string, selfSigned bool, issuer string, expire
 func (a *Agent) applyState(st *nodeapi.NodeState) error {
 	m := st.Meta
 
-	// Geo databases first — routing rules may reference geosite/geoip.
-	if err := a.geoSet(m).Ensure(geo.Defaults()); err != nil {
-		slog.Warn("node: geo databases", "err", err)
-	}
+	// Not waited for: the rules that read a missing database are left out until it is
+	// here (applyUsers).
+	a.fetchDefaultGeo(m)
 	a.fetchExtraGeo(m)
 
 	// Obtain the TLS cert for this node's host. Non-fatal: a self-signed fallback is
@@ -1477,7 +1479,7 @@ func (a *Agent) applyUsers(st *nodeapi.NodeState) error {
 	// hop ranges, the connection guard, per-user speed caps) that change without the
 	// Xray config changing at all, and most config changes are users coming and going.
 	// Restarting for either drops every live connection on this node.
-	data := substituteCertPaths(st.XrayConfig, a.certPath, a.keyPath)
+	data := a.withoutMissingGeo(substituteCertPaths(st.XrayConfig, a.certPath, a.keyPath))
 	// The panel sends the TCP-TLS lane on its public port; this agent puts it behind its
 	// own front there (see tlsfront). The front leaves a port it is moving off before
 	// Xray is restarted onto it, and takes its port after Xray has let it go.

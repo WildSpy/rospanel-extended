@@ -54,11 +54,7 @@ func (m *Manager) ProbeRoute(ctx context.Context, serverID int64, host string) (
 	if err != nil {
 		return nil, err
 	}
-	have := m.geoSet().PresentExtra()
-	if serverID != model.LocalNodeID {
-		have = m.nodeHaveGeo(serverID)
-	}
-	res := &RouteProbe{Host: host, IPs: []string{}, Skipped: append([]string{}, missingGeo(cfg.ExtraGeo, have)...)}
+	res := &RouteProbe{Host: host, IPs: []string{}, Skipped: append([]string{}, cfg.SkippedGeo...)}
 	var ips []net.IP
 	domain := host
 	if ip != nil {

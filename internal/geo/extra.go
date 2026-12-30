@@ -58,6 +58,18 @@ func ExtraOf(entry string) string {
 	return ""
 }
 
+// FileOf returns the database an entry needs, one of the default two or an extra one, or
+// "" when it needs none.
+func FileOf(entry string) string {
+	switch prefix, _, _ := strings.Cut(strings.TrimPrefix(strings.TrimSpace(entry), "!"), ":"); prefix {
+	case "geosite":
+		return "geosite.dat"
+	case "geoip":
+		return "geoip.dat"
+	}
+	return extFile(entry)
+}
+
 // ExtraFiles lists the extra databases the entries need, sorted.
 func ExtraFiles(lists ...[]string) []string {
 	var out []string

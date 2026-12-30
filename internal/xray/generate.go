@@ -60,7 +60,7 @@ type Options struct {
 	// drop those rules — see expandGroups.
 	Groups geo.GroupSet
 
-	// HaveGeo are the extra geo databases (geo.ExtraFiles) this server has. Rules reading
+	// HaveGeo are the geo databases, default and extra, this server has. Rules reading
 	// any other are left out until it has it: Xray refuses the whole config over one rule
 	// whose file it cannot open. nil: not known, nothing is left out.
 	HaveGeo []string
@@ -486,12 +486,14 @@ func Generate(set *model.Settings, users []model.User, opts Options, proxies map
 	// Keep API dispatch first and scope the relay exception to its own listener.
 	routing.Rules = slices.Insert(routing.Rules, 1, relayRules...)
 	extraGeo := ruleGeoFiles(routing.Rules)
-	routing.Rules = dropMissingGeo(routing.Rules, opts.HaveGeo)
+	rules, skippedGeo := dropMissingGeo(routing.Rules, opts.HaveGeo)
+	routing.Rules = rules
 	return &Config{
-		ExtraGeo: extraGeo,
-		Log:      &Log{Loglevel: "warning"},
-		Stats:    &Stats{},
-		API:      &API{Tag: "api", Services: []string{"StatsService", "HandlerService", "RoutingService"}},
+		ExtraGeo:   extraGeo,
+		SkippedGeo: skippedGeo,
+		Log:        &Log{Loglevel: "warning"},
+		Stats:      &Stats{},
+		API:        &API{Tag: "api", Services: []string{"StatsService", "HandlerService", "RoutingService"}},
 		Policy: &Policy{
 			// statsUser* must stay on (per-user traffic accounting). connIdle reaps
 			// idle connections; bufferSize=512KB bounds per-connection memory under

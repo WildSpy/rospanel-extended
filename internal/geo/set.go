@@ -125,6 +125,9 @@ func (s Set) PresentExtra() []string {
 	return out
 }
 
+// Missing lists the default databases that are not on disk.
+func (s Set) Missing() []string { return slices.DeleteFunc(Defaults(), s.Present) }
+
 // Refreshable lists what a refresh updates: the default databases, and the extra ones
 // that are here and have a source.
 func (s Set) Refreshable() []string {
@@ -207,12 +210,6 @@ func (s Set) Update(names []string) (changed []string, err error) {
 		}
 	}
 	return changed, errors.Join(errs...)
-}
-
-// Ensure downloads those of names that are missing.
-func (s Set) Ensure(names []string) error {
-	_, err := s.Update(slices.DeleteFunc(slices.Clone(names), s.Present))
-	return err
 }
 
 // Remove deletes an extra database and what is remembered of it.
@@ -431,7 +428,7 @@ func (s Set) install(name string, resp *http.Response, want, have string) (bool,
 
 // publishedHash reads the hash a source publishes beside the file, "<file>.sha256sum" or
 // "<file>.sha256". The panel's own sources (known) have the first: asking an address that
-// does not answer twice would double the wait, and at boot Xray starts only after it.
+// does not answer twice would double the wait.
 func publishedHash(client *http.Client, rawURL string, known bool) (string, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {

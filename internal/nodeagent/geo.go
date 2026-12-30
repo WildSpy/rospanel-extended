@@ -10,6 +10,7 @@ import (
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/geo"
 	"github.com/Shu1t3/rospanel-shu1t3/internal/nodeapi"
+	"github.com/Shu1t3/rospanel-shu1t3/internal/xray"
 )
 
 // extraGeoRetry is the pause between attempts at a database that would not download.
@@ -52,12 +53,62 @@ func (a *Agent) geoFromPanel(name, have string) (*http.Response, error) {
 // config already (geo.Set.Check).
 func (a *Agent) updateGeo(s geo.Set, names []string) error {
 	changed, err := s.Update(names)
+	if len(changed) > 0 {
+		a.geoArrived.Store(true)
+	}
 	if a.sup.ReadsGeo(changed) {
 		if rerr := a.sup.Restart(); rerr != nil {
 			slog.Warn("node: xray restart after a geo update failed", "err", rerr)
 		}
 	}
 	return err
+}
+
+// withoutMissingGeo leaves out of a config the routing entries read from a default
+// database this node does not have: Xray refuses the whole config over one. The extra
+// databases are the panel's concern (fetchExtraGeo).
+func (a *Agent) withoutMissingGeo(config []byte) []byte {
+	return xray.DropMissingGeoRaw(config, geo.Set{Dir: a.geoDir}.Missing())
+}
+
+// fetchDefaultGeo downloads the default databases if they are missing, in the background
+// and until it works.
+func (a *Agent) fetchDefaultGeo(meta nodeapi.NodeMeta) {
+	s := a.geoSet(meta)
+	if len(s.Missing()) == 0 || !a.geoDefaults.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer a.geoDefaults.Store(false)
+		for missing := s.Missing(); len(missing) > 0; missing = s.Missing() {
+			err := a.updateGeo(s, missing)
+			a.interruptWait() // for applyArrivedGeo, and the panel shows what is here
+			if err == nil {
+				return
+			}
+			slog.Warn("node: geo databases, will retry", "err", err, "retry", extraGeoRetry)
+			time.Sleep(extraGeoRetry)
+		}
+	}()
+}
+
+// applyArrivedGeo puts in force the rules that were waiting for a database. A config that
+// left nothing out is the one already applied, and changes nothing. For the sync loop,
+// which alone applies configs.
+func (a *Agent) applyArrivedGeo() {
+	// Switched off by the panel: kept for when it is back on.
+	if a.revoked.Load() || !a.geoArrived.Swap(false) {
+		return
+	}
+	a.stateMu.Lock()
+	st := a.state.LastConfig
+	a.stateMu.Unlock()
+	if st == nil {
+		return
+	}
+	if err := a.applyUsers(st); err != nil {
+		slog.Error("node: applying the config with new geo databases failed", "err", err)
+	}
 }
 
 // fetchExtraGeo fetches in the background the extra databases the panel asked for and
@@ -118,8 +169,8 @@ func (a *Agent) refreshGeo(maxAge time.Duration) {
 }
 
 // geoLoop auto-refreshes the node's geo databases as each goes stale, on the cadence the
-// panel pushes (meta.GeoRefreshHours; 0 ⇒ off). Sleeps first — the agent already ensured
-// geo exists at apply time.
+// panel pushes (meta.GeoRefreshHours; 0 ⇒ off). Sleeps first — what is missing is
+// fetched at apply time (fetchDefaultGeo).
 func (a *Agent) geoLoop(ctx context.Context) {
 	for {
 		select {

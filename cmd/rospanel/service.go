@@ -192,15 +192,6 @@ func runServer(dataDir string) {
 	}
 	logConntrack(tuning.EnsureConntrack(tuning.RAMMiB()))
 
-	// Geo databases for geosite/geoip routing rules. Done synchronously before the
-	// first reconcile so the builtin geoip rule resolves and Xray can start.
-	if err := (geo.Set{Dir: geoDir}).Ensure(geo.Defaults()); err != nil {
-		log.Printf("geo: %v", err)
-	}
-	// The iplist databases are fetched separately, below: Xray never reads them
-	// (the panel compiles "iplist:" rules into plain matchers itself), so they must
-	// not hold up its start.
-
 	sup := xray.NewSupervisor(xrayBin, xrayConfig, geoDir)
 	sup.UseLogHub(logbuf.Server) // Xray and the panel's lines about this host, one log
 	// The TCP-TLS lane's public port belongs to the front, which answers plain HTTP the
@@ -256,6 +247,10 @@ func runServer(dataDir string) {
 	if err := mgr.Reconcile(); err != nil {
 		log.Printf("initial reconcile failed (panel still starting): %v", err)
 	}
+
+	// Geo databases for geosite/geoip routing rules. Not waited for: from a source that
+	// is slow or blocked that took minutes, with the panel and every connection down.
+	mgr.FetchDefaultGeo()
 
 	// Fetch the iplist databases if this box has never had them (~2.7 MB), then
 	// reconcile so a config already referencing a group picks it up now rather than

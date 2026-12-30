@@ -347,10 +347,10 @@ func (m *Manager) OpenGeoFile(name string) (*os.File, string, error) {
 	return geo.Set{Dir: m.assetDir()}.Open(name)
 }
 
-// nodeHaveGeo lists the extra geo databases a node reported having. Never nil: what a
-// node has not reported, it is not sent rules for.
+// nodeHaveGeo lists the geo databases a node is sent rules for: the extra ones it reported
+// having, and the default two, which its agent does without by itself until it has them.
 func (m *Manager) nodeHaveGeo(id int64) []string {
-	out := []string{}
+	out := geo.Defaults()
 	for _, f := range m.NodeGeoFiles(id) {
 		if f.Present && geo.ValidExtraName(f.Name) {
 			out = append(out, f.Name)
@@ -412,6 +412,21 @@ func (m *Manager) fetchMissingGeo(want, have []string) {
 		m.geoFetching.Store(false)
 		if err != nil {
 			m.TriggerReconcile() // comes back here with what is missing by then
+		}
+	}()
+}
+
+// FetchDefaultGeo downloads the default databases if they are missing, in the background
+// and until it works: Xray is already serving, without the rules that read them.
+func (m *Manager) FetchDefaultGeo() {
+	go func() {
+		for missing := m.geoSet().Missing(); len(missing) > 0; missing = m.geoSet().Missing() {
+			if err := m.updateGeo(missing); err == nil {
+				return
+			}
+			if !m.wait(extraGeoRetry) {
+				return
+			}
 		}
 	}()
 }

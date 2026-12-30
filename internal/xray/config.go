@@ -17,6 +17,9 @@ type Config struct {
 	// ExtraGeo are the extra geo databases the rules read, present or not (see
 	// Options.HaveGeo). For the panel; Xray never sees it.
 	ExtraGeo []string `json:"-"`
+	// SkippedGeo are the databases, default or extra, whose entries were left out
+	// because the server does not have them.
+	SkippedGeo []string `json:"-"`
 
 	Log         *Log         `json:"log,omitempty"`
 	Stats       *Stats       `json:"stats,omitempty"`
