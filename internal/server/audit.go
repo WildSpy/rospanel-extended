@@ -213,6 +213,7 @@ var auditActions = map[string]auditRoute{
 	// Nodes: each is a managed server with its own lifecycle. One section-style
 	// action; the node is the target. regen-join mints a fresh install credential.
 	"POST /api/nodes":                        set("nodeAdded"),
+	"POST /api/nodes/order":                  set("nodeOrder"),
 	"POST /api/nodes/master-name":            set("masterName"),
 	"POST /api/nodes/master-placement":       set("masterName"),
 	"POST /api/nodes/master-protocols":       set("masterProtocols"),

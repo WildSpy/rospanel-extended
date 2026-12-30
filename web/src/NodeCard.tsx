@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CascadeServer } from "./RoutingEditor";
 import i18n from "./i18n";
@@ -91,6 +91,7 @@ export function NodeCard({
   onChanged,
   onRegen,
   onUpdate,
+  handle,
 }: {
   node: NodeView;
   decoys: string[];
@@ -108,6 +109,8 @@ export function NodeCard({
   // Asks this node to update; the list confirms it and follows the progress. Absent
   // while the node already runs the newest release.
   onUpdate?: () => void;
+  // What the card is dragged by, first in its header (ServerList).
+  handle?: ReactNode;
 }) {
   const { t } = useTranslation();
   const canServers = useCan("servers.view");
@@ -240,6 +243,7 @@ export function NodeCard({
       {removeModal}
 
       <header className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-brand-600/10 px-3.5 py-2.5">
+        {handle}
         <span className={cn("size-2 shrink-0 rounded-full", state.dot)} />
         <span className="shrink truncate text-sm font-semibold text-ink">{serverName(node)}</span>
         {node.is_local && !!node.master_label?.trim() && (

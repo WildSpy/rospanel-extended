@@ -3381,6 +3381,10 @@ export const setServerProxy = (id: number, proxy: SystemProxy) =>
 
 export const listNodes = () => api<{ nodes: NodeView[] }>('api/nodes')
 
+// setNodeOrder saves the order of the server cards: every id, top to bottom.
+export const setNodeOrder = (ids: number[]) =>
+  api<{ ok: boolean }>('api/nodes/order', { method: 'POST', body: JSON.stringify({ ids }) })
+
 // setMasterName sets the panel server's display name shown in config labels.
 // note, when given, replaces the master card's note in the same call.
 export const setMasterName = (name: string, note?: string) =>

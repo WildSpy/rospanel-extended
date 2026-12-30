@@ -63,7 +63,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	var subShowConfigs, statusEn, maintenanceMode, probeDetect, watchdogEnabled int
 	var probeBlock int
 	var routingCfg, subRulesJSON, subDPIJSON, clashAutoGroupsJSON string
-	var layoutsJSON, monitorJSON, geoSourcesJSON string
+	var layoutsJSON, monitorJSON, geoSourcesJSON, nodeOrderJSON string
 	var reachCountries string
 	var mtprotoEn, mtprotoWeb, mtprotoWebOnly int
 	var snellEn int
@@ -126,7 +126,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		       traffic_packs, plan_change, miniapp_path, tg_menu_url, sub_tg_bind, sub_tg_rebind,
 		       sub_page_url, sub_show_clash, legal_path, tg_mailing_switch,
 		       naive_enabled, naive_name, billing_return_url, renew_window_days, max_prepaid_days,
-		       mieru_enabled, mieru_port, mieru_transport, mieru_name, mieru_pattern, geo_sources,
+		       mieru_enabled, mieru_port, mieru_transport, mieru_name, mieru_pattern, geo_sources, node_order,
 		       anytls_enabled, anytls_name, trusttunnel_enabled, trusttunnel_name,
 		       xhttp_enabled, xhttp_name, xhttp_path,
 		       reach_countries, reach_probes, reach_every, reach_threshold, reach_token,
@@ -192,7 +192,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 		&trafficPacksJSON, &planChange, &st.MiniAppPath, &st.TGMenuURL, &subTGBind, &subTGRebind,
 		&st.SubPageURL, &subShowClash, &st.LegalPath, &tgMailingSwitch,
 		&naiveEn, &st.NaiveName, &st.BillingReturnURL, &st.RenewWindowDays, &st.MaxPrepaidDays,
-		&mieruEn, &st.MieruPort, &st.MieruTransport, &st.MieruName, &st.MieruPattern, &geoSourcesJSON,
+		&mieruEn, &st.MieruPort, &st.MieruTransport, &st.MieruName, &st.MieruPattern, &geoSourcesJSON, &nodeOrderJSON,
 		&anytlsEn, &st.AnyTLSName, &ttEn, &st.TrustTunnelName,
 		&xhttpEn, &st.XHTTPName, &st.XHTTPPath,
 		&reachCountries, &st.Reach.Probes, &st.Reach.Every, &st.Reach.Threshold, &st.Reach.Token,
@@ -216,6 +216,7 @@ func (s *Store) readSettings() (*model.Settings, error) {
 	_ = json.Unmarshal([]byte(clashAutoGroupsJSON), &st.SubClashAutoGroups)
 	_ = json.Unmarshal([]byte(layoutsJSON), &st.SubLayouts)
 	_ = json.Unmarshal([]byte(geoSourcesJSON), &st.GeoSources)
+	_ = json.Unmarshal([]byte(nodeOrderJSON), &st.NodeOrder)
 	st.SubPageEnabled = subPageEnabled != 0
 	st.SubTGBind, st.SubTGRebind = subTGBind != 0, subTGRebind != 0
 	st.SubShowClash = subShowClash != 0
@@ -848,6 +849,15 @@ func (s *Store) SetMasterLabel(label string) error { return s.setSetting("master
 
 // SetMasterNote persists the operator's note on the master's server card.
 func (s *Store) SetMasterNote(note string) error { return s.setSetting("master_note", note) }
+
+// SetNodeOrder persists the order of the server cards in the panel.
+func (s *Store) SetNodeOrder(ids []int64) error {
+	b, err := json.Marshal(ids)
+	if err != nil {
+		return err
+	}
+	return s.setSetting("node_order", string(b))
+}
 
 // SetGeoRefresh persists the geo auto-refresh cadence in hours (0 ⇒ never).
 func (s *Store) SetGeoRefresh(hours int) error { return s.setSetting("geo_refresh_hours", hours) }

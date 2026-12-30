@@ -286,6 +286,20 @@ export const IconDots = ({ size = 16, className }: IconProps) =>
       <circle cx="12" cy="19" r="1" />
     </>,
   );
+// IconGrip is Lucide's "grip-vertical" — the handle a row is dragged by.
+export const IconGrip = ({ size = 16, className }: IconProps) =>
+  svg(
+    size,
+    className,
+    <>
+      <circle cx="9" cy="5" r="1" />
+      <circle cx="9" cy="12" r="1" />
+      <circle cx="9" cy="19" r="1" />
+      <circle cx="15" cy="5" r="1" />
+      <circle cx="15" cy="12" r="1" />
+      <circle cx="15" cy="19" r="1" />
+    </>,
+  );
 // IconSend is Lucide's "send" — a message on its way, for the one-off note the
 // operator writes to a single user.
 export const IconSend = ({ size = 16, className }: IconProps) => (

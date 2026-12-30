@@ -1512,6 +1512,9 @@ type Settings struct {
 	MasterLabel string `json:"-"`
 	// MasterNote is the operator's note on the master's server card.
 	MasterNote string `json:"-"`
+	// NodeOrder is the order of the server cards in the panel, by node id (0 = the
+	// master). Display only: subscriptions are ordered by SubOrderMode.
+	NodeOrder []int64 `json:"-"`
 
 	// GeoRefreshHours is how often to auto-refresh the geo databases (hours; 0 ⇒
 	// never — manual only). Applies to the master and is pushed to nodes.

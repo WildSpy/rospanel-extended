@@ -703,6 +703,7 @@ func (rt *Router) panelMux() http.Handler {
 	canAPI("POST /api/apikeys/{id}", withID(rt.setAPIKeyAccess))
 	canAPI("POST /api/settings/api-path", rt.setAPIPathSettings)
 	canServersOrRoutingView("GET /api/nodes", rt.listNodes)
+	canServersManage("POST /api/nodes/order", rt.setNodeOrder)
 	canServersManage("POST /api/nodes/master-name", rt.setMasterName)
 	canServersManage("POST /api/nodes/master-placement", rt.setMasterPlacement)
 	canServersManage("POST /api/nodes/master-protocols", rt.setMasterProtocols)

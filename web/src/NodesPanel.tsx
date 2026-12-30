@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ExternalServers } from "./ExternalServers";
 import {
@@ -9,6 +9,7 @@ import {
   getReachConfig,
   getSettings,
   listNodes,
+  setNodeOrder,
   updateAllNodes,
   updateNodeVersion,
   type GeoCategories,
@@ -23,6 +24,7 @@ import { NetworkMonitorDialog } from "./NetworkMonitorDialog";
 import { useIsOwner, useCan } from "./role";
 import { AddNodeDialog, InstallCommandModal } from "./AddNodeDialog";
 import { NodeCard } from "./NodeCard";
+import { ServerList } from "./ServerList";
 import { CdnCascadeDialog } from "./CdnCascadeDialog";
 import { MultiHopDialog } from "./MultiHopDialog";
 import { AlertsDialog } from "./AlertsPanel";
@@ -77,10 +79,36 @@ export function NodesPanel() {
   const [updatingMaster, setUpdatingMaster] = useState(false);
   const { confirm, confirmNode } = useConfirm();
 
-  const load = () =>
-    listNodes()
-      .then((r) => setNodes(r.nodes))
+  // Every move bumps `moves`, and so does the end of its save: a list requested before
+  // either carries the previous order and would put the card back for a tick.
+  const moves = useRef(0);
+  const saving = useRef<Promise<unknown> | null>(null);
+
+  const load = () => {
+    const asked = moves.current;
+    return listNodes()
+      .then((r) => {
+        if (!saving.current && asked === moves.current) setNodes(r.nodes);
+      })
       .catch((e) => notifyError(errMessage(e)));
+  };
+
+  // reorder shows the new order at once and saves it. Saves go one after another, so
+  // the last move is the one that stays; a failed one brings the server's order back.
+  const reorder = (next: NodeView[]) => {
+    setNodes(next);
+    moves.current++;
+    const save = (saving.current ?? Promise.resolve())
+      .then(() => setNodeOrder(next.map((n) => n.id)))
+      .catch((e) => notifyError(errMessage(e)))
+      .then(() => {
+        if (saving.current !== save) return;
+        saving.current = null;
+        moves.current++;
+        load();
+      });
+    saving.current = save;
+  };
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount; the loader is redefined every render, so listing it would refetch in a loop
   useEffect(() => {
@@ -283,29 +311,31 @@ export function NodesPanel() {
       {/* A vertical list of sections, one per server — not a grid of cards. A fleet is
           read top to bottom, and a row that wraps to a second column is a row an
           operator scrolls past. */}
-      {nodes.map((n) => (
-        <NodeCard
-          key={n.id}
-          node={n}
-          decoys={decoys}
-          geo={geo}
-          onGeo={loadGeo}
-          panelVersion={panelVersion}
-          reachOn={reachOn}
-          peers={nodes}
-          servers={nodes.map((s) => ({
-            id: s.id,
-            name: s.name,
-            bridges: s.bridges ?? [],
-            // What can be an exit: in service, connected, with a connection to reach it by.
-            available:
-              s.enabled && (s.is_local || s.joined) && (s.bridges ?? []).some((b) => b.enabled),
-          }))}
-          onChanged={load}
-          onUpdate={behind.includes(n) ? () => updateNodes(n) : undefined}
-          onRegen={setInstallCmd}
-        />
-      ))}
+      <ServerList nodes={nodes} canMove={canManage} onMove={reorder}>
+        {(n, handle) => (
+          <NodeCard
+            handle={handle}
+            node={n}
+            decoys={decoys}
+            geo={geo}
+            onGeo={loadGeo}
+            panelVersion={panelVersion}
+            reachOn={reachOn}
+            peers={nodes}
+            servers={nodes.map((s) => ({
+              id: s.id,
+              name: s.name,
+              bridges: s.bridges ?? [],
+              // What can be an exit: in service, connected, with a connection to reach it by.
+              available:
+                s.enabled && (s.is_local || s.joined) && (s.bridges ?? []).some((b) => b.enabled),
+            }))}
+            onChanged={load}
+            onUpdate={behind.includes(n) ? () => updateNodes(n) : undefined}
+            onRegen={setInstallCmd}
+          />
+        )}
+      </ServerList>
 
       {/* One server is not a fleet: say what the page is for instead of leaving the
           master alone under a heading about servers. */}

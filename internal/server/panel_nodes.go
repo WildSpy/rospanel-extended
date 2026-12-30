@@ -44,7 +44,7 @@ func nodeJoinURL(r *http.Request, nodePath, joinToken string) string {
 // listNodes returns the local server (node 0) plus every remote node, with status
 // and today's traffic, for the Nodes UI.
 func (rt *Router) listNodes(w http.ResponseWriter, _ *http.Request) {
-	views, err := rt.mgr.NodeViews()
+	views, err := rt.mgr.OrderedNodeViews()
 	if err != nil {
 		writeManagerErr(w, err)
 		return
@@ -53,6 +53,21 @@ func (rt *Router) listNodes(w http.ResponseWriter, _ *http.Request) {
 		views = []core.NodeView{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"nodes": views})
+}
+
+// setNodeOrder stores the order of the server cards: every id, top to bottom.
+func (rt *Router) setNodeOrder(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IDs []int64 `json:"ids"`
+	}
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if err := rt.mgr.SetNodeOrder(req.IDs); err != nil {
+		writeManagerErr(w, err)
+		return
+	}
+	writeOK(w)
 }
 
 // nodeCreateReq is the add-node dialog payload.

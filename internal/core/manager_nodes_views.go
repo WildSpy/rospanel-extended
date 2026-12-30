@@ -1,7 +1,9 @@
 package core
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/Shu1t3/rospanel-shu1t3/internal/model"
@@ -296,6 +298,53 @@ func (m *Manager) NodeViews() ([]NodeView, error) {
 		}
 	}
 	return views, nil
+}
+
+// OrderedNodeViews is NodeViews in the order the operator arranged the cards. A server
+// the saved order does not name (added since) follows the arranged ones.
+func (m *Manager) OrderedNodeViews() ([]NodeView, error) {
+	set, err := m.store.GetSettings()
+	if err != nil {
+		return nil, err
+	}
+	views, err := m.NodeViews()
+	if err != nil {
+		return nil, err
+	}
+	rank := make(map[int64]int, len(set.NodeOrder))
+	for i, id := range set.NodeOrder {
+		rank[id] = i
+	}
+	pos := func(v NodeView) int {
+		if i, ok := rank[v.ID]; ok {
+			return i
+		}
+		return len(set.NodeOrder)
+	}
+	slices.SortStableFunc(views, func(a, b NodeView) int { return cmp.Compare(pos(a), pos(b)) })
+	return views, nil
+}
+
+// SetNodeOrder saves the order of the server cards. It is display only: nothing is
+// pushed to a node, and subscriptions keep their own order. Ids that are repeated or
+// belong to no server (deleted while the page was open) are left out.
+func (m *Manager) SetNodeOrder(ids []int64) error {
+	nodes, err := m.store.ListNodes()
+	if err != nil {
+		return err
+	}
+	left := map[int64]bool{model.LocalNodeID: true}
+	for i := range nodes {
+		left[nodes[i].ID] = true
+	}
+	order := make([]int64, 0, len(left))
+	for _, id := range ids {
+		if left[id] {
+			delete(left, id)
+			order = append(order, id)
+		}
+	}
+	return m.store.SetNodeOrder(order)
 }
 
 // NodeLinkSettings returns per-node settings clones for share-link/subscription

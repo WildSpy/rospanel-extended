@@ -49,6 +49,7 @@ func (s *Settings) Clone() *Settings {
 	for i := range c.SubRules {
 		c.SubRules[i].Protocols = maps.Clone(c.SubRules[i].Protocols)
 	}
+	c.NodeOrder = slices.Clone(s.NodeOrder)
 	c.GeoSources = slices.Clone(s.GeoSources)
 	for i := range c.GeoSources {
 		c.GeoSources[i].URLs = slices.Clone(s.GeoSources[i].URLs)
