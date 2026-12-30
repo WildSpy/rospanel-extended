@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LangPills } from "./LangSwitch";
-import { BrandLogo } from "./Logo";
+import { BrandLogo, NewYearTree } from "./Logo";
 
 // The frame every screen you meet before the panel shares: sign-in, the forced
 // password change, and the first-run wizard. One narrow column on the recessed
@@ -25,8 +25,9 @@ export function AuthShell({
             : "w-full max-w-[340px] animate-fade-in-up"
         }
       >
-        <div className="mb-4 flex justify-center">
+        <div className="mb-4 flex items-center justify-center gap-2.5">
           <BrandLogo size={28} />
+          <NewYearTree />
         </div>
         <div className="rounded-xl border border-brand-600/10 bg-white p-5">
           {children}

@@ -11,7 +11,7 @@ import { StylePicker } from "./extended/StylePicker";
 import { useExtended } from "./extended/style";
 import { useBrand } from "./brand";
 import { type MessageHooks, MessageHooksContext } from "./messageHooks";
-import { BrandLogo } from "./Logo";
+import { BrandLogo, NewYearTree } from "./Logo";
 import { OverviewPanel } from "./OverviewPanel";
 import { useIsOwner, usePerms } from "./role";
 import { NodesPanel } from "./NodesPanel";
@@ -250,12 +250,13 @@ export function Dashboard({
     // scrolls. body carries the safe-area insets (index.css), so they come off
     // the available height here rather than being padded a second time.
     <div className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-hidden">
-      <aside data-rp-ui="sidebar" className="hidden w-56 shrink-0 flex-col border-e border-brand-600/6 bg-gray-50 sm:flex">
-        <div className="flex h-13 shrink-0 items-center gap-2.5 border-b border-brand-600/6 px-4">
+      <aside data-rp-ui="sidebar" className="hidden w-60 shrink-0 flex-col border-e border-brand-600/6 bg-gray-50 sm:flex">
+        <div className="flex h-13 shrink-0 items-center gap-1.5 border-b border-brand-600/6 px-3">
           <BrandLogo size={22} />
           {extended && !brand.has_custom_logo && brand.panel_name === brand.default_name && (
             <span data-rp-ui="edition">Extended</span>
           )}
+          <NewYearTree />
           {!extended && version && (
             <Mono className="ms-auto shrink-0 text-[11px] text-ink-muted">
               {version}
